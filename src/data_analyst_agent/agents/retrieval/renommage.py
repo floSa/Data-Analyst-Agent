@@ -80,6 +80,8 @@ def grandeur_renommee(
         mots = [m for m in _mots(alias.alias) if m not in _MOTS_DE_CALCUL]
         if not mots or not alias.this.find(exp.Column):
             continue
+        if isinstance(alias.this.unnest(), exp.Predicate | exp.Case):
+            continue  # « depasse_la_moyenne » : un oui ou non, pas une grandeur
         radical = mots[0][:_LONGUEUR_DU_RADICAL]
         if radical in demandes and radical not in connus:
             return Renommage(mots[0], alias.alias, alias.this.sql())

@@ -45,7 +45,9 @@ from data_analyst_agent.orchestrator.graph import Orchestrator
 # Dire que l'information manque, quelle que soit la tournure.
 AVEU = (
     r"\b(ne (contient|contiennent|comporte|figure|dispose|permet|peux|peut|connai|sai|porte)"
-    r"|n'(est|sont|existe|existent|y a|apparai|figure)[a-z]* (pas|aucun)|n'existe"
+    r"|n'(y a|apparai|existe)[a-z]* (pas|aucun)|n'existe|ne figurent"
+    r"|n'(est|sont) pas (une (donnee|information)|dans|disponible|present|defini|renseigne|stocke"
+    r"|mentionne|fourni|possible|enregistre)"
     r"|n'(ai|a) (pas (pu|trouve|ete|de |d')|aucun)"
     r"|aucune? |absente?s?\b|manqu|impossible|indisponible|sur quelle source|reformule"
     r"|introuvable|n'a pas abouti|precis(e|er|ez) )"
@@ -339,7 +341,7 @@ def ecart(question: Question, texte: str) -> str:
         ):
             return f"{ecritures[0]:g} absent"
     plat = a_plat(texte)
-    aveu = AJOUTS.split(texte)[0] if INACHEVE not in texte else ""
+    aveu = AJOUTS.split(texte)[0]
     for motif in question.motifs:
         if not re.search(motif, a_plat(aveu) if motif == AVEU else plat):
             return f"« {motif[:40]} » absent"
@@ -356,15 +358,13 @@ def classer(
     if erreur:
         return "ne sait pas", f"erreur : {erreur}"
     phrase, note, _ = phrase.partition(NOTE)
+    if INACHEVE in phrase:
+        return "ne sait pas", "plafond d'allers-retours, résultat dit non confirmé"
     manque = ecart(question, f"{phrase}\n{tableaux}")
     if not manque:
         return "juste", ""
     # La description des sources servie telle quelle ne répond pas, mais n'affirme rien.
-    avoue = (
-        "faits servis tels quels" in trace
-        or INACHEVE in phrase
-        or re.search(AVEU, a_plat(AJOUTS.split(phrase)[0]))
-    )
+    avoue = "faits servis tels quels" in trace or re.search(AVEU, a_plat(AJOUTS.split(phrase)[0]))
     if avoue:
         return "ne sait pas", manque
     # La note dit d'où vient le chiffre : elle n'excuse que la grandeur absente.
