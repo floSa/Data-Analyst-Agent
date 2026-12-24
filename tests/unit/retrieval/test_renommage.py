@@ -74,6 +74,7 @@ def test_un_alias_etranger_a_la_source_est_vu(question: str, sql: str):
         ("Les plus chers ?", "SELECT MAX(Fare) AS tarif FROM titanic", ""),
         # un compte de lignes ne rebaptise aucune colonne
         ("Combien de voyageurs ?", "SELECT COUNT(*) AS voyageurs FROM titanic", ""),
+        ("Le meilleur mois ?", "SELECT MAX(Ville) AS mois FROM titanic", ""),
         ("La moyenne ?", "SELECT AVG(Fare) AS moyenne FROM titanic", ""),
         ("Le salaire ?", "SELECT AVG( AS salaire FROM", ""),
     ],

@@ -24,11 +24,13 @@ from sqlglot import exp
 
 from data_analyst_agent.agents.retrieval.sql import SchemaInfo
 
-# Des mots de calcul, pas des grandeurs : « total_ventes » parle de ventes.
+# Des mots de calcul, pas des grandeurs : « total_ventes » parle de ventes. Les mots du
+# calendrier non plus : un mois se tire toujours d'une date.
 _MOTS_DE_CALCUL = {
     *("avg", "count", "sum", "min", "max", "total", "totale", "somme", "nombre", "nbre"),
     *("moyen", "moyenne", "mediane", "taux", "part", "pourcentage", "pourcent", "percent"),
-    *("ratio", "rang", "rank", "ecart"),
+    *("ratio", "rang", "rank", "ecart", "meilleur", "meilleure"),
+    *("jour", "semaine", "mois", "trimestre", "annee", "date", "periode"),
 }
 _LONGUEUR_DU_RADICAL = 5
 
