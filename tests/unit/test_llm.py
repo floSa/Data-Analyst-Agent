@@ -41,6 +41,11 @@ def test_reflexion_activable():
     assert model.settings["extra_body"]["chat_template_kwargs"]["enable_thinking"] is True
 
 
+def test_longueur_de_reponse_bornee():
+    """Une réponse en boucle occupait une place du service pendant neuf minutes."""
+    assert build_model(make_settings()).settings["max_tokens"] == 4096
+
+
 def test_cle_dapi_transmise():
     """Un serveur lancé avec --api-key rejette toute requête sans Authorization."""
     model = build_model(make_settings(llm_api_key="jeton-vllm"))

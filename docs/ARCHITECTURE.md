@@ -476,6 +476,7 @@ Tous les réglages passent par variable d'environnement ou `.env`. `Settings` (p
 | `DAA_LLM_MODEL` | `chat` | Nom du modèle servi (Qwen3.5-4B) |
 | `DAA_LLM_THINKING` | `false` | Réflexion du modèle (`chat_template_kwargs.enable_thinking`), coupée par requête |
 | `DAA_LLM_TEMPERATURE` | `0.0` | Température |
+| `DAA_LLM_MAX_TOKENS` | `4096` | Longueur maximale d'une réponse ; à relever si la réflexion est activée |
 | `DAA_LLM_TIMEOUT` | `120.0` s | Délai d'un appel |
 | `DAA_LLM_MAX_RETRIES` | `2` | Réessais sur erreur transitoire |
 

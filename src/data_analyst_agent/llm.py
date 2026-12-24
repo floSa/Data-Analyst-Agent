@@ -50,6 +50,7 @@ def build_model(settings: Settings | None = None) -> Model:
         provider=OpenAIProvider(openai_client=client),
         settings=ModelSettings(
             temperature=settings.llm_temperature,
+            max_tokens=settings.llm_max_tokens,
             # Réflexion coupée par requête (Qwen3.5 raisonne par défaut) : sans
             # elle, le raisonnement mange la fenêtre de 16 384 tokens du central
             # avant la moindre réponse ou le moindre appel d'outil.
@@ -68,6 +69,7 @@ def _empreinte(settings: Settings) -> tuple:
         settings.llm_max_retries,
         settings.llm_temperature,
         settings.llm_thinking,
+        settings.llm_max_tokens,
     )
 
 
