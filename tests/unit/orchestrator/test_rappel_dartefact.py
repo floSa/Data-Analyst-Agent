@@ -1190,3 +1190,48 @@ def test_un_catalogue_sans_tour_precedent_ne_porte_aucune_marque(tmp_path: Path)
     assert "resultat_1" in catalogue
     assert "PRODUIT AU TOUR PRÉCÉDENT" not in catalogue
     assert "Le tour précédent vient de produire" not in catalogue
+
+
+def test_passer_a_une_autre_source_ne_relit_pas_le_chiffre_de_la_premiere(
+    iris_csv: Path, tmp_path: Path, registry: Registry
+):
+    """« Et dans facturation ? » servait le total de la source d'avant."""
+    autre = tmp_path / "facturation.csv"
+    autre.write_text("kwh\n5\n", encoding="utf-8")
+    llm = (
+        ScriptedLLM()
+        .script(
+            PLANNER,
+            [plan_response(Plan(capability="query", source="iris"))] * 2
+            + [plan_response(Plan(capability="query", source="facturation"))] * 2,
+        )
+        .script(
+            RETRIEVAL,
+            [
+                tool_call("run_sql", {"query": "SELECT count(*) AS n FROM iris"}),
+                text("Le total est de 3."),
+                tool_call("run_sql", {"query": "SELECT sum(kwh) AS kwh FROM facturation"}),
+                text("Le total est de 5."),
+            ],
+        )
+        .script(RAPPEL, [tool_call("lire_un_artefact", {"nom": "resultat_1"}), text("3.")])
+    )
+    orch = Orchestrator(
+        settings=Settings(_env_file=None, workspace_dir=tmp_path / "ws"),
+        model=llm.model(),
+        catalog=Catalog(
+            sources=[
+                FileSource(name="iris", path=iris_csv),
+                FileSource(name="facturation", path=autre),
+            ]
+        ),
+        registry=registry,
+    )
+
+    orch.ask("quel est le total ?", conversation_id="f", source_de_travail="iris")
+    reponse = orch.ask(
+        "et dans facturation, quel est le total ?", conversation_id="f", source_de_travail="iris"
+    )
+
+    assert "Le total est de 5." in reponse.answer
+    assert llm.prompts_for(RAPPEL) == []

@@ -2302,8 +2302,7 @@ class Orchestrator:
 
     # -- le nœud de rappel : « parle-t-on de ce que j'ai déjà produit ? » ------
 
-    @staticmethod
-    def _rien_a_rappeler(state: OrchestratorState) -> str:
+    def _rien_a_rappeler(self, state: OrchestratorState) -> str:
         """Les tours où ce nœud n'a rien à faire — et ne doit donc rien coûter.
 
         Le cas du fil vide est traité par l'appelant, avant même cet appel :
@@ -2343,12 +2342,21 @@ class Orchestrator:
         prédiction en attente, « une femme », et elle aboutit toujours. Ce
         message-là ne désigne rien et ne vise rien — le retrait le couvre
         encore.
+
+        **Un message qui passe à une AUTRE source** est dans le même cas, avec la même
+        borne. Vu avec Qwen3.5-4B : « et dans facturation, quelle est l'énergie
+        totale ? » relisait le total d'`exploitation`, gardé au tour d'avant, et le
+        servait comme celui de `facturation`.
         """
-        if state.get("pending_in") is None:
+        question = state["question"]
+        if designation_dun_artefact_passe(question) or "resultat_" in question:
             return ""
-        if designation_dun_artefact_passe(state["question"]):
-            return ""
-        return "prédiction en attente de features"
+        if state.get("pending_in") is not None:
+            return "prédiction en attente de features"
+        nommee = introspection.source_nommee(question, self.catalog)
+        if nommee and state.get("source_in") and nommee != state["source_in"]:
+            return f"le message passe à la source {nommee}"
+        return ""
 
     # Ce qu'on dit au code généré quand ce qu'on lui donne à reprendre est un
     # TABLEAU et non du code. Le fichier est déjà monté et déjà décrit par
