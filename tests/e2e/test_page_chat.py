@@ -219,7 +219,8 @@ def test_envoyer_un_message_affiche_la_reponse(page, app_url: str):
     page.fill("#message", "combien de passagers ?")
     page.click("#envoyer")
 
-    page.wait_for_selector(".message.agent")
+    # « L'agent réfléchit… » est déjà un message de l'agent : attendre la réponse elle-même.
+    page.get_by_text("Il y a 891 passagers.").wait_for()
     journal = page.inner_text("#journal")
     assert "Il y a 891 passagers." in journal
     assert "(pas de réponse)" not in journal
