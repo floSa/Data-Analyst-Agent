@@ -485,15 +485,20 @@ alternées, l'ordre changeant à chaque paire. Par version :
 - 8 campagnes métier entières (12 questions) ;
 - 12 campagnes réduites à « combien d'unités sont sorties » et à la question qui la
   précède, sous la même charge, ce qui donne 20 passages pour cette question ;
-- 5 campagnes sur les 15 questions en étapes, 4 au moins.
+- 3 campagnes sur les 15 questions en étapes.
 
-Aucune campagne n'est lancée après 23 h 55. Les passages précédents ne comptent pas. Les
+Aucune campagne n'est lancée après 23 h 40. Les passages précédents ne comptent pas. Les
 juges sont ceux des scripts, inchangés.
 
 *Révision de 22 h 42, pour la durée seulement :* la première version prévoyait 20
 campagnes métier entières. Quatorze réponses étaient alors connues : deux échecs pour A
 (`produit-le-plus-vendu`), aucun pour B. Seuls les effectifs, et les seuils par question qui
 en dépendent, ont changé.
+
+*Révision de 23 h 02 :* la machine s'éteint plus tôt que prévu, et une campagne en étapes
+dure vingt minutes. Elles passent de 5 à 3 par version. Les seuils ne changent pas : avec
+moins de passages, « indécis » devient plus probable. Aucune comparaison A/B n'a été
+regardée depuis la première révision.
 
 **B est gardée si les quatre conditions sont réunies :**
 
