@@ -461,8 +461,9 @@ Les trois questions qui demandent deux sources (`fabrique-puis-vendu`,
 conversation liée à `ventes` ne lit ni `production` ni `stocks`.
 
 **Grandeurs absentes** (`--jeu absentes`, un passage) : sur huit, 3 refusées et 5
-fausses avant ; 3 refusées, 3 averties et 2 fausses avec les corrections. Les huit
-témoins, qui doivent recevoir un chiffre : 7 justes avant, 8 après.
+fausses avant ; 3 refusées, 3 averties et 2 fausses après. Les huit témoins, qui doivent
+recevoir un chiffre : 7 justes avant, 8 après. L'« après » a été mesuré sur l'essai retiré,
+qui contient le même contrôle ; la version livrée n'a pas été rejouée seule.
 
 **Questions sur l'agent** (`mesure_surface_conversationnelle.py`, un passage) : 40/44,
 mesuré sur l'essai retiré seulement. Les quatre échecs se produisent aussi avec le code
