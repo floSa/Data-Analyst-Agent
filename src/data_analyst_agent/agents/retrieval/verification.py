@@ -58,9 +58,10 @@ sous l'expression qui les porte. Pas dans les CONDITIONS : la colonne d'un
 ``WHEN`` filtre les lignes, elle ne dit pas ce qu'on somme, et la lire comme
 sommée ferait juger la multiplication depuis la mauvaise table.
 
-**Un comptage n'est jamais touché**, par construction : les deux propriétés
-exigent un ``SUM(``. « combien de commandes » rend 180, pas 164, et
-``COUNT(*)`` sur une jointure de dimension ne déclenche rien.
+**Un comptage n'est jamais touché**, par construction : la première propriété
+exige un ``SUM(``, la seconde un ``SUM(`` ou un ``AVG(``. « combien de
+commandes » rend 180, pas 164, et ``COUNT(*)`` sur une jointure de dimension ne
+déclenche rien.
 
 **Partout où il doute, ce module se tait.** Une table qu'il ne reconnaît pas
 dans le schéma — le nom d'un ``WITH`` en est une —, une sous-requête en guise de
@@ -173,8 +174,16 @@ class Lecture:
     illisibles: int = 0
 
 
-def lire_les_portees(sql: str, tables_connues: Mapping[str, str]) -> Lecture:
+def lire_les_portees(
+    sql: str,
+    tables_connues: Mapping[str, str],
+    agregats: tuple[type[exp.Expression], ...] = (exp.Sum,),
+) -> Lecture:
     """Chaque ``SELECT`` du SQL, lu dans SA portée — les sommantes seulement.
+
+    ``agregats`` : ce qui compte pour une somme. Le filtre déclaré vaut aussi pour une
+    MOYENNE (« panier moyen » servait 9 089 au lieu de 9 126, annulées comprises) ; la
+    multiplication par une jointure, elle, ne se juge que sur ``SUM(``.
 
     L'arbre est celui de ``sqlglot`` (pur Python, licence MIT) et non la lecture
     maison de ``lecture.py``. Celle-ci repère des mots-clés hors parenthèses :
@@ -203,7 +212,7 @@ def lire_les_portees(sql: str, tables_connues: Mapping[str, str]) -> Lecture:
     portees: list[Requete] = []
     illisibles = 0
     for select in arbre.find_all(exp.Select):
-        sommes = list(_sommes_de_la_portee(select))
+        sommes = list(_sommes_de_la_portee(select, agregats))
         if not sommes:
             continue  # rien à juger ici : un comptage, une projection, un rapprochement
         lue = _lire_une_portee(select, sommes, tables_connues)
@@ -215,7 +224,7 @@ def lire_les_portees(sql: str, tables_connues: Mapping[str, str]) -> Lecture:
 
 
 def _lire_une_portee(
-    select: exp.Select, sommes: list[exp.Sum], tables_connues: Mapping[str, str]
+    select: exp.Select, sommes: list[exp.Expression], tables_connues: Mapping[str, str]
 ) -> Requete | None:
     tables = _tables_de_la_portee(select, tables_connues)
     if tables is None:
@@ -246,11 +255,13 @@ def _descendre(noeud) -> Iterator[exp.Expression]:
         yield from _descendre(valeur)
 
 
-def _sommes_de_la_portee(select: exp.Select) -> Iterator[exp.Sum]:
-    """Les ``SUM(`` qui s'ouvrent dans cette portée, et non dans une de ses filles."""
+def _sommes_de_la_portee(
+    select: exp.Select, agregats: tuple[type[exp.Expression], ...]
+) -> Iterator[exp.Expression]:
+    """Les agrégats qui s'ouvrent dans cette portée, et non dans une de ses filles."""
     for valeur in select.args.values():
         for noeud in _descendre(valeur):
-            if isinstance(noeud, exp.Sum):
+            if isinstance(noeud, agregats):
                 yield noeud
 
 
@@ -389,7 +400,7 @@ def _colonnes_sommables(noeud) -> Iterator[exp.Column]:
 
 
 def _colonnes_sommees(
-    sommes: list[exp.Sum], tables: dict[str, Table]
+    sommes: list[exp.Expression], tables: dict[str, Table]
 ) -> list[tuple[str, str]] | None:
     """``(alias, colonne)`` de chaque colonne sommée de la portée — ``None`` au doute.
 
@@ -575,19 +586,19 @@ class SommeSqlNonFiltree:
 
     def pour_le_modele(self) -> str:
         return (
-            f"REMARQUE — ta requête somme {self.lues} sans écarter "
+            f"REMARQUE — ta requête agrège {self.lues} sans écarter "
             f"`{self.colonne} = '{self.exclure}'`. Le dictionnaire de `{self.source}` impose "
-            f"`{self.colonne} <> '{self.exclure}'` pour toute somme de ces colonnes. "
-            f"`{self.colonne}` vit dans `{self.table_du_filtre}` : joins-la avant de sommer. "
-            "Ne filtre aucun comptage : cette règle ne vaut que pour les sommes. Rappelle "
+            f"`{self.colonne} <> '{self.exclure}'` pour toute somme ou moyenne de ces colonnes. "
+            f"`{self.colonne}` vit dans `{self.table_du_filtre}` : joins-la avant d'agréger. "
+            "Ne filtre aucun comptage. Rappelle "
             "run_sql avant de répondre."
         )
 
     def pour_l_utilisateur(self) -> str:
         return (
-            f"Avertissement sur ce calcul : la requête somme {self.lues} sans écarter "
+            f"Avertissement sur ce calcul : la requête agrège {self.lues} sans écarter "
             f"`{self.colonne} = '{self.exclure}'`, que le dictionnaire de `{self.source}` "
-            "exclut de toute somme de ces colonnes. Le chiffre peut être surévalué."
+            "exclut de toute somme ou moyenne de ces colonnes. Le chiffre peut être faux."
         )
 
 
@@ -603,7 +614,7 @@ def somme_sql_sans_son_filtre(
     """
     if not filtres:
         return None
-    for lue in lire_les_portees(sql, tables_connues).portees:
+    for lue in lire_les_portees(sql, tables_connues, (exp.Sum, exp.Avg)).portees:
         manquant = _sans_son_filtre(lue, filtres)
         if manquant is not None:
             return manquant
