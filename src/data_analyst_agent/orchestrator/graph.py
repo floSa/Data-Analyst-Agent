@@ -2767,10 +2767,7 @@ class Orchestrator:
         artifacts = [_table_artifact(outcome.result)] if outcome.result else []
         # mémorise le tableau produit pour le réutiliser aux tours suivants
         self._memorize(state, outcome.result)
-        # Chaque étape réussie se lit dans la trace. Pas dans la réponse : rien ne distingue
-        # une étape d'un essai, et le tableau d'un essai faux s'affichait à côté du juste.
-        reussies = list(dict.fromkeys(q.sql for q in outcome.executed if q.ok))
-        detail = "\n\n".join(reussies) or f"{len(outcome.executed)} requête(s), aucune n'a abouti"
+        detail = outcome.sql or f"{len(outcome.executed)} requête(s), aucune n'a abouti"
         mesures: dict = {"truncated": bool(avis), "truncation": avis}
         self._ajoute_avis(mesures, outcome.dictionary_notice)
         return {
