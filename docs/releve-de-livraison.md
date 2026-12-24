@@ -490,9 +490,9 @@ alternées, l'ordre changeant à chaque paire. Par version :
 Aucune campagne n'est lancée après 23 h 55. Les passages précédents ne comptent pas. Les
 juges sont ceux des scripts, inchangés.
 
-*Révision de 22 h 44, pour la durée seulement :* la première version prévoyait 20
-campagnes métier entières. Quatorze réponses étaient alors connues, avec le même résultat
-pour A et pour B (une fausse chacune). Seuls les effectifs, et les seuils par question qui
+*Révision de 22 h 42, pour la durée seulement :* la première version prévoyait 20
+campagnes métier entières. Quatorze réponses étaient alors connues : deux échecs pour A
+(`produit-le-plus-vendu`), aucun pour B. Seuls les effectifs, et les seuils par question qui
 en dépendent, ont changé.
 
 **B est gardée si les quatre conditions sont réunies :**
