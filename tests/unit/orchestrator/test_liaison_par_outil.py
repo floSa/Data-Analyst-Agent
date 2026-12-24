@@ -28,8 +28,17 @@ from data_analyst_agent.agents.inference.registry import Registry
 from data_analyst_agent.agents.retrieval.catalog import Catalog, FileSource
 from data_analyst_agent.config import Settings
 from data_analyst_agent.orchestrator.graph import Orchestrator
+from data_analyst_agent.orchestrator.plan import Plan
 from data_analyst_agent.orchestrator.systeme import SystemeDeps
-from helpers.scripted_llm import PLANNER, SYSTEME, ScriptedLLM, text, tool_call
+from helpers.scripted_llm import (
+    PLANNER,
+    RETRIEVAL,
+    SYSTEME,
+    ScriptedLLM,
+    plan_response,
+    text,
+    tool_call,
+)
 
 OUTIL = "travailler_sur_une_source"
 
@@ -425,3 +434,33 @@ def test_l_inventaire_reste_a_reciter_en_entier(deux_sources: Catalog, registre:
     rendu = deps.decrire_les_sources()
 
     assert deps.faits_a_enumerer == [rendu]
+
+
+def test_choisir_la_source_deja_liee_n_affiche_pas_l_inventaire(deux_sources: Catalog, registre):
+    """Une question de calcul recevait la description de la source, et rien d'autre.
+
+    Le modèle « se met au travail » sur la source déjà liée, puis ne sait pas en
+    rédiger les faits — il n'avait rien à en dire, il voulait calculer.
+    """
+    llm = (
+        ScriptedLLM()
+        .script(SYSTEME, [tool_call(OUTIL, {"source": "ventes"}), text("Je lis `client_18`.")])
+        .script(PLANNER, [plan_response(Plan(capability="query", source="ventes"))] * 2)
+        .script(
+            RETRIEVAL,
+            [
+                tool_call("run_sql", {"query": "SELECT MAX(total) AS total FROM ventes"}),
+                text("Le meilleur mois a fait 20."),
+            ],
+        )
+    )
+
+    reponse = orchestrateur(llm, deux_sources, registre).ask(
+        "quel est notre meilleur mois, et son total ?",
+        conversation_id="fil",
+        source_de_travail="ventes",
+    )
+
+    assert reponse.error is None
+    assert reponse.answer.startswith("Le meilleur mois a fait 20.")
+    assert "la source était déjà liée" in reponse.trace[0].detail

@@ -88,6 +88,7 @@ from data_analyst_agent.orchestrator.rappel import (
 )
 from data_analyst_agent.orchestrator.recit import sans_le_recit_des_etapes
 from data_analyst_agent.orchestrator.systeme import (
+    VOIE_REPLI,
     ResultatSysteme,
     ontologies_visees,
     run_systeme,
@@ -2119,6 +2120,17 @@ class Orchestrator:
             model=self.model,
             request_limit=self.settings.systeme_request_limit,
         )
+        if rendue.voie == VOIE_REPLI and self._outil_de_liaison_sans_objet(state, resultat):
+            return {
+                "trace": [
+                    self._step(
+                        "system",
+                        f"{outils} — la source était déjà liée et le message n'en nomme "
+                        "aucune — passe au planificateur",
+                        start,
+                    )
+                ]
+            }
         servie = rendue.texte
         detail = f"{outils} — {rendue.detail}"
         retenue, avis = self._lier_la_source_nommee(state)
@@ -2128,6 +2140,26 @@ class Orchestrator:
         if retenue:
             rendu["source_out"] = retenue
         return rendu
+
+    def _outil_de_liaison_sans_objet(
+        self, state: OrchestratorState, resultat: ResultatSysteme
+    ) -> bool:
+        """Le modèle a « choisi » la source déjà choisie : il se préparait à calculer.
+
+        Vu avec Qwen3.5-4B sur « Qui est notre meilleur client, et quel produit
+        achète-t-il le plus ? », source liée : l'agent système cherche la source,
+        lit son schéma, demande à y travailler — et l'utilisateur recevait la
+        description des sources au lieu d'une réponse. Le planificateur, lui, sait
+        quoi faire de cette question.
+
+        N'est consulté que lorsque les deux formulations ont échoué : on ne retire
+        jamais une réponse rédigée, seulement l'inventaire brut qui la remplaçait.
+        """
+        return (
+            bool(resultat.source_a_lier)
+            and resultat.source_a_lier == state.get("source_in")
+            and not introspection.source_nommee(state["question"], self.catalog)
+        )
 
     def _le_plancher_cede_au_perimetre(
         self, state: OrchestratorState, resultat: ResultatSysteme, start: float
