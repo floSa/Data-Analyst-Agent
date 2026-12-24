@@ -69,7 +69,7 @@ class Settings(BaseSettings):
     # jusqu'au bout de sa fenêtre (14 372 tokens relevés) : l'application a renoncé, mais
     # le serveur garde la place prise. La plus longue réponse utile relevée : 2 961.
     # À relever si la réflexion est activée.
-    llm_max_tokens: int = Field(default=4096, gt=0)
+    llm_max_tokens: int = 4096
 
     # --- Agent Récupération (docs/CADRAGE.md §7-①) ---
     catalog_path: Path = Path("sources/catalogue.yaml")
