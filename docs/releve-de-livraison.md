@@ -495,7 +495,7 @@ campagnes métier entières. Quatorze réponses étaient alors connues : deux é
 (`produit-le-plus-vendu`), aucun pour B. Seuls les effectifs, et les seuils par question qui
 en dépendent, ont changé.
 
-*Révision de 23 h 02 :* la machine s'éteint plus tôt que prévu, et une campagne en étapes
+*Révision de 23 h 00 :* la machine s'éteint plus tôt que prévu, et une campagne en étapes
 dure vingt minutes. Elles passent de 5 à 3 par version. Les seuils ne changent pas : avec
 moins de passages, « indécis » devient plus probable. Aucune comparaison A/B n'a été
 regardée depuis la première révision.
