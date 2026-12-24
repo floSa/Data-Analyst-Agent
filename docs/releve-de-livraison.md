@@ -451,8 +451,8 @@ peut changer de réponse d'un passage à l'autre.
 - L'essai a doublé les réponses justes et réduit les fausses. Il est retiré parce que le
   seuil fixé d'avance demandait de ne rien perdre : « combien d'unités sont sorties des
   entrepôts » est restée sans réponse dans deux passages métier sur trois, contre aucun
-  avec la version livrée. Reposée quatre fois seule, elle était juste quatre fois : le
-  hasard n'est pas exclu.
+  avec la version livrée. Une mesure plus longue l'a confirmé : voir
+  [la règle de décision](#résultat--la-requête-par-étape-est-écartée).
 - L'essai affichait aussi le tableau d'un premier calcul faux à côté du bon.
 - Une réponse incomplète compte comme fausse.
 
@@ -515,3 +515,67 @@ métier est sous 0, ou si une question métier perd 4 passages sur 8 ou plus (6 
 d'unités sont sorties »).
 
 **Indécis** dans tous les autres cas, ou si les effectifs minimaux ne sont pas atteints. A reste alors en place.
+
+### Résultat : la requête par étape est écartée
+
+Mesure de 22 h 39 à 23 h 42. Le relevé complet :
+[requete-par-etape-2026-12-24.csv](mesures/requete-par-etape-2026-12-24.csv).
+
+| Condition | A (livrée) | B (par étape) | Verdict |
+|---|---|---|---|
+| 1. Fausses en étapes, 1 passage au lieu de 3 | 7/15 | 8/15 | pas de baisse |
+| 2. Justes en étapes, 1 passage au lieu de 3 | 2/15 | 2/15 | égalité |
+| 3. Douze questions métier | 87/96 | 91/96 | tenue : écart de +5 points, entre +1,5 et +8,5 |
+| 4. « Combien d'unités sont sorties » | 19/20 | **11/20** | **8 passages perdus, limite à 6** |
+
+- **B est écartée par la condition 4.** Neuf fois sur vingt, le modèle répond sans
+  interroger la source, et l'agent rend « je n'ai pas interrogé la source ». Ce n'est pas
+  un chiffre faux, mais une question simple reste sans réponse.
+- Les conditions 1 et 2 ne prouvent rien : le deuxième passage en étapes, trop lent, a été
+  arrêté à 23 h 18 après deux et trois réponses, et n'est pas compté.
+- **B faisait mieux ailleurs** : `produit-le-plus-vendu` 7/8 contre 1/8, `ca-par-canal`
+  8/8 contre 6/8. La piste à suivre est de ne donner la consigne qu'aux questions en deux
+  temps, au lieu de la donner à toutes.
+- Les durées ne valent rien : la carte était partagée avec un entraînement.
+
+**Trouvé pendant la mesure.** Quatre réponses en boucle ont écrit de 8 000 à 14 000 tokens. L'agent
+abandonnait au bout de 120 s, le service gardait la place occupée plusieurs minutes. La
+longueur est maintenant bornée (`DAA_LLM_MAX_TOKENS`, 4 096). A et B ont été mesurées
+sans cette borne.
+
+**« Meilleur mois et panier moyen », jamais juste : pas de cause unique, donc pas de
+correction.** Sept essais relus, au moins quatre fautes différentes : moyenne recalculée
+à la main (`AVG(x) * COUNT(*)`, `AVG(x) / COUNT(*)`), commandes annulées comptées au
+dénominateur, dernier mois pris pour le meilleur, limite d'allers-retours atteinte. Un
+contrôle du SQL pourrait refuser la première.
+
+### Parcours de démonstration sur la version retenue
+
+Deux passages sur le vrai service, avec la borne de longueur : **46/48 et 46/48**
+([relevé](mesures/parcours-2026-12-24.csv)). Les deux échecs sont les mêmes, en formulation
+courte :
+
+- « en 2025, combien en statut T ? » : 42 279 au lieu de 42 281 ;
+- « le top 3 des stations, code et nom » : classées par nombre de bornes, et non par
+  nombre de sessions, que la question ne précise pas.
+
+La page web a été vérifiée dans Chromium avec le vrai service : quatre questions
+(tableau, graphique, grandeur absente, stocks), puis la relecture d'une conversation après
+rechargement. Affichage correct, aucune erreur dans la console. Une des quatre réponses
+était fausse (`client-puis-produit` : 264 unités au lieu de 45).
+
+### Reprendre la mesure
+
+Le service LLM-Service tourne, sa clé est dans `DAA_LLM_API_KEY`, un Postgres est semé
+(`scripts/seed_catalogue_metier.py`). Avec un nouvel essai dans `../version-b` :
+
+```bash
+git worktree add --detach ../version-a reponses-justes
+cp -r --update=none sources/* ../version-a/sources/   # bases semées, absentes de git
+uv run python scripts/mesure_ab.py ../version-a ../version-b var/ab --metier 8 --unites 12 --etapes 3
+uv run python scripts/decision_requete_par_etape.py var/ab/releve.csv
+```
+
+Compter environ 1 h 30 sur une carte partagée. Une mesure interrompue reprend avec la même commande.
+Restent à faire : l'essai avec la consigne réservée aux questions en deux temps, et trois
+passages en étapes par version.

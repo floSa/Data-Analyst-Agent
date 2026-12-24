@@ -36,11 +36,13 @@ Le détail et les conditions : [releve-de-livraison.md](releve-de-livraison.md#q
 
 | Campagne | Avant | Après |
 |---|---|---|
-| Parcours de démonstration, trois formulations | 45/48 et 46/48 | 45/48 (un passage) |
+| Parcours de démonstration, trois formulations | 45/48 et 46/48 | 45/48, puis 46/48 deux fois sur le vrai service |
 | Questions métier | 30/36 | **33/36** |
 | Questions en plusieurs étapes : justes | 4/45 | **8/45** |
 | Questions en plusieurs étapes : fausses | 21/45 | **24/45**, plus 2 averties |
 | Questions en plusieurs étapes : « je ne sais pas » ou sans réponse | 20/45 | 11/45 |
+
+Avec le vrai LLM-Service, le même soir : **87/96** aux questions métier (8 passages). « Le produit le plus vendu » est faux 7 fois sur 8 : 298 unités au lieu de 264, avec un avertissement.
 
 Une question en plusieurs étapes (« notre meilleur client, et ce qu'il achète le plus ») reste donc peu fiable : une réponse sur six est juste, plus de la moitié sont fausses. L'agent répond plus souvent qu'avant, et se trompe un peu plus souvent. Poser les deux questions l'une après l'autre.
 
@@ -115,12 +117,13 @@ La dette technique, ligne de code par ligne de code : [axes-amelioration.md](axe
    Une conversation liée à `ventes` doit pouvoir répondre sur `production` quand la question le demande.
    Une première version a été retirée avant la livraison : elle croisait les sources même quand la question n'en demandait qu'une, et le croisement, tronqué à 10 000 lignes, faussait les sommes du catalogue de démonstration.
    Conditions pour la reprendre : ne croiser que si la question porte sur les deux sources, et mesurer le parcours de démonstration avant de conclure.
-2. **Supprimer les réponses fausses et plausibles** listées au §3 : grandeur absente signalée au lieu d'être substituée, toutes les lignes demandées rendues, filtre tenu sur trois sources, somme hors d'un `WITH` contrôlée.
-3. **Télécharger un tableau (CSV) et un graphique (PNG)** depuis la page de chat.
-4. **Configurer sans réinstaller** : ajout d'une source depuis l'interface, prompts propres à chaque déploiement.
-5. **Prolonger la mémoire** : contexte au-delà du tour précédent, résumé plutôt que troncature.
-6. **Compléter l'exploitation** : redémarrage de la machine, accès depuis un poste, migration des conversations, fichier `LICENSE`, `tabulate` dans le bac à sable.
-7. **Tenir une charge plus forte**, si le nombre d'utilisateurs dépasse la vingtaine : voir [axes-amelioration.md](axes-amelioration.md#récapitulatif-priorisé).
+2. **Réessayer une requête par étape**, réservée aux questions en deux temps. Donnée à toutes les questions, la consigne en a fait perdre une simple : [mesure et commande de reprise](releve-de-livraison.md#reprendre-la-mesure).
+3. **Supprimer les réponses fausses et plausibles** listées au §3 : grandeur absente signalée au lieu d'être substituée, toutes les lignes demandées rendues, filtre tenu sur trois sources, somme hors d'un `WITH` contrôlée.
+4. **Télécharger un tableau (CSV) et un graphique (PNG)** depuis la page de chat.
+5. **Configurer sans réinstaller** : ajout d'une source depuis l'interface, prompts propres à chaque déploiement.
+6. **Prolonger la mémoire** : contexte au-delà du tour précédent, résumé plutôt que troncature.
+7. **Compléter l'exploitation** : redémarrage de la machine, accès depuis un poste, migration des conversations, fichier `LICENSE`, `tabulate` dans le bac à sable.
+8. **Tenir une charge plus forte**, si le nombre d'utilisateurs dépasse la vingtaine : voir [axes-amelioration.md](axes-amelioration.md#récapitulatif-priorisé).
 
 ## 5. Documentation associée
 
