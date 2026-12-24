@@ -10,6 +10,7 @@ Fichier séparé de ``test_graph.py`` à dessein : la branche Maxizoo le réécr
 presque entièrement (audit §8.3), et ces tests-ci n'ont pas à disparaître avec.
 """
 
+import json
 from pathlib import Path
 
 import joblib
@@ -372,6 +373,32 @@ def test_la_conclusion_du_modele_survit_a_une_requete_de_verification(
 
     assert reponse.answer.startswith("Aucune ligne ne porte le sexe « x ».")
     assert "2 lignes retournées" in reponse.answer
+
+
+def test_chaque_etape_du_calcul_est_montree_et_gardee(mini_csv: Path, registry: Registry):
+    """« Le sexe le plus présent, et combien en 1re classe ? » : deux requêtes, deux tableaux."""
+    llm = (
+        ScriptedLLM()
+        .script(PLANNER, [plan_response(Plan(capability="query", source="mini"))] * 2)
+        .script(
+            RETRIEVAL,
+            [
+                tool_call("run_sql", {"query": "SELECT max(sexe) AS sexe FROM mini"}),
+                tool_call("run_sql", {"query": "SELECT count(*) AS n FROM mini"}),
+                text("Le sexe, puis le compte."),
+            ],
+        )
+    )
+    agent = orchestrateur(
+        llm,
+        catalog=Catalog(sources=[FileSource(name="mini", path=mini_csv)]),
+        registry=registry,
+    )
+
+    reponse = agent.ask("le sexe, et combien ?", conversation_id="fil", source_de_travail="mini")
+
+    colonnes = [json.loads(a.data)["columns"] for a in reponse.artifacts]
+    assert colonnes == [["sexe"], ["n"]]  # la dernière étape en dernier
 
 
 def test_un_resultat_non_classe_ne_parle_pas_de_classement(mini_csv: Path, registry: Registry):

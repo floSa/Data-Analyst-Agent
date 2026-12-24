@@ -108,6 +108,9 @@ class ExecutedQuery(BaseModel):
     sql: str
     ok: bool
     error: str | None = None
+    # Le tableau rendu, gardé pour que chaque étape du calcul se voie. Absent quand la
+    # requête a reçu une remarque : le modèle l'a refaite, et son tableau était suspect.
+    result: QueryResult | None = None
 
 
 class RetrievalResult(BaseModel):
@@ -228,10 +231,12 @@ def build_retrieval_agent() -> Agent[RetrievalDeps, str]:
         except QueryError as exc:
             ctx.deps.executed.append(ExecutedQuery(sql=query, ok=False, error=str(exc)))
             return _retour_d_erreur(ctx.deps, query, str(exc))
-        ctx.deps.executed.append(ExecutedQuery(sql=query, ok=True))
         ctx.deps.last_success = (query, result)
         rendu = result.to_markdown()
         remarques = _remarques(ctx.deps, query)
+        ctx.deps.executed.append(
+            ExecutedQuery(sql=query, ok=True, result=None if remarques else result)
+        )
         return f"{rendu}\n\n{chr(10).join(remarques)}" if remarques else rendu
 
     return agent

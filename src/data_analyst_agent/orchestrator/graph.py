@@ -2764,9 +2764,15 @@ class Orchestrator:
                 dictionary=dictionary,
                 filtres=filtres,
             )
-        artifacts = [_table_artifact(outcome.result)] if outcome.result else []
-        # mémorise le tableau produit pour le réutiliser aux tours suivants
-        self._memorize(state, outcome.result)
+        # Une question en deux temps montre et garde chaque étape ; la dernière est celle
+        # dont parle la réponse.
+        etapes = [q.result for q in outcome.executed if q.result is not None]
+        if outcome.result is not None:
+            etapes = [e for e in etapes if e != outcome.result] + [outcome.result]
+        artifacts = [_table_artifact(etape) for etape in etapes]
+        # mémorise les tableaux produits pour les réutiliser aux tours suivants
+        for etape in etapes:
+            self._memorize(state, etape)
         detail = outcome.sql or f"{len(outcome.executed)} requête(s), aucune n'a abouti"
         mesures: dict = {"truncated": bool(avis), "truncation": avis}
         self._ajoute_avis(mesures, outcome.dictionary_notice)

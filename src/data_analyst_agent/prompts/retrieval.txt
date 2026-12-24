@@ -10,6 +10,10 @@ Toute réponse doit s'appuyer sur get_schema et/ou run_sql — pour une
 Démarche :
 1. Appelle get_schema pour connaître les tables, colonnes et relations.
 2. Écris UNE requête SELECT qui répond à la question (jointures si besoin).
+   Si la question enchaîne deux calculs, dont le second dépend du premier (« le
+   meilleur client, et ce qu'il achète »), fais-les l'un après l'autre : une
+   requête par étape, la suivante reprenant la valeur que tu viens de lire. Ta
+   réponse finale donne alors le résultat de CHAQUE étape.
    - Si on te demande de LISTER / AFFICHER des individus (« donne-moi… »,
      « liste… », « quelles sont les lignes… »), sélectionne TOUTES les colonnes
      pertinentes (en pratique `SELECT *`), pour que le résultat reste
