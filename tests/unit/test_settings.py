@@ -17,6 +17,11 @@ from data_analyst_agent import config
 from data_analyst_agent.config import Settings, export_env_file, get_settings
 
 
+@pytest.fixture(autouse=True)
+def conversations_neuves():
+    """Neutralise celle de tests/conftest.py : ici, on juge les défauts eux-mêmes."""
+
+
 def make_settings(**overrides) -> Settings:
     """Settings isolés du .env et de l'environnement du développeur."""
     return Settings(_env_file=None, **overrides)
