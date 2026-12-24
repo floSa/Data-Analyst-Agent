@@ -473,3 +473,29 @@ d'origine.
 La version livrée diffère de celle mesurée par deux petites corrections postérieures :
 alias oui/non ignorés, et changement de source en cours de conversation. Elles ont leurs
 tests, mais les campagnes n'ont pas été rejouées dessus.
+
+## Une requête par étape : règle de décision (24 décembre 2026, 22 h 45)
+
+Règle écrite **avant** la mesure. Elle tranche entre la version livrée (**A**) et la même
+avec une requête par étape (**B**, le code de `3dcd4fc`).
+
+**Mesure.** Le vrai service LLM-Service, modèle `chat`. Quatre campagnes à la fois, A et B
+alternées, l'ordre changeant à chaque paire. Campagnes entières : 20 passages par version
+sur les 12 questions métier (dont « combien d'unités sont sorties »), 5 par version sur
+les 15 questions en étapes. Les passages précédents ne comptent pas. Les juges sont ceux
+des scripts, inchangés.
+
+**B est gardée si les quatre conditions sont réunies :**
+
+1. Réponses fausses en étapes : au moins 10 points de moins que A, et p ≤ 0,05 au test de
+   permutation unilatéral, les passages étant mélangés à l'intérieur de chaque question.
+2. Réponses justes en étapes : pas moins que A.
+3. Douze questions métier, ensemble : la borne basse de l'écart B - A (intervalle à 90 %,
+   tirages refaits question par question) reste au-dessus de -5 points.
+4. Chaque question métier : B n'en perd pas plus de 3 sur 20 par rapport à A.
+
+**B est écartée** si les fausses en étapes ne baissent pas, si la borne haute de l'écart
+métier est sous 0, ou si une question métier perd 6 passages sur 20 ou plus.
+
+**Indécis** dans tous les autres cas, ou avec moins de 20 passages métier ou 5 passages en
+étapes par version. A reste alors en place.
