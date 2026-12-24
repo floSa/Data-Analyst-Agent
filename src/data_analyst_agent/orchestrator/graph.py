@@ -3364,6 +3364,12 @@ class Orchestrator:
             phrase += "voir le tableau ci-dessous."
             if result.truncated:
                 phrase += " (résultat tronqué par la limite de lignes)"
+            if sum(q.ok for q in retrieval.executed) > 1:
+                # Le tableau est celui de la DERNIÈRE requête réussie, et ce peut être
+                # une vérification : la conclusion est alors dans la phrase du modèle,
+                # et la jeter servirait un tableau hors sujet à sa place.
+                conclusion = sans_le_recit_des_etapes(retrieval.summary)
+                return f"{conclusion}\n\n{phrase}", "phrase du modèle, puis tableau"
             return phrase, "résumé déterministe (multi-lignes)"
         # Le résumé est le DERNIER message d'un agent à outils, et il lui arrive
         # de raconter sa boucle avant d'en venir aux chiffres. On retire ce
