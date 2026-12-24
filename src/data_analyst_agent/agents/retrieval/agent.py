@@ -202,13 +202,13 @@ def build_retrieval_agent() -> Agent[RetrievalDeps, str]:
     def system_prompt(ctx: RunContext[RetrievalDeps]) -> str:
         return composer_le_prompt(ctx.deps.adapter.dialect, ctx.deps.dictionnaire)
 
-    @agent.tool
+    @agent.tool(sequential=True)  # une seule connexion : jamais deux à la fois
     def list_tables(ctx: RunContext[RetrievalDeps]) -> list[str]:
         """Liste les tables disponibles dans la source."""
         ctx.deps.tools_used.append("list_tables")
         return ctx.deps.adapter.schema().table_names()
 
-    @agent.tool
+    @agent.tool(sequential=True)  # une seule connexion : jamais deux à la fois
     def get_schema(ctx: RunContext[RetrievalDeps], table_name: str = "") -> str:
         """Schéma : tables, colonnes, types, clés étrangères.
 
@@ -219,7 +219,7 @@ def build_retrieval_agent() -> Agent[RetrievalDeps, str]:
         ctx.deps.tools_used.append("get_schema")
         return _schema_lisible(ctx.deps.adapter.schema(), table_name)
 
-    @agent.tool
+    @agent.tool(sequential=True)  # une seule connexion : jamais deux à la fois
     def run_sql(ctx: RunContext[RetrievalDeps], query: str) -> str:
         """Exécute une requête SELECT et renvoie le résultat (ou l'erreur SQL)."""
         ctx.deps.tools_used.append("run_sql")
