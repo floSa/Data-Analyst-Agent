@@ -245,7 +245,6 @@ Un résultat d'une seule ligne est présenté verticalement, un couple colonne-v
 
 **Consigne de l'agent SQL.**
 Trois familles de questions : lister des lignes, calculer un agrégat, décrire une table (valeurs manquantes, distinctes, extrêmes de chaque colonne) en une seule requête.
-Quand un calcul dépend d'un autre (« le meilleur client, et ce qu'il achète »), l'agent écrit une requête par étape. Chaque tableau réussi est affiché et gardé dans la conversation, sauf celui d'une requête refaite après une remarque.
 
 **Contrôles du SQL (`verification.py`).**
 Chaque somme est jugée dans sa portée : requête principale, sous-requête, `WITH`.

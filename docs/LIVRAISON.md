@@ -36,13 +36,13 @@ Le détail et les conditions : [releve-de-livraison.md](releve-de-livraison.md#q
 
 | Campagne | Avant | Après |
 |---|---|---|
-| Parcours de démonstration, trois formulations | 45/48 et 46/48 | **48/48** (un passage) |
-| Questions métier | 30/36 | **12/12** (un passage) |
-| Questions en plusieurs étapes : justes | 4/45 | **18/45** |
-| Questions en plusieurs étapes : fausses | 21/45 | **17/45** |
-| Questions en plusieurs étapes : « je ne sais pas » ou sans réponse | 20/45 | 10/45 |
+| Parcours de démonstration, trois formulations | 45/48 et 46/48 | 45/48 (un passage) |
+| Questions métier | 30/36 | **33/36** |
+| Questions en plusieurs étapes : justes | 4/45 | **8/45** |
+| Questions en plusieurs étapes : fausses | 21/45 | **24/45**, plus 2 averties |
+| Questions en plusieurs étapes : « je ne sais pas » ou sans réponse | 20/45 | 11/45 |
 
-Une question en plusieurs étapes (« notre meilleur client, et ce qu'il achète le plus ») reste donc peu fiable : deux réponses sur cinq sont justes, presque autant sont fausses. Poser les deux questions l'une après l'autre.
+Une question en plusieurs étapes (« notre meilleur client, et ce qu'il achète le plus ») reste donc peu fiable : une réponse sur six est juste, plus de la moitié sont fausses. L'agent répond plus souvent qu'avant, et se trompe un peu plus souvent. Poser les deux questions l'une après l'autre.
 
 ### Avec Gemma 4 E4B (25 septembre 2026)
 
@@ -69,7 +69,7 @@ Les commandes de chaque campagne : [scripts/README.md](../scripts/README.md).
 ### Réponses fausses et plausibles
 
 - **Grandeur substituée.** Une grandeur absente de la source peut être remplacée par une voisine. La réponse dit maintenant avec quelle colonne le chiffre est calculé quand le SQL lui donne le nom demandé (« salaire moyen » calculé sur le prix du billet). Elle ne le dit pas si le SQL garde le vrai nom de la colonne, ni quand la réponse vient d'une analyse en Python.
-- **Question en plusieurs étapes.** Une étape juste peut être suivie d'une étape fausse. Les tableaux de chaque étape sont affichés : les lire avant d'utiliser la conclusion.
+- **Question en plusieurs étapes.** Une étape juste peut être suivie d'une étape fausse, sans avertissement. Poser les étapes une par une.
 - **Phrase du modèle non affichée.** Quand une seule requête rend plusieurs lignes, la réponse se limite à « N lignes retournées ». Si le modèle précisait que la donnée demandée n'existe pas, cette précision est perdue.
 - **Prédiction en deux temps.** « Le modèle prédit-il bien ce qui est arrivé au passager le plus âgé ? » reçoit la prédiction seule, sans le sort réel du passager.
 - **Extrait au lieu du tout.** Une question qui demande chaque produit peut recevoir un « Top 5 ».

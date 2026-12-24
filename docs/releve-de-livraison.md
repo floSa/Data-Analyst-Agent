@@ -429,53 +429,46 @@ peut changer de réponse d'un passage à l'autre.
 **Trois versions du code** :
 
 - **avant** : `0be9492` ;
-- **corrections** : grandeur absente signalée, phrase du modèle conservée, question de
+- **livrée** : grandeur absente signalée, phrase du modèle conservée, question de
   calcul rendue au planificateur, moyennes filtrées comme les sommes ;
-- **final** : les mêmes, plus une requête par étape, chaque tableau étant montré.
+- **essai retiré** : la même, plus une requête par étape (commits `29da835` et
+  `3dcd4fc`, annulés par `a4c4023`).
 
-| Campagne | Avant | Corrections | Final |
+| Campagne | Avant | Livrée | Essai retiré |
 |---|---|---|---|
-| Parcours de démonstration (48 par passage) | 45/48, 46/48 | 45/48 | **48/48** |
-| Questions métier (12 par passage) | 30/36 | 33/36 | **12/12** |
-| Questions en étapes : justes | 4/45 | 8/43 | **18/45** |
-| Questions en étapes : fausses | 21/45 | 24/43, plus 2 averties | **17/45** |
-| Questions en étapes : ne sait pas | 20/45 | 9/43 | 10/45 |
-| Appels au modèle par question en étapes | 6,0 | 9,3 | 9,1 |
+| Parcours de démonstration (48 par passage) | 45/48, 46/48 | 45/48 | 48/48, 47/48 |
+| Questions métier (12 par passage) | 30/36 | **33/36** | 12, 10 et 11 sur 12 |
+| Questions en étapes : justes | 4/45 | **8/45** | 18/45 |
+| Questions en étapes : fausses | 21/45 | **24/45**, plus 2 averties | 17/45 |
+| Questions en étapes : ne sait pas | 20/45 | 11/45 | 10/45 |
+| Appels au modèle par question en étapes | 6,0 | 9,5 | 9,1 |
 
 **Ce que ces chiffres disent.**
 
 - Avant, 15 des 20 « ne sait pas » étaient la description des sources, servie à la
-  place d'une réponse. Les corrections seules font répondre l'agent, et **souvent à
-  tort** : 24 réponses fausses au lieu de 21. C'est la requête par étape qui fait
-  repasser les fausses sous le niveau de départ.
-- Le gain de la requête par étape varie selon le passage : 5, 2 et 3 questions sur 15.
+  place d'une réponse. Les corrections font répondre l'agent, plus souvent juste, mais
+  aussi un peu plus souvent **faux** : 24 au lieu de 21.
+- L'essai a doublé les réponses justes et réduit les fausses. Il est retiré parce que le
+  seuil fixé d'avance demandait de ne rien perdre : « combien d'unités sont sorties des
+  entrepôts » est restée sans réponse dans deux passages métier sur trois, contre aucun
+  avec la version livrée. Reposée quatre fois seule, elle était juste quatre fois : le
+  hasard n'est pas exclu.
+- L'essai affichait aussi le tableau d'un premier calcul faux à côté du bon.
 - Une réponse incomplète compte comme fausse.
 
-**Question par question**, version finale, justes sur trois passages :
-
-| Question | Justes | Question | Justes |
-|---|---|---|---|
-| `client-puis-produit` | 3 | `fabrique-puis-vendu` | 0 |
-| `part-du-podium` | 1 | `podium-puis-stock` | 0 |
-| `mois-puis-panier` | 0 | `mois-de-stock` | 0 |
-| `clients-au-dessus` | 1 | `classe-puis-age` | 1 |
-| `rang-du-produit` | 1 | `passager-puis-prediction` | 0 |
-| `machine-puis-duree` | 1 | `marge-absente` | 3 |
-| `atelier-puis-part` | 3 | `client-2024-absent` | 3 |
-| `entrepot-puis-produit` | 1 | | |
-
 Les trois questions qui demandent deux sources (`fabrique-puis-vendu`,
-`podium-puis-stock`, `mois-de-stock`) échouent toujours : une conversation liée à
-`ventes` ne lit ni `production` ni `stocks`.
+`podium-puis-stock`, `mois-de-stock`) ne sont justes dans aucune version : une
+conversation liée à `ventes` ne lit ni `production` ni `stocks`.
 
 **Grandeurs absentes** (`--jeu absentes`, un passage) : sur huit, 3 refusées et 5
-fausses avant ; 3 refusées, 3 averties et 2 fausses dans la version finale. Les huit
+fausses avant ; 3 refusées, 3 averties et 2 fausses avec les corrections. Les huit
 témoins, qui doivent recevoir un chiffre : 7 justes avant, 8 après.
 
-**Questions sur l'agent** (`mesure_surface_conversationnelle.py`, un passage, version
-finale) : 40/44. Les quatre échecs se produisent aussi avec le code d'origine.
+**Questions sur l'agent** (`mesure_surface_conversationnelle.py`, un passage) : 40/44,
+mesuré sur l'essai retiré seulement. Les quatre échecs se produisent aussi avec le code
+d'origine.
 
 **Ce qui n'a pas été mesuré** : les autres campagnes du premier tableau, avec ce modèle.
-La version finale n'a eu qu'un passage sur le parcours et sur les questions métier.
-Deux des trois passages en étapes ont tourné avant la dernière correction (changement
-de source), qui ne concerne que les conversations à plusieurs tours.
+La version livrée diffère de celle mesurée par deux petites corrections postérieures :
+alias oui/non ignorés, et changement de source en cours de conversation. Elles ont leurs
+tests, mais les campagnes n'ont pas été rejouées dessus.
