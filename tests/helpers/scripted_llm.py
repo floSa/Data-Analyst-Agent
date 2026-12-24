@@ -36,6 +36,7 @@ SYNTHESIS = prompts.marqueur(prompts.SYNTHESIS)
 SYSTEME = prompts.marqueur(prompts.SYSTEME)
 RAPPEL = prompts.marqueur(prompts.RAPPEL)
 REPARATION = prompts.marqueur(prompts.REPARATION)
+AIGUILLAGE = prompts.marqueur(prompts.AIGUILLAGE)
 
 
 def text(content: str) -> ModelResponse:
@@ -131,7 +132,7 @@ class ScriptedLLM:
                         raise AssertionError(f"script épuisé pour l'agent {marker!r}")
                     self.captured.append((marker, system, last_user))
                     return queue.pop(0)
-            for marqueur in (SYSTEME, RAPPEL, REPARATION):
+            for marqueur in (SYSTEME, RAPPEL, REPARATION, AIGUILLAGE):
                 if marqueur in system:
                     self.captured.append((marqueur, system, last_user))
                     return text(self.REFUS_DU_SYSTEME)

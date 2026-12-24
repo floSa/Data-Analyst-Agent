@@ -10,7 +10,7 @@ Ce module rend le périmètre interrogeable : les tables des sources désignées
 sont matérialisées dans UNE connexion DuckDB, préfixées par le nom de leur
 source, et l'agent SQL existant les voit comme un schéma unique. Il garde ses
 trois outils, sa correction d'erreur et son dictionnaire : rien n'est ajouté au
-prompt, et l'empreinte des sept prompts ne bouge pas.
+prompt, et l'empreinte des prompts ne bouge pas.
 
 LE PÉRIMÈTRE EST CE QUE LE TOUR DÉSIGNE, JAMAIS LE CATALOGUE. On monte les
 sources que le plan nomme, et elles seules. Exposer tout le catalogue serait le

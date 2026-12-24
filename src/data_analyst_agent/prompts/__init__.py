@@ -43,6 +43,7 @@ SYNTHESIS = "synthesis.txt"
 SYSTEME = "systeme.txt"
 RAPPEL = "rappel.txt"
 REPARATION = "reparation.txt"
+AIGUILLAGE = "aiguillage.txt"
 
 
 @lru_cache

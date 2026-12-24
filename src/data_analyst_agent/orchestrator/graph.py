@@ -88,7 +88,7 @@ from data_analyst_agent.orchestrator.rappel import (
 )
 from data_analyst_agent.orchestrator.recit import sans_le_recit_des_etapes
 from data_analyst_agent.orchestrator.systeme import (
-    VOIE_REPLI,
+    VOIE_HORS_SUJET,
     ResultatSysteme,
     ontologies_visees,
     run_systeme,
@@ -2042,7 +2042,7 @@ class Orchestrator:
         données ; il est mesuré et assumé (§9 de
         `docs/surface-conversationnelle.md`).
 
-        **Trois façons de ne pas servir le modèle**, et c'est la ceinture que
+        **Quatre façons de ne pas servir le modèle**, et c'est la ceinture que
         l'ancien chemin déterministe est devenu :
 
         - aucun outil appelé — la question n'était pas pour lui ;
@@ -2051,6 +2051,8 @@ class Orchestrator:
           mêmes faits et la même question pour qu'il RECOMMENCE, et les faits ne
           sont servis tels quels que si la seconde formulation échoue elle aussi
           (``servir_la_reponse``) ;
+        - cette formulation est écartée et la question demande en fait un CALCUL :
+          les faits n'y répondraient pas, le tour repart au planificateur ;
         - l'agent système lui-même n'a pas abouti : le tour repart au
           planificateur au lieu d'échouer.
 
@@ -2120,14 +2122,11 @@ class Orchestrator:
             model=self.model,
             request_limit=self.settings.systeme_request_limit,
         )
-        if rendue.voie == VOIE_REPLI and self._outil_de_liaison_sans_objet(state, resultat):
+        if rendue.voie == VOIE_HORS_SUJET:
             return {
                 "trace": [
                     self._step(
-                        "system",
-                        f"{outils} — la source était déjà liée et le message n'en nomme "
-                        "aucune — passe au planificateur",
-                        start,
+                        "system", f"{outils} — {rendue.detail} — passe au planificateur", start
                     )
                 ]
             }
@@ -2140,26 +2139,6 @@ class Orchestrator:
         if retenue:
             rendu["source_out"] = retenue
         return rendu
-
-    def _outil_de_liaison_sans_objet(
-        self, state: OrchestratorState, resultat: ResultatSysteme
-    ) -> bool:
-        """Le modèle a « choisi » la source déjà choisie : il se préparait à calculer.
-
-        Vu avec Qwen3.5-4B sur « Qui est notre meilleur client, et quel produit
-        achète-t-il le plus ? », source liée : l'agent système cherche la source,
-        lit son schéma, demande à y travailler — et l'utilisateur recevait la
-        description des sources au lieu d'une réponse. Le planificateur, lui, sait
-        quoi faire de cette question.
-
-        N'est consulté que lorsque les deux formulations ont échoué : on ne retire
-        jamais une réponse rédigée, seulement l'inventaire brut qui la remplaçait.
-        """
-        return (
-            bool(resultat.source_a_lier)
-            and resultat.source_a_lier == state.get("source_in")
-            and not introspection.source_nommee(state["question"], self.catalog)
-        )
 
     def _le_plancher_cede_au_perimetre(
         self, state: OrchestratorState, resultat: ResultatSysteme, start: float
@@ -2498,7 +2477,7 @@ class Orchestrator:
         qui ne rappellent rien. Ici la question ne se pose que dans un fil qui a
         déjà produit quelque chose.
 
-        **Trois façons de ne pas servir le modèle**, et ce sont les mêmes que
+        **Quatre façons de ne pas servir le modèle**, et ce sont les mêmes que
         pour l'agent système :
 
         - aucun outil appelé — la demande n'était pas pour lui ;
@@ -3407,7 +3386,7 @@ class Orchestrator:
         # de raconter sa boucle avant d'en venir aux chiffres. On retire ce
         # récit de tête ici, sur ce qui est SERVI : une consigne de plus dans le
         # prompt de l'agent SQL n'aurait tenu que sur la phrase montrée, et
-        # l'empreinte des sept prompts n'aurait plus rien attesté (cf. `recit`).
+        # l'empreinte des prompts n'aurait plus rien attesté (cf. `recit`).
         return sans_le_recit_des_etapes(retrieval.summary), "résumé de la récupération"
 
     @staticmethod

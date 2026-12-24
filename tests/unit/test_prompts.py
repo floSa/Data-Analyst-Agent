@@ -17,7 +17,7 @@ import pytest
 from data_analyst_agent import prompts
 from data_analyst_agent.orchestrator.plan import planner_system_prompt, planner_template
 
-# Les SEPT prompts du paquet, et non cinq. `rappel.txt` et `reparation.txt`
+# Les HUIT prompts du paquet, et non cinq. `rappel.txt` et `reparation.txt`
 # manquaient : la doublure de test dérivait pourtant déjà leurs marqueurs, et
 # c'est par cet écart qu'un prompt échappait à la couverture de ce fichier — il
 # n'était ni lu, ni rendu, ni confronté aux autres pour l'unicité de son
@@ -32,6 +32,7 @@ TOUS = (
     prompts.SYSTEME,
     prompts.RAPPEL,
     prompts.REPARATION,
+    prompts.AIGUILLAGE,
 )
 
 
@@ -171,6 +172,7 @@ def test_le_helper_de_test_derive_ses_marqueurs_des_fichiers():
         scripted_llm.SYSTEME,
         scripted_llm.RAPPEL,
         scripted_llm.REPARATION,
+        scripted_llm.AIGUILLAGE,
     )
     assert derives == tuple(prompts.marqueur(nom) for nom in TOUS)
 
@@ -262,6 +264,7 @@ def test_le_prompt_sql_garde_la_consigne_de_classement_comme_economie():
 # C'est le trou par lequel `prompts/rappel.txt` était passé : aucun test ne le
 # nommait, et il a reçu un paragraphe sans que rien ne bronche.
 EMPREINTES_DES_PROMPTS = {
+    "aiguillage.txt": "578d28aa3baa7f1f46ba1a238fb9726b786e9fceac19780d2d3f6e1a5d63e2d6",
     "analysis.txt": "9b3c242af88aaca2e9191d6251e11a4b6521fadf5c2c16084109fb60a6954c3e",
     "planner.txt": "daaf6c8ad0060112f7011c64d3b1df170416497be02cb1aaca306f32c8ee125d",
     "rappel.txt": "65b0dc0106aeacfd6f3a0929f5370b9c699726ffe011729fd7cdfec15b58fabc",
@@ -273,7 +276,7 @@ EMPREINTES_DES_PROMPTS = {
 
 
 def test_aucun_prompt_n_a_bouge_au_caractere_pres():
-    """Les sept prompts, à l'octet près — et le dossier au complet.
+    """Les huit prompts, à l'octet près — et le dossier au complet.
 
     Ce test remplace une empreinte qui ne gardait RIEN : elle hachait
     `prompts.SYSTEME`, c'est-à-dire la chaîne « systeme.txt » — le NOM du
@@ -282,7 +285,7 @@ def test_aucun_prompt_n_a_bouge_au_caractere_pres():
     interdire. Le nom d'un fichier ne change pas quand on édite le fichier.
 
     La liste est confrontée à ce que porte le DOSSIER, jamais à une liste de
-    constantes écrite à la main : `prompts.py` en déclare sept, mais le tuple
+    constantes écrite à la main : `prompts.py` en déclare huit, mais le tuple
     `TOUS` de ce fichier n'en énumère que cinq, et c'est par ce genre d'écart
     qu'un prompt échappe à sa couverture.
     """

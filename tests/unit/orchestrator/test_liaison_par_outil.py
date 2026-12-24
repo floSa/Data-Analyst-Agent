@@ -31,6 +31,7 @@ from data_analyst_agent.orchestrator.graph import Orchestrator
 from data_analyst_agent.orchestrator.plan import Plan
 from data_analyst_agent.orchestrator.systeme import SystemeDeps
 from helpers.scripted_llm import (
+    AIGUILLAGE,
     PLANNER,
     RETRIEVAL,
     SYSTEME,
@@ -436,31 +437,28 @@ def test_l_inventaire_reste_a_reciter_en_entier(deux_sources: Catalog, registre:
     assert deps.faits_a_enumerer == [rendu]
 
 
-def test_choisir_la_source_deja_liee_n_affiche_pas_l_inventaire(deux_sources: Catalog, registre):
-    """Une question de calcul recevait la description de la source, et rien d'autre.
+def test_des_faits_qui_ne_repondent_pas_rendent_la_main(deux_sources: Catalog, registre):
+    """« Quel article sort le plus ? » : le schéma est lu, et il n'y répond pas.
 
-    Le modèle « se met au travail » sur la source déjà liée, puis ne sait pas en
-    rédiger les faits — il n'avait rien à en dire, il voulait calculer.
+    La description de la source était servie à la place d'une réponse.
     """
     llm = (
         ScriptedLLM()
-        .script(SYSTEME, [tool_call(OUTIL, {"source": "ventes"}), text("Je lis `client_18`.")])
-        .script(PLANNER, [plan_response(Plan(capability="query", source="ventes"))] * 2)
+        .script(SYSTEME, [tool_call("schema_d_une_source", {"cible": "stocks"}), text("`x_9`")])
+        .script(AIGUILLAGE, [text("CALCUL")])
+        .script(PLANNER, [plan_response(Plan(capability="query", source="stocks"))] * 2)
         .script(
             RETRIEVAL,
             [
-                tool_call("run_sql", {"query": "SELECT MAX(total) AS total FROM ventes"}),
-                text("Le meilleur mois a fait 20."),
+                tool_call("run_sql", {"query": "SELECT MAX(quantite) AS quantite FROM stocks"}),
+                text("L'article b, avec 4 unités."),
             ],
         )
     )
 
     reponse = orchestrateur(llm, deux_sources, registre).ask(
-        "quel est notre meilleur mois, et son total ?",
-        conversation_id="fil",
-        source_de_travail="ventes",
+        "quel article est le mieux fourni ?", conversation_id="fil", source_de_travail="stocks"
     )
 
-    assert reponse.error is None
-    assert reponse.answer.startswith("Le meilleur mois a fait 20.")
-    assert "la source était déjà liée" in reponse.trace[0].detail
+    assert reponse.answer.startswith("L'article b, avec 4 unités.")
+    assert "la question demande un calcul" in reponse.trace[0].detail
