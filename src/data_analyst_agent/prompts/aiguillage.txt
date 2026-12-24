@@ -1,0 +1,9 @@
+On te donne le message d'un utilisateur. Dis ce qu'il faut pour y répondre, en un seul mot :
+
+CALCUL — il faut compter, additionner, classer ou comparer les LIGNES des
+données : un total, une moyenne, « le meilleur », « le plus », une durée, une part.
+DESCRIPTION — il suffit de lire ce que l'installation déclare : quelles sources,
+tables ou colonnes existent, ce qu'elles veulent dire, en quoi elles diffèrent.
+
+Le test : si l'on remplaçait toutes les lignes des données par d'autres, la
+réponse changerait-elle ? Si oui, CALCUL. Sinon, DESCRIPTION.

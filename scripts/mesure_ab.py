@@ -1,0 +1,99 @@
+"""Mesure deux versions du code en alternance, et range les verdicts dans un CSV.
+
+Chaque version est un dossier complet du projet (`git worktree add` ou `git archive`),
+avec ses sources de démonstration déjà semées. Un passage déjà fait n'est pas refait : la
+même commande reprend une mesure interrompue. La règle de décision est dans
+docs/releve-de-livraison.md, son calcul dans decision_requete_par_etape.py.
+
+    uv run python scripts/mesure_ab.py ../version-a ../version-b var/ab --etapes 3
+"""
+
+import argparse
+import csv
+import json
+import os
+import subprocess
+import sys
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+COLONNES = (
+    "jeu",
+    "passage",
+    "version",
+    "question",
+    "verdict",
+    "pourquoi",
+    "secondes",
+    "reponse",
+)
+JEUX = {
+    "metier": ["mesure_questions_metier.py"],
+    "unites": [
+        "mesure_questions_metier.py",
+        "--seulement",
+        "produits-fabriques",
+        "unites-sorties",
+    ],
+    "etapes": ["mesure_questions_en_etapes.py"],
+}
+
+
+def lancer(jeu: str, passage: int, version: str, dossier: Path, sortie: Path) -> None:
+    releve = sortie / f"{jeu}-{passage:02}-{version}.json"
+    if releve.exists():
+        return
+    script, *options = JEUX[jeu]
+    env = os.environ | {
+        "PYTHONPATH": str(dossier / "src"),
+        "DAA_CATALOG_PATH": "sources/metier/catalogue.yaml",
+    }
+    with releve.with_suffix(".log").open("w") as journal:
+        fin = subprocess.run(
+            [sys.executable, f"scripts/{script}", *options, "--tirages", "1", "--json", releve],
+            cwd=dossier,
+            env=env,
+            stdout=journal,
+            stderr=subprocess.STDOUT,
+        )
+    print(releve.stem, "fait" if fin.returncode == 0 else f"échec, voir {journal.name}", flush=True)
+
+
+def exporter(sortie: Path) -> Path:
+    cible = sortie / "releve.csv"
+    with cible.open("w", newline="", encoding="utf-8") as fichier:
+        ecrire = csv.writer(fichier, lineterminator="\n").writerow
+        ecrire(COLONNES)
+        for releve in sorted(sortie.glob("*.json")):
+            jeu, passage, version = releve.stem.split("-")
+            for r in json.loads(releve.read_text(encoding="utf-8")):
+                reponse = " ".join(r["reponse"].split())[:300]
+                secondes = round(r["duree_ms"] / 1000)
+                debut = [jeu, int(passage), version, r["question"], r["verdict"]]
+                ecrire([*debut, r["pourquoi"], secondes, reponse])
+    return cible
+
+
+def main() -> None:
+    parseur = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parseur.add_argument("a", type=Path)
+    parseur.add_argument("b", type=Path)
+    parseur.add_argument("sortie", type=Path)
+    for jeu in JEUX:
+        parseur.add_argument(f"--{jeu}", type=int, default=0, help="passages par version")
+    parseur.add_argument("--en-parallele", type=int, default=4, help="places du service")
+    args = parseur.parse_args()
+    dossiers = {"A": args.a.resolve(), "B": args.b.resolve()}
+    sortie = args.sortie.resolve()
+    sortie.mkdir(parents=True, exist_ok=True)
+
+    paires = sorted((p, jeu) for jeu in JEUX for p in range(1, getattr(args, jeu) + 1))
+    with ThreadPoolExecutor(args.en_parallele) as groupe:
+        for rang, (passage, jeu) in enumerate(paires):
+            for version in "AB" if rang % 2 else "BA":
+                groupe.submit(lancer, jeu, passage, version, dossiers[version], sortie)
+    print(exporter(sortie))
+
+
+if __name__ == "__main__":
+    main()

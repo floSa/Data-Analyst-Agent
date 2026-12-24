@@ -186,7 +186,7 @@ def test_reouvrir_une_conversation_affiche_le_texte_des_reponses(page, app_url: 
     connexion(page, app_url)
     page.click(".fil-titre")
 
-    page.wait_for_selector(".message.agent")
+    page.wait_for_selector(".message.agent:not(.reflexion)")
     assert "Il y a un total de 891 passagers." in page.inner_text("#journal")
     assert "(pas de réponse)" not in page.inner_text("#journal")
 
@@ -194,7 +194,7 @@ def test_reouvrir_une_conversation_affiche_le_texte_des_reponses(page, app_url: 
 def test_reouvrir_affiche_aussi_questions_tableaux_figures_et_erreurs(page, app_url: str):
     connexion(page, app_url)
     page.click(".fil-titre")
-    page.wait_for_selector(".message.agent")
+    page.wait_for_selector(".message.agent:not(.reflexion)")
 
     journal = page.inner_text("#journal")
     assert "sur titanic, combien de passagers au total ?" in journal  # la question
@@ -219,7 +219,8 @@ def test_envoyer_un_message_affiche_la_reponse(page, app_url: str):
     page.fill("#message", "combien de passagers ?")
     page.click("#envoyer")
 
-    page.wait_for_selector(".message.agent")
+    # « L'agent réfléchit… » est déjà un message de l'agent : attendre la réponse.
+    page.wait_for_selector(".message.agent:not(.reflexion)")
     journal = page.inner_text("#journal")
     assert "Il y a 891 passagers." in journal
     assert "(pas de réponse)" not in journal
@@ -228,7 +229,7 @@ def test_envoyer_un_message_affiche_la_reponse(page, app_url: str):
 def test_nouvelle_conversation_vide_le_journal(page, app_url: str):
     connexion(page, app_url)
     page.click(".fil-titre")
-    page.wait_for_selector(".message.agent")
+    page.wait_for_selector(".message.agent:not(.reflexion)")
 
     page.click("#nouvelle")
     assert page.inner_text("#journal").strip() == ""
@@ -287,7 +288,7 @@ def test_markdown_rendu_pas_affiche_en_brut(page, url_markdown: str):
     """Les ** et les puces doivent devenir du gras et une liste, pas du texte."""
     connexion(page, url_markdown)
     page.click(".fil-titre")
-    page.wait_for_selector(".message.agent")
+    page.wait_for_selector(".message.agent:not(.reflexion)")
 
     journal = page.inner_text("#journal")
     assert "**" not in journal  # plus de balisage brut à l'écran
@@ -312,7 +313,7 @@ def test_html_dans_la_reponse_est_echappe_pas_execute(page, tmp_path: Path):
     with _servir(settings) as url:
         connexion(page, url)
         page.click(".fil-titre")
-        page.wait_for_selector(".message.agent")
+        page.wait_for_selector(".message.agent:not(.reflexion)")
 
         assert page.evaluate("window.__pwn === undefined")  # rien n'a été exécuté
         assert page.locator("#journal img").count() == 0  # la balise n'est pas devenue une image
@@ -390,7 +391,7 @@ def test_nommer_une_source_dans_le_fil_la_lie(page, app_url: str):
     page.fill("#message", "iris")
     page.click("#envoyer")
 
-    page.wait_for_selector(".message.agent")
+    page.wait_for_selector(".message.agent:not(.reflexion)")
     journal = page.inner_text("#journal")
     assert "on travaille sur" in journal
     assert "iris" in journal
@@ -402,11 +403,11 @@ def test_la_source_liee_reste_dans_le_fil_qu_on_rouvre(page, app_url: str):
     page.click("#nouvelle")
     page.fill("#message", "titanic")
     page.click("#envoyer")
-    page.wait_for_selector(".message.agent")
+    page.wait_for_selector(".message.agent:not(.reflexion)")
 
     page.click("#nouvelle")
     assert "on travaille sur" not in page.inner_text("#journal")
 
     page.click(".fil-titre")
-    page.wait_for_selector(".message.agent")
+    page.wait_for_selector(".message.agent:not(.reflexion)")
     assert "titanic" in page.inner_text("#journal")

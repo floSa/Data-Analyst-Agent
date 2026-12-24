@@ -342,6 +342,38 @@ def test_un_resultat_classe_dit_sur_quoi_il_classe(mini_csv: Path, registry: Reg
     assert "2 lignes retournées, classées par `n` (ordre décroissant)" in reponse.answer
 
 
+def test_la_conclusion_du_modele_survit_a_une_requete_de_verification(
+    mini_csv: Path, registry: Registry
+):
+    """La dernière requête n'est pas toujours la réponse : ce peut être une vérification.
+
+    Vu en vrai : « chiffre d'affaires de décembre 2023 » ne trouvait rien, le modèle
+    regardait quels mois existent, concluait « aucune commande » — et l'utilisateur
+    lisait « 10 lignes retournées », le tableau de la vérification.
+    """
+    llm = (
+        ScriptedLLM()
+        .script(PLANNER, [plan_response(Plan(capability="query", source="mini"))])
+        .script(
+            RETRIEVAL,
+            [
+                tool_call("run_sql", {"query": "SELECT count(*) FROM mini WHERE sexe = 'x'"}),
+                tool_call("run_sql", {"query": "SELECT DISTINCT sexe FROM mini"}),
+                text("Aucune ligne ne porte le sexe « x »."),
+            ],
+        )
+    )
+
+    reponse = orchestrateur(
+        llm,
+        catalog=Catalog(sources=[FileSource(name="mini", path=mini_csv)]),
+        registry=registry,
+    ).ask("Combien de lignes pour le sexe x ?")
+
+    assert reponse.answer.startswith("Aucune ligne ne porte le sexe « x ».")
+    assert "2 lignes retournées" in reponse.answer
+
+
 def test_un_resultat_non_classe_ne_parle_pas_de_classement(mini_csv: Path, registry: Registry):
     """Le contre-cas : sans ORDER BY, la phrase est celle d'avant, au mot près."""
     reponse = orchestrateur(

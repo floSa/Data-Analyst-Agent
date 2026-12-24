@@ -36,6 +36,7 @@ from data_analyst_agent.agents.retrieval.diagnostic import (
     pour_le_modele,
     signature,
 )
+from data_analyst_agent.agents.retrieval.renommage import grandeur_renommee
 from data_analyst_agent.agents.retrieval.sql import (
     DatabaseAdapter,
     QueryError,
@@ -143,6 +144,7 @@ class RetrievalResult(BaseModel):
 class RetrievalDeps:
     adapter: DatabaseAdapter
     max_rows: int = 200
+    question: str = ""
     # Le dictionnaire de la source, déjà taillé au budget. ``None`` = la source
     # n'en déclare pas, ou l'appelant n'en passe pas : le prompt est alors
     # exactement celui d'avant, ce qui est le comportement de `titanic` et
@@ -170,6 +172,7 @@ class RetrievalDeps:
     # filtre. Deux allers-retours au pire, sous `retrieval_request_limit`.
     relance_de_multiplication: bool = False
     relance_de_filtre: bool = False
+    relance_de_renommage: bool = False
     # Ce qui a déjà échoué dans ce tour : signature de la requête -> son erreur.
     # Sans lui, une requête renvoyée à l'identique recevait son erreur inchangée
     # et rien qui la distingue d'un premier essai — mesuré quatre fois de suite
@@ -199,13 +202,13 @@ def build_retrieval_agent() -> Agent[RetrievalDeps, str]:
     def system_prompt(ctx: RunContext[RetrievalDeps]) -> str:
         return composer_le_prompt(ctx.deps.adapter.dialect, ctx.deps.dictionnaire)
 
-    @agent.tool
+    @agent.tool(sequential=True)  # une seule connexion : jamais deux à la fois
     def list_tables(ctx: RunContext[RetrievalDeps]) -> list[str]:
         """Liste les tables disponibles dans la source."""
         ctx.deps.tools_used.append("list_tables")
         return ctx.deps.adapter.schema().table_names()
 
-    @agent.tool
+    @agent.tool(sequential=True)  # une seule connexion : jamais deux à la fois
     def get_schema(ctx: RunContext[RetrievalDeps], table_name: str = "") -> str:
         """Schéma : tables, colonnes, types, clés étrangères.
 
@@ -216,7 +219,7 @@ def build_retrieval_agent() -> Agent[RetrievalDeps, str]:
         ctx.deps.tools_used.append("get_schema")
         return _schema_lisible(ctx.deps.adapter.schema(), table_name)
 
-    @agent.tool
+    @agent.tool(sequential=True)  # une seule connexion : jamais deux à la fois
     def run_sql(ctx: RunContext[RetrievalDeps], query: str) -> str:
         """Exécute une requête SELECT et renvoie le résultat (ou l'erreur SQL)."""
         ctx.deps.tools_used.append("run_sql")
@@ -261,7 +264,8 @@ def _remarques(deps: RetrievalDeps, query: str) -> list[str]:
     Trois propriétés du SQL, toutes vraies ou fausses quelle que soit la
     question : le palmarès qui porte ses chiffres (`classement`), la somme que
     la jointure ne doit pas multiplier et la somme que sa source oblige à
-    filtrer (`verification`).
+    filtrer (`verification`). Une quatrième lit aussi la question : l'alias qui
+    donne à un calcul le nom d'une grandeur que la source ignore (`renommage`).
 
     **Appendues au résultat, jamais à sa place.** Le tableau est calculé ; le
     retenir pour forcer une correction transformerait un tour en tour mort. Le
@@ -298,6 +302,14 @@ def _remarques(deps: RetrievalDeps, query: str) -> list[str]:
         if not deps.relance_de_filtre:
             deps.relance_de_filtre = True
             remarques.append(non_filtree.pour_le_modele())
+
+    texte = deps.dictionnaire.texte if deps.dictionnaire is not None else ""
+    renommee = grandeur_renommee(query, deps.question, deps.adapter.schema(), texte)
+    if renommee is not None:
+        avertissements.append(renommee.pour_l_utilisateur())
+        if not deps.relance_de_renommage:
+            deps.relance_de_renommage = True
+            remarques.append(renommee.pour_le_modele())
 
     deps.avertissement = "\n\n".join(avertissements)
     return remarques
@@ -376,6 +388,7 @@ def run_retrieval(
     deps = RetrievalDeps(
         adapter=adapter,
         max_rows=settings.retrieval_max_rows,
+        question=question,
         dictionnaire=dictionnaire,
         filtres=list(filtres or []),
     )

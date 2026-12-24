@@ -88,6 +88,7 @@ from data_analyst_agent.orchestrator.rappel import (
 )
 from data_analyst_agent.orchestrator.recit import sans_le_recit_des_etapes
 from data_analyst_agent.orchestrator.systeme import (
+    VOIE_HORS_SUJET,
     ResultatSysteme,
     ontologies_visees,
     run_systeme,
@@ -2041,7 +2042,7 @@ class Orchestrator:
         données ; il est mesuré et assumé (§9 de
         `docs/surface-conversationnelle.md`).
 
-        **Trois façons de ne pas servir le modèle**, et c'est la ceinture que
+        **Quatre façons de ne pas servir le modèle**, et c'est la ceinture que
         l'ancien chemin déterministe est devenu :
 
         - aucun outil appelé — la question n'était pas pour lui ;
@@ -2050,6 +2051,8 @@ class Orchestrator:
           mêmes faits et la même question pour qu'il RECOMMENCE, et les faits ne
           sont servis tels quels que si la seconde formulation échoue elle aussi
           (``servir_la_reponse``) ;
+        - cette formulation est écartée et la question demande en fait un CALCUL :
+          les faits n'y répondraient pas, le tour repart au planificateur ;
         - l'agent système lui-même n'a pas abouti : le tour repart au
           planificateur au lieu d'échouer.
 
@@ -2119,6 +2122,14 @@ class Orchestrator:
             model=self.model,
             request_limit=self.settings.systeme_request_limit,
         )
+        if rendue.voie == VOIE_HORS_SUJET:
+            return {
+                "trace": [
+                    self._step(
+                        "system", f"{outils} — {rendue.detail} — passe au planificateur", start
+                    )
+                ]
+            }
         servie = rendue.texte
         detail = f"{outils} — {rendue.detail}"
         retenue, avis = self._lier_la_source_nommee(state)
@@ -2291,8 +2302,7 @@ class Orchestrator:
 
     # -- le nœud de rappel : « parle-t-on de ce que j'ai déjà produit ? » ------
 
-    @staticmethod
-    def _rien_a_rappeler(state: OrchestratorState) -> str:
+    def _rien_a_rappeler(self, state: OrchestratorState) -> str:
         """Les tours où ce nœud n'a rien à faire — et ne doit donc rien coûter.
 
         Le cas du fil vide est traité par l'appelant, avant même cet appel :
@@ -2332,12 +2342,21 @@ class Orchestrator:
         prédiction en attente, « une femme », et elle aboutit toujours. Ce
         message-là ne désigne rien et ne vise rien — le retrait le couvre
         encore.
+
+        **Un message qui passe à une AUTRE source** est dans le même cas, avec la même
+        borne. Vu avec Qwen3.5-4B : « et dans facturation, quelle est l'énergie
+        totale ? » relisait le total d'`exploitation`, gardé au tour d'avant, et le
+        servait comme celui de `facturation`.
         """
-        if state.get("pending_in") is None:
+        question = state["question"]
+        if designation_dun_artefact_passe(question) or "resultat_" in question:
             return ""
-        if designation_dun_artefact_passe(state["question"]):
-            return ""
-        return "prédiction en attente de features"
+        if state.get("pending_in") is not None:
+            return "prédiction en attente de features"
+        nommee = introspection.source_nommee(question, self.catalog)
+        if nommee and state.get("source_in") and nommee != state["source_in"]:
+            return f"le message passe à la source {nommee}"
+        return ""
 
     # Ce qu'on dit au code généré quand ce qu'on lui donne à reprendre est un
     # TABLEAU et non du code. Le fichier est déjà monté et déjà décrit par
@@ -2466,7 +2485,7 @@ class Orchestrator:
         qui ne rappellent rien. Ici la question ne se pose que dans un fil qui a
         déjà produit quelque chose.
 
-        **Trois façons de ne pas servir le modèle**, et ce sont les mêmes que
+        **Quatre façons de ne pas servir le modèle**, et ce sont les mêmes que
         pour l'agent système :
 
         - aucun outil appelé — la demande n'était pas pour lui ;
@@ -3364,12 +3383,18 @@ class Orchestrator:
             phrase += "voir le tableau ci-dessous."
             if result.truncated:
                 phrase += " (résultat tronqué par la limite de lignes)"
+            if sum(q.ok for q in retrieval.executed) > 1:
+                # Le tableau est celui de la DERNIÈRE requête réussie, et ce peut être
+                # une vérification : la conclusion est alors dans la phrase du modèle,
+                # et la jeter servirait un tableau hors sujet à sa place.
+                conclusion = sans_le_recit_des_etapes(retrieval.summary)
+                return f"{conclusion}\n\n{phrase}", "phrase du modèle, puis tableau"
             return phrase, "résumé déterministe (multi-lignes)"
         # Le résumé est le DERNIER message d'un agent à outils, et il lui arrive
         # de raconter sa boucle avant d'en venir aux chiffres. On retire ce
         # récit de tête ici, sur ce qui est SERVI : une consigne de plus dans le
         # prompt de l'agent SQL n'aurait tenu que sur la phrase montrée, et
-        # l'empreinte des sept prompts n'aurait plus rien attesté (cf. `recit`).
+        # l'empreinte des prompts n'aurait plus rien attesté (cf. `recit`).
         return sans_le_recit_des_etapes(retrieval.summary), "résumé de la récupération"
 
     @staticmethod

@@ -86,3 +86,14 @@ def environnement_isole():
         get_settings.cache_clear()
         os.environ.clear()
         os.environ.update(avant)
+
+
+@pytest.fixture(autouse=True)
+def conversations_neuves(environnement_isole, tmp_path_factory, monkeypatch):
+    """Un dossier de conversations neuf à chaque test.
+
+    Le défaut, ``var/workspaces``, est celui du dépôt : 41 tests y partageaient le fil
+    « fil », et les tableaux laissés par l'un changeaient la réponse d'un autre à la
+    session SUIVANTE.
+    """
+    monkeypatch.setenv("DAA_WORKSPACE_DIR", str(tmp_path_factory.mktemp("conversations")))

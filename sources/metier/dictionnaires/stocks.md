@@ -29,6 +29,9 @@ ligne.
 Le code porte les trois premières lettres de la ville : il se devine, donc il se
 cite sans ouvrir la table.
 
+**`E-NAN` est l'entrepôt de Nantes**, le plus grand des trois : ce n'est ni un
+`NaN`, ni une valeur manquante, et il ne s'écarte d'aucun calcul.
+
 ## `mouvements` — 480 lignes
 
 | Colonne | Sens |

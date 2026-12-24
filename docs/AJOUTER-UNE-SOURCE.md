@@ -134,7 +134,7 @@ Chaque colonne déclarée est vérifiée contre le schéma avant toute requête.
 
 ### `filtre_des_sommes`
 
-Filtre que toute somme de certaines colonnes doit appliquer.
+Filtre que toute somme de certaines colonnes doit appliquer. Dans le SQL, il vaut aussi pour les moyennes.
 
 ```yaml
     filtre_des_sommes:

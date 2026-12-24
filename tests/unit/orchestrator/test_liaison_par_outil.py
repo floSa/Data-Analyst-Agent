@@ -28,8 +28,18 @@ from data_analyst_agent.agents.inference.registry import Registry
 from data_analyst_agent.agents.retrieval.catalog import Catalog, FileSource
 from data_analyst_agent.config import Settings
 from data_analyst_agent.orchestrator.graph import Orchestrator
+from data_analyst_agent.orchestrator.plan import Plan
 from data_analyst_agent.orchestrator.systeme import SystemeDeps
-from helpers.scripted_llm import PLANNER, SYSTEME, ScriptedLLM, text, tool_call
+from helpers.scripted_llm import (
+    AIGUILLAGE,
+    PLANNER,
+    RETRIEVAL,
+    SYSTEME,
+    ScriptedLLM,
+    plan_response,
+    text,
+    tool_call,
+)
 
 OUTIL = "travailler_sur_une_source"
 
@@ -425,3 +435,30 @@ def test_l_inventaire_reste_a_reciter_en_entier(deux_sources: Catalog, registre:
     rendu = deps.decrire_les_sources()
 
     assert deps.faits_a_enumerer == [rendu]
+
+
+def test_des_faits_qui_ne_repondent_pas_rendent_la_main(deux_sources: Catalog, registre):
+    """« Quel article sort le plus ? » : le schéma est lu, et il n'y répond pas.
+
+    La description de la source était servie à la place d'une réponse.
+    """
+    llm = (
+        ScriptedLLM()
+        .script(SYSTEME, [tool_call("schema_d_une_source", {"cible": "stocks"}), text("`x_9`")])
+        .script(AIGUILLAGE, [text("CALCUL")])
+        .script(PLANNER, [plan_response(Plan(capability="query", source="stocks"))] * 2)
+        .script(
+            RETRIEVAL,
+            [
+                tool_call("run_sql", {"query": "SELECT MAX(quantite) AS quantite FROM stocks"}),
+                text("L'article b, avec 4 unités."),
+            ],
+        )
+    )
+
+    reponse = orchestrateur(llm, deux_sources, registre).ask(
+        "quel article est le mieux fourni ?", conversation_id="fil", source_de_travail="stocks"
+    )
+
+    assert reponse.answer.startswith("L'article b, avec 4 unités.")
+    assert "la question demande un calcul" in reponse.trace[0].detail

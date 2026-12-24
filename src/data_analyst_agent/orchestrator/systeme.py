@@ -844,6 +844,7 @@ def run_systeme(
 VOIE_PREMIERE_PASSE = "1re passe"
 VOIE_SECONDE_PASSE = "2e passe"
 VOIE_REPLI = "repli"
+VOIE_HORS_SUJET = "hors sujet"
 
 
 @dataclass(frozen=True)
@@ -874,6 +875,8 @@ class ReponseServie:
             return "formulé par le modèle"
         if self.voie == VOIE_SECONDE_PASSE:
             return f"reformulé au second tour ({self.defaut_premiere})"
+        if self.voie == VOIE_HORS_SUJET:
+            return "la question demande un calcul"
         return (
             "faits servis tels quels "
             f"(1re passe : {self.defaut_premiere} ; 2e passe : {self.defaut_seconde})"
@@ -929,6 +932,27 @@ def _reformuler(question: str, faits: str, *, model: Model, request_limit: int) 
     return run.output, ""
 
 
+def _demande_un_calcul(question: str, *, model: Model, request_limit: int) -> bool:
+    """La question se CALCULE-t-elle sur les lignes ? Un appel, un mot en retour.
+
+    Vu avec Qwen3.5-4B sur « quel entrepôt a le plus de sorties ? » : l'agent
+    système lit le schéma comme pour préparer la requête, ne sait pas en faire une
+    réponse, et l'utilisateur recevait la description des sources. Le même modèle,
+    à qui l'on ne demande que cela, sépare bien les deux familles ; en ajoutant la
+    consigne au tour de réparation, il inventait un vainqueur à partir du schéma.
+
+    Un incident vaut « non » : la suite est celle d'avant.
+    """
+    try:
+        run = Agent(output_type=str, system_prompt=prompts.gabarit(prompts.AIGUILLAGE)).run_sync(
+            question, model=model, usage_limits=UsageLimits(request_limit=request_limit)
+        )
+    except (UnexpectedModelBehavior, UsageLimitExceeded) as exc:
+        logger.warning("aiguillage écarté : %s", exc)
+        return False
+    return introspection.replie(run.output).split()[:1] == ["calcul"]
+
+
 def servir_la_reponse(
     resultat: ResultatSysteme,
     *,
@@ -954,8 +978,12 @@ def servir_la_reponse(
     elle qui part. Sinon le repli part, exactement comme avant — la seconde
     chance ne peut donc rien faire perdre.
 
-    **Le coût est borné et il ne se paie que sur les tours rejetés.** Un appel
-    LLM de plus, jamais deux : l'agent de réparation n'a aucun outil, donc aucun
+    **Sauf si la question demande un calcul** (``_demande_un_calcul``) : reformuler
+    des faits qui n'y répondent pas ne servirait à rien, le tour repart au
+    planificateur.
+
+    **Le coût est borné et il ne se paie que sur les tours rejetés.** Deux appels
+    LLM de plus au pire, dont un d'un seul mot : l'agent de réparation n'a aucun outil, donc aucun
     aller-retour à faire. Un tour que la première formulation a passé ne coûte
     rien de plus.
 
@@ -971,6 +999,8 @@ def servir_la_reponse(
     premier = _defaut_de(resultat, resultat.reponse)
     if not premier:
         return ReponseServie(resultat.reponse, VOIE_PREMIERE_PASSE)
+    if _demande_un_calcul(question, model=model, request_limit=request_limit):
+        return ReponseServie("", VOIE_HORS_SUJET, premier)
     seconde, incident = _reformuler(
         question, resultat.faits, model=model, request_limit=request_limit
     )

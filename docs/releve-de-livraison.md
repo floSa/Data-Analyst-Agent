@@ -414,3 +414,168 @@ montre que le redémarrage, jusqu'à *Finished daa.service*.
   ([EXPLOITATION.md](EXPLOITATION.md#mettre-à-jour)).
 - Les captures de [DEMONSTRATION.md](DEMONSTRATION.md) ont été prises après ce
   complément.
+
+## Qwen3.5-4B, le 24 décembre 2026
+
+Première mesure complète avec le modèle du service central (LLM-Service). Les
+sections précédentes viennent de Gemma 4 E4B et ne se comparent pas à celle-ci.
+
+**Conditions.** Serveur llama.cpp jetable, avec l'image, le fichier de modèle et les
+réglages de LLM-Service : température 0, réflexion coupée par l'application. Trois à
+six campagnes tournaient **en même temps**, sur une machine partagée. Les durées ne
+valent donc que comme ordre de grandeur. Malgré la température 0, une même question
+peut changer de réponse d'un passage à l'autre.
+
+**Trois versions du code** :
+
+- **avant** : `0be9492` ;
+- **livrée** : grandeur absente signalée, phrase du modèle conservée, question de
+  calcul rendue au planificateur, moyennes filtrées comme les sommes ;
+- **essai retiré** : la même, plus une requête par étape (commits `29da835` et
+  `3dcd4fc`, annulés par `a4c4023`).
+
+| Campagne | Avant | Livrée | Essai retiré |
+|---|---|---|---|
+| Parcours de démonstration (48 par passage) | 45/48, 46/48 | 45/48 | 48/48, 47/48 |
+| Questions métier (12 par passage) | 30/36 | **33/36** | 12, 10 et 11 sur 12 |
+| Questions en étapes : justes | 4/45 | **8/45** | 18/45 |
+| Questions en étapes : fausses | 21/45 | **24/45**, plus 2 averties | 17/45 |
+| Questions en étapes : ne sait pas | 20/45 | 11/45 | 10/45 |
+| Appels au modèle par question en étapes | 6,0 | 9,5 | 9,1 |
+
+**Ce que ces chiffres disent.**
+
+- Avant, 15 des 20 « ne sait pas » étaient la description des sources, servie à la
+  place d'une réponse. Les corrections font répondre l'agent, plus souvent juste, mais
+  aussi un peu plus souvent **faux** : 24 au lieu de 21.
+- L'essai a doublé les réponses justes et réduit les fausses. Il est retiré parce que le
+  seuil fixé d'avance demandait de ne rien perdre : « combien d'unités sont sorties des
+  entrepôts » est restée sans réponse dans deux passages métier sur trois, contre aucun
+  avec la version livrée. Une mesure plus longue l'a confirmé : voir
+  [la règle de décision](#résultat--la-requête-par-étape-est-écartée).
+- L'essai affichait aussi le tableau d'un premier calcul faux à côté du bon.
+- Une réponse incomplète compte comme fausse.
+
+Les trois questions qui demandent deux sources (`fabrique-puis-vendu`,
+`podium-puis-stock`, `mois-de-stock`) ne sont justes dans aucune version : une
+conversation liée à `ventes` ne lit ni `production` ni `stocks`.
+
+**Grandeurs absentes** (`--jeu absentes`, un passage) : sur huit, 3 refusées et 5
+fausses avant ; 3 refusées, 3 averties et 2 fausses après. Les huit témoins, qui doivent
+recevoir un chiffre : 7 justes avant, 8 après. L'« après » a été mesuré sur l'essai retiré,
+qui contient le même contrôle ; la version livrée n'a pas été rejouée seule.
+
+**Questions sur l'agent** (`mesure_surface_conversationnelle.py`, un passage) : 40/44,
+mesuré sur l'essai retiré seulement. Les quatre échecs se produisent aussi avec le code
+d'origine.
+
+**Ce qui n'a pas été mesuré** : les autres campagnes du premier tableau, avec ce modèle.
+La version livrée diffère de celle mesurée par deux petites corrections postérieures :
+alias oui/non ignorés, et changement de source en cours de conversation. Elles ont leurs
+tests, mais les campagnes n'ont pas été rejouées dessus.
+
+## Une requête par étape : règle de décision (24 décembre 2026, 22 h 39)
+
+Règle écrite **avant** la mesure. Elle tranche entre la version livrée (**A**) et la même
+avec une requête par étape (**B**, le code de `3dcd4fc`).
+
+**Mesure.** Le vrai service LLM-Service, modèle `chat`. Quatre campagnes à la fois, A et B
+alternées, l'ordre changeant à chaque paire. Par version :
+
+- 8 campagnes métier entières (12 questions) ;
+- 12 campagnes réduites à « combien d'unités sont sorties » et à la question qui la
+  précède, sous la même charge, ce qui donne 20 passages pour cette question ;
+- 3 campagnes sur les 15 questions en étapes.
+
+Aucune campagne n'est lancée après 23 h 40. Les passages précédents ne comptent pas. Les
+juges sont ceux des scripts, inchangés.
+
+*Révision de 22 h 42, pour la durée seulement :* la première version prévoyait 20
+campagnes métier entières. Quatorze réponses étaient alors connues : deux échecs pour A
+(`produit-le-plus-vendu`), aucun pour B. Seuls les effectifs, et les seuils par question qui
+en dépendent, ont changé.
+
+*Révision de 23 h 00 :* la machine s'éteint plus tôt que prévu, et une campagne en étapes
+dure vingt minutes. Elles passent de 5 à 3 par version. Les seuils ne changent pas : avec
+moins de passages, « indécis » devient plus probable. Aucune comparaison A/B n'a été
+regardée depuis la première révision.
+
+**B est gardée si les quatre conditions sont réunies :**
+
+1. Réponses fausses en étapes : au moins 10 points de moins que A, et p ≤ 0,05 au test de
+   permutation unilatéral, les passages étant mélangés à l'intérieur de chaque question.
+2. Réponses justes en étapes : pas moins que A.
+3. Douze questions métier, ensemble : la borne basse de l'écart B - A (intervalle à 90 %,
+   tirages refaits question par question) reste au-dessus de -5 points.
+4. Chaque question métier : B ne perd pas plus de 2 passages sur 8 par
+   rapport à A, ni plus de 3 sur 20 pour « combien d'unités sont sorties ».
+
+**B est écartée** si les fausses en étapes ne baissent pas, si la borne haute de l'écart
+métier est sous 0, ou si une question métier perd 4 passages sur 8 ou plus (6 sur 20 pour « combien
+d'unités sont sorties »).
+
+**Indécis** dans tous les autres cas, ou si les effectifs minimaux ne sont pas atteints. A reste alors en place.
+
+### Résultat : la requête par étape est écartée
+
+Mesure de 22 h 39 à 23 h 42. Le relevé complet :
+[requete-par-etape-2026-12-24.csv](mesures/requete-par-etape-2026-12-24.csv).
+
+| Condition | A (livrée) | B (par étape) | Verdict |
+|---|---|---|---|
+| 1. Fausses en étapes, 1 passage au lieu de 3 | 7/15 | 8/15 | pas de baisse |
+| 2. Justes en étapes, 1 passage au lieu de 3 | 2/15 | 2/15 | égalité |
+| 3. Douze questions métier | 87/96 | 91/96 | tenue : écart de +5 points, entre +1,5 et +8,5 |
+| 4. « Combien d'unités sont sorties » | 19/20 | **11/20** | **8 passages perdus, limite à 6** |
+
+- **B est écartée par la condition 4.** Neuf fois sur vingt, le modèle répond sans
+  interroger la source, et l'agent rend « je n'ai pas interrogé la source ». Ce n'est pas
+  un chiffre faux, mais une question simple reste sans réponse.
+- Les conditions 1 et 2 ne prouvent rien : le deuxième passage en étapes, trop lent, a été
+  arrêté à 23 h 18 après deux et trois réponses, et n'est pas compté.
+- **B faisait mieux ailleurs** : `produit-le-plus-vendu` 7/8 contre 1/8, `ca-par-canal`
+  8/8 contre 6/8. La piste à suivre est de ne donner la consigne qu'aux questions en deux
+  temps, au lieu de la donner à toutes.
+- Les durées ne valent rien : la carte était partagée avec un entraînement.
+
+**Trouvé pendant la mesure.** Quatre réponses en boucle ont écrit de 8 000 à 14 000 tokens. L'agent
+abandonnait au bout de 120 s, le service gardait la place occupée plusieurs minutes. La
+longueur est maintenant bornée (`DAA_LLM_MAX_TOKENS`, 4 096). A et B ont été mesurées
+sans cette borne.
+
+**« Meilleur mois et panier moyen », jamais juste : pas de cause unique, donc pas de
+correction.** Sept essais relus, au moins quatre fautes différentes : moyenne recalculée
+à la main (`AVG(x) * COUNT(*)`, `AVG(x) / COUNT(*)`), commandes annulées comptées au
+dénominateur, dernier mois pris pour le meilleur, limite d'allers-retours atteinte. Un
+contrôle du SQL pourrait refuser la première.
+
+### Parcours de démonstration sur la version retenue
+
+Deux passages sur le vrai service, avec la borne de longueur : **46/48 et 46/48**
+([relevé](mesures/parcours-2026-12-24.csv)). Les deux échecs sont les mêmes, en formulation
+courte :
+
+- « en 2025, combien en statut T ? » : 42 279 au lieu de 42 281 ;
+- « le top 3 des stations, code et nom » : classées par nombre de bornes, et non par
+  nombre de sessions, que la question ne précise pas.
+
+La page web a été vérifiée dans Chromium avec le vrai service : quatre questions
+(tableau, graphique, grandeur absente, stocks), puis la relecture d'une conversation après
+rechargement. Affichage correct, aucune erreur dans la console. Une des quatre réponses
+était fausse (`client-puis-produit` : 264 unités au lieu de 45).
+
+### Reprendre la mesure
+
+Le service LLM-Service tourne, sa clé est dans `DAA_LLM_API_KEY`, un Postgres est semé
+(`scripts/seed_catalogue_metier.py`). Avec un nouvel essai dans `../version-b` :
+
+```bash
+git worktree add --detach ../version-a reponses-justes
+cp -r --update=none sources/* ../version-a/sources/   # bases semées, absentes de git
+uv run python scripts/mesure_ab.py ../version-a ../version-b var/ab --metier 8 --unites 12 --etapes 3
+uv run python scripts/decision_requete_par_etape.py var/ab/releve.csv
+```
+
+Compter environ 1 h 30 sur une carte partagée. Une mesure interrompue reprend avec la même commande.
+Restent à faire : l'essai avec la consigne réservée aux questions en deux temps, et trois
+passages en étapes par version.

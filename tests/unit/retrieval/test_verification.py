@@ -89,6 +89,17 @@ def lire_la_base(base):
     return lire
 
 
+def test_une_moyenne_doit_aussi_ecarter_les_annulees(lire_la_base):
+    """« Panier moyen » servait la moyenne de toutes les commandes, annulées comprises."""
+    sql = "SELECT AVG(quantite) AS q FROM ventes_lignes_commande"
+
+    multiplication, filtre = lire_la_base(sql)
+
+    assert multiplication is None
+    assert filtre is not None
+    assert filtre.exclure == "ANN"
+
+
 # --- ① la somme multipliée par une jointure ----------------------------------
 
 MULTIPLIE = """

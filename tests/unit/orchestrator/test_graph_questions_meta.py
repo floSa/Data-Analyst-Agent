@@ -1585,7 +1585,7 @@ def test_les_trois_voies_se_nomment_et_se_lisent_dans_la_trace():
 # L'empreinte du PROMPT système n'est plus ici. Celle qui s'y trouvait ne
 # gardait rien : elle hachait `prompts.SYSTEME`, c'est-à-dire la chaîne
 # « systeme.txt » — le nom du fichier — et non son contenu. Elle serait restée
-# verte quoi qu'on écrive dans le prompt. Les sept prompts du paquet sont
+# verte quoi qu'on écrive dans le prompt. Les huit prompts du paquet sont
 # désormais couverts, sur leur CONTENU et sur le dossier au complet, par
 # `tests/unit/test_prompts.py`.
 EMPREINTES_DES_FICHES_D_OUTIL = {

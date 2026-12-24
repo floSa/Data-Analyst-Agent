@@ -50,7 +50,7 @@ flowchart TB
     end
 
     subgraph infra["Infrastructure locale"]
-        MOTEUR["LLM sur site<br/>(vLLM, port 8100)"]
+        MOTEUR["LLM central<br/>(LLM-Service, port 8080)"]
         SBX["Bac à sable Docker<br/>noyau Jupyter, sans réseau"]
         PG[("Postgres")]
         FILES[("CSV, Excel, DuckDB")]
@@ -110,7 +110,7 @@ flowchart LR
 | Attributs de prédiction invalides | La relance structurée |
 | Prédiction réussie, unitaire ou en lot | Gabarit déterministe |
 | Requête sans ligne | Phrase déterministe |
-| Requête à plusieurs lignes | Phrase déterministe renvoyant au tableau |
+| Requête à plusieurs lignes | Phrase déterministe renvoyant au tableau, précédée de la phrase du modèle s'il a lancé plusieurs requêtes |
 | Requête à une ligne | Résumé de l'agent de récupération |
 | Requête sans appel d'outil | Écartée : la réponse ne vient pas de la source |
 | Analyse réussie | Rédigée par le LLM à partir de la sortie du code |
@@ -234,6 +234,7 @@ Si le planificateur ne rend pas de plan, l'inventaire réel (sources et modèles
 | `lecture.py` | Lecture d'un SQL sans analyseur : masquage des littéraux, découpage au niveau zéro. |
 | `classement.py` | Contrôle : toute expression de l'`ORDER BY` figure dans le `SELECT`. |
 | `verification.py` | Contrôles du SQL par sqlglot : somme multipliée par une jointure, somme sans son `filtre_des_sommes`. |
+| `renommage.py` | Contrôle : un alias ne donne pas à un calcul le nom d'une grandeur que la source ignore (« salaire moyen » calculé sur le prix du billet). |
 | `diagnostic.py` | Faits ajoutés à une erreur SQL : requête déjà échouée à l'identique, colonnes réellement exposées. |
 
 **Garde-fou lecture seule.**
@@ -249,7 +250,12 @@ Trois familles de questions : lister des lignes, calculer un agrégat, décrire 
 Chaque somme est jugée dans sa portée : requête principale, sous-requête, `WITH`.
 
 1. **Somme multipliée** : pour chaque table jointe, la base indique si la colonne de jointure identifie une ligne. Une table atteinte sans clé unique multiplie la somme.
-2. **Filtre des sommes** : la règle `filtre_des_sommes` de la source s'applique au SQL comme au code d'analyse.
+2. **Filtre des sommes** : la règle `filtre_des_sommes` de la source s'applique au SQL comme au code d'analyse. Côté SQL, elle vaut aussi pour les moyennes.
+
+**Grandeur absente (`renommage.py`).**
+Un alias du SQL reprend un mot de la question que ni le schéma ni le dictionnaire ne connaissent : le modèle est prévenu une fois, et la réponse indique avec quelle colonne le chiffre est calculé. Le contrôle ne refuse rien : « panier moyen » n'est pas un nom de colonne et se calcule. Il ne voit ni un alias neutre (`c.ville` pour « par région »), ni le code Python d'une analyse.
+
+**Règles communes.**
 
 - Une somme enveloppée (`CASE`, `COALESCE`, conversion, produit) reste une somme ; un `COUNT` n'est jamais concerné.
 - Le constat est renvoyé une fois au modèle, par le retour de `run_sql`. S'il n'est pas corrigé, la réponse porte un avertissement.
@@ -315,8 +321,9 @@ docker build -t data-analyst-agent-sandbox:0.1 src/data_analyst_agent/sandbox/im
 
 ### 4.9 `prompts/` — les prompts système, hors du code
 
-- Sept prompts : planificateur, agent SQL, agent d'analyse, synthèse, agent système, agent de rappel, agent de réparation.
+- Huit prompts : planificateur, agent SQL, agent d'analyse, synthèse, agent système, agent de rappel, agent de réparation, aiguillage.
 - L'agent de réparation n'a aucun outil : il reformule une réponse écartée à partir des faits fournis (§4.10).
+- L'aiguillage répond d'un mot : la question demande-t-elle un calcul sur les lignes, ou une description ? Il n'est appelé que sur une réponse écartée (§4.10).
 - Substitution littérale de `{cle}`, sans échappement.
 - Extension `.txt`, pour que le formateur ne modifie pas les exemples de code.
 - `prompts.marqueur()` identifie chaque prompt ; les doublures de test s'en servent pour router leurs réponses (§6).
@@ -345,7 +352,8 @@ Le nœud `system` soumet la question à un agent muni d'outils typés. Le modèl
 
 **Contrôle de la formulation (`defaut_de_fondation`).**
 Une formulation est écartée si elle cite un nom qu'aucun fait ne porte, ou si elle omet un nom rendu par l'outil.
-Elle est alors redemandée une fois à l'agent de réparation (`systeme.servir_la_reponse`), jugé par le même contrôle. En cas de nouvel échec, les faits sont servis tels quels. La trace indique la voie suivie.
+Un appel d'un mot demande alors si la question réclame un calcul (`prompts/aiguillage.txt`). Si oui, le tour repart au planificateur : « quel entrepôt a le plus de sorties ? » ne se lit pas dans un schéma.
+Sinon, elle est redemandée une fois à l'agent de réparation (`systeme.servir_la_reponse`), jugé par le même contrôle. En cas de nouvel échec, les faits sont servis tels quels. La trace indique la voie suivie.
 
 **Planchers.**
 Trois règles mécaniques rattrapent des tours où aucun outil n'a été appelé :
@@ -457,16 +465,18 @@ tests/
 
 ## 7. Configuration (`DAA_*`)
 
-Tous les réglages passent par variable d'environnement ou `.env`. `Settings` (pydantic-settings) fait foi ; ce tableau en reprend les 51 champs.
+Tous les réglages passent par variable d'environnement ou `.env`. `Settings` (pydantic-settings) fait foi ; ce tableau en reprend les champs.
 
 ### LLM mutualisé
 
 | Variable | Défaut | Rôle |
 |---|---|---|
-| `DAA_LLM_BASE_URL` | `http://localhost:8100/v1` | URL de l'API compatible OpenAI |
-| `DAA_LLM_API_KEY` | *(vide)* | Clé envoyée en `Authorization` |
-| `DAA_LLM_MODEL` | `google/gemma-4-E4B-it-qat-w4a16-ct` | Nom du modèle servi |
+| `DAA_LLM_BASE_URL` | `http://127.0.0.1:8080/v1` | URL de l'API compatible OpenAI (`http://llm-central:8080/v1` depuis le réseau `llm-net`) |
+| `DAA_LLM_API_KEY` | *(vide)* | Clé envoyée en `Authorization` ; obligatoire face au service central (clé propre « data-analyst-agent », créée par `LLM-Service/scripts/cle.sh creer`, jamais la clé maîtresse) |
+| `DAA_LLM_MODEL` | `chat` | Nom du modèle servi (Qwen3.5-4B) |
+| `DAA_LLM_THINKING` | `false` | Réflexion du modèle (`chat_template_kwargs.enable_thinking`), coupée par requête |
 | `DAA_LLM_TEMPERATURE` | `0.0` | Température |
+| `DAA_LLM_MAX_TOKENS` | `4096` | Longueur maximale d'une réponse ; à relever si la réflexion est activée |
 | `DAA_LLM_TIMEOUT` | `120.0` s | Délai d'un appel |
 | `DAA_LLM_MAX_RETRIES` | `2` | Réessais sur erreur transitoire |
 
@@ -504,7 +514,7 @@ Règles de rédaction : [rediger-un-dictionnaire-de-source.md](rediger-un-dictio
 | `DAA_CONTEXT_CODE_WINDOW` | `8` | Codes réinjectés au catalogue (`0` : sans fenêtre) |
 | `DAA_RAPPEL_REQUEST_LIMIT` | `5` | Appels maximaux de l'agent de rappel |
 | `DAA_CONTEXT_TOKEN_BUDGET` | `8000` | Budget du prompt du planificateur (`0` : sans budget) |
-| `DAA_CONTEXT_MODEL_WINDOW` | `32768` | Fenêtre du modèle servi, pour détecter un débordement |
+| `DAA_CONTEXT_MODEL_WINDOW` | `16384` | Fenêtre du modèle servi, pour détecter un débordement |
 | `DAA_CONTEXT_OVERFLOW_RATIO` | `0.4` | Seuil de détection quand la fenêtre est inconnue |
 
 ### Authentification et sessions
@@ -590,6 +600,6 @@ Sans effet à l'échelle visée (10 à 20 utilisateurs) ; à reprendre si elle c
 | PyYAML | Catalogue, registre, comptes | MIT |
 | argon2-cffi | Empreintes de mots de passe | MIT |
 | python-multipart | Formulaire de connexion | Apache-2.0 |
-| vLLM | Serveur du LLM sur site ; remplaçable par tout serveur compatible OpenAI | Apache-2.0 |
+| LLM-Service (LiteLLM, llama.cpp) | Serveur du LLM central ; remplaçable par tout serveur compatible OpenAI | MIT / MIT |
 | Modèle de langage servi | Poids du modèle | Licence de son éditeur, à vérifier à chaque changement de modèle |
 | Ce projet | Code applicatif | MIT annoncé ; aucun fichier `LICENSE` à ce jour |
