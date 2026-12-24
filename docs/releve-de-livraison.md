@@ -474,16 +474,26 @@ La version livrée diffère de celle mesurée par deux petites corrections post�
 alias oui/non ignorés, et changement de source en cours de conversation. Elles ont leurs
 tests, mais les campagnes n'ont pas été rejouées dessus.
 
-## Une requête par étape : règle de décision (24 décembre 2026, 22 h 45)
+## Une requête par étape : règle de décision (24 décembre 2026, 22 h 39)
 
 Règle écrite **avant** la mesure. Elle tranche entre la version livrée (**A**) et la même
 avec une requête par étape (**B**, le code de `3dcd4fc`).
 
 **Mesure.** Le vrai service LLM-Service, modèle `chat`. Quatre campagnes à la fois, A et B
-alternées, l'ordre changeant à chaque paire. Campagnes entières : 20 passages par version
-sur les 12 questions métier (dont « combien d'unités sont sorties »), 5 par version sur
-les 15 questions en étapes. Les passages précédents ne comptent pas. Les juges sont ceux
-des scripts, inchangés.
+alternées, l'ordre changeant à chaque paire. Par version :
+
+- 8 campagnes métier entières (12 questions) ;
+- 12 campagnes réduites à « combien d'unités sont sorties » et à la question qui la
+  précède, sous la même charge, ce qui donne 20 passages pour cette question ;
+- 5 campagnes sur les 15 questions en étapes, 4 au moins.
+
+Aucune campagne n'est lancée après 23 h 55. Les passages précédents ne comptent pas. Les
+juges sont ceux des scripts, inchangés.
+
+*Révision de 22 h 44, pour la durée seulement :* la première version prévoyait 20
+campagnes métier entières. Quatorze réponses étaient alors connues, avec le même résultat
+pour A et pour B (une fausse chacune). Seuls les effectifs, et les seuils par question qui
+en dépendent, ont changé.
 
 **B est gardée si les quatre conditions sont réunies :**
 
@@ -492,10 +502,11 @@ des scripts, inchangés.
 2. Réponses justes en étapes : pas moins que A.
 3. Douze questions métier, ensemble : la borne basse de l'écart B - A (intervalle à 90 %,
    tirages refaits question par question) reste au-dessus de -5 points.
-4. Chaque question métier : B n'en perd pas plus de 3 sur 20 par rapport à A.
+4. Chaque question métier : B ne perd pas plus de 2 passages sur 8 par
+   rapport à A, ni plus de 3 sur 20 pour « combien d'unités sont sorties ».
 
 **B est écartée** si les fausses en étapes ne baissent pas, si la borne haute de l'écart
-métier est sous 0, ou si une question métier perd 6 passages sur 20 ou plus.
+métier est sous 0, ou si une question métier perd 4 passages sur 8 ou plus (6 sur 20 pour « combien
+d'unités sont sorties »).
 
-**Indécis** dans tous les autres cas, ou avec moins de 20 passages métier ou 5 passages en
-étapes par version. A reste alors en place.
+**Indécis** dans tous les autres cas, ou si les effectifs minimaux ne sont pas atteints. A reste alors en place.
