@@ -30,7 +30,23 @@ La démonstration de ces capacités : [DEMONSTRATION.md](DEMONSTRATION.md).
 
 ## 2. Qualité mesurée
 
-Mesures du 25 septembre 2026 sur la version livrée, contre le moteur en service.
+### Avec le modèle central, Qwen3.5-4B (24 décembre 2026)
+
+Le détail et les conditions : [releve-de-livraison.md](releve-de-livraison.md#qwen35-4b-le-24-décembre-2026).
+
+| Campagne | Avant | Après |
+|---|---|---|
+| Parcours de démonstration, trois formulations | 45/48 et 46/48 | **48/48** (un passage) |
+| Questions métier | 30/36 | **12/12** (un passage) |
+| Questions en plusieurs étapes : justes | 4/45 | **18/45** |
+| Questions en plusieurs étapes : fausses | 21/45 | **17/45** |
+| Questions en plusieurs étapes : « je ne sais pas » ou sans réponse | 20/45 | 10/45 |
+
+Une question en plusieurs étapes (« notre meilleur client, et ce qu'il achète le plus ») reste donc peu fiable : deux réponses sur cinq sont justes, presque autant sont fausses. Poser les deux questions l'une après l'autre.
+
+### Avec Gemma 4 E4B (25 septembre 2026)
+
+Mesures sur la version livrée, contre le moteur en service ce jour-là.
 Le détail, question par question : [releve-de-livraison.md](releve-de-livraison.md).
 
 | Campagne | Catalogue | Score |
@@ -52,7 +68,10 @@ Les commandes de chaque campagne : [scripts/README.md](../scripts/README.md).
 
 ### Réponses fausses et plausibles
 
-- **Grandeur substituée.** Une grandeur absente de la source est remplacée par une voisine, sans avertissement. Exemple : des commandes demandées « par région » sont rendues par ville, la source n'ayant pas de région.
+- **Grandeur substituée.** Une grandeur absente de la source peut être remplacée par une voisine. La réponse dit maintenant avec quelle colonne le chiffre est calculé quand le SQL lui donne le nom demandé (« salaire moyen » calculé sur le prix du billet). Elle ne le dit pas si le SQL garde le vrai nom de la colonne, ni quand la réponse vient d'une analyse en Python.
+- **Question en plusieurs étapes.** Une étape juste peut être suivie d'une étape fausse. Les tableaux de chaque étape sont affichés : les lire avant d'utiliser la conclusion.
+- **Phrase du modèle non affichée.** Quand une seule requête rend plusieurs lignes, la réponse se limite à « N lignes retournées ». Si le modèle précisait que la donnée demandée n'existe pas, cette précision est perdue.
+- **Prédiction en deux temps.** « Le modèle prédit-il bien ce qui est arrivé au passager le plus âgé ? » reçoit la prédiction seule, sans le sort réel du passager.
 - **Extrait au lieu du tout.** Une question qui demande chaque produit peut recevoir un « Top 5 ».
 - **Trois sources à la fois.** Sur une question qui croise trois sources, le filtre des commandes annulées peut être perdu.
 - **Somme hors d'un `WITH`.** Le contrôle du SQL ne juge pas une somme écrite dans la requête qui entoure un `WITH`.

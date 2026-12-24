@@ -414,3 +414,68 @@ montre que le redémarrage, jusqu'à *Finished daa.service*.
   ([EXPLOITATION.md](EXPLOITATION.md#mettre-à-jour)).
 - Les captures de [DEMONSTRATION.md](DEMONSTRATION.md) ont été prises après ce
   complément.
+
+## Qwen3.5-4B, le 24 décembre 2026
+
+Première mesure complète avec le modèle du service central (LLM-Service). Les
+sections précédentes viennent de Gemma 4 E4B et ne se comparent pas à celle-ci.
+
+**Conditions.** Serveur llama.cpp jetable, avec l'image, le fichier de modèle et les
+réglages de LLM-Service : température 0, réflexion coupée par l'application. Trois à
+six campagnes tournaient **en même temps**, sur une machine partagée. Les durées ne
+valent donc que comme ordre de grandeur. Malgré la température 0, une même question
+peut changer de réponse d'un passage à l'autre.
+
+**Trois versions du code** :
+
+- **avant** : `0be9492` ;
+- **corrections** : grandeur absente signalée, phrase du modèle conservée, question de
+  calcul rendue au planificateur, moyennes filtrées comme les sommes ;
+- **final** : les mêmes, plus une requête par étape, chaque tableau étant montré.
+
+| Campagne | Avant | Corrections | Final |
+|---|---|---|---|
+| Parcours de démonstration (48 par passage) | 45/48, 46/48 | 45/48 | **48/48** |
+| Questions métier (12 par passage) | 30/36 | 33/36 | **12/12** |
+| Questions en étapes : justes | 4/45 | 8/43 | **18/45** |
+| Questions en étapes : fausses | 21/45 | 24/43, plus 2 averties | **17/45** |
+| Questions en étapes : ne sait pas | 20/45 | 9/43 | 10/45 |
+| Appels au modèle par question en étapes | 6,0 | 9,3 | 9,1 |
+
+**Ce que ces chiffres disent.**
+
+- Avant, 15 des 20 « ne sait pas » étaient la description des sources, servie à la
+  place d'une réponse. Les corrections seules font répondre l'agent, et **souvent à
+  tort** : 24 réponses fausses au lieu de 21. C'est la requête par étape qui fait
+  repasser les fausses sous le niveau de départ.
+- Le gain de la requête par étape varie selon le passage : 5, 2 et 3 questions sur 15.
+- Une réponse incomplète compte comme fausse.
+
+**Question par question**, version finale, justes sur trois passages :
+
+| Question | Justes | Question | Justes |
+|---|---|---|---|
+| `client-puis-produit` | 3 | `fabrique-puis-vendu` | 0 |
+| `part-du-podium` | 1 | `podium-puis-stock` | 0 |
+| `mois-puis-panier` | 0 | `mois-de-stock` | 0 |
+| `clients-au-dessus` | 1 | `classe-puis-age` | 1 |
+| `rang-du-produit` | 1 | `passager-puis-prediction` | 0 |
+| `machine-puis-duree` | 1 | `marge-absente` | 3 |
+| `atelier-puis-part` | 3 | `client-2024-absent` | 3 |
+| `entrepot-puis-produit` | 1 | | |
+
+Les trois questions qui demandent deux sources (`fabrique-puis-vendu`,
+`podium-puis-stock`, `mois-de-stock`) échouent toujours : une conversation liée à
+`ventes` ne lit ni `production` ni `stocks`.
+
+**Grandeurs absentes** (`--jeu absentes`, un passage) : sur huit, 3 refusées et 5
+fausses avant ; 3 refusées, 3 averties et 2 fausses dans la version finale. Les huit
+témoins, qui doivent recevoir un chiffre : 7 justes avant, 8 après.
+
+**Questions sur l'agent** (`mesure_surface_conversationnelle.py`, un passage, version
+finale) : 40/44. Les quatre échecs se produisent aussi avec le code d'origine.
+
+**Ce qui n'a pas été mesuré** : les autres campagnes du premier tableau, avec ce modèle.
+La version finale n'a eu qu'un passage sur le parcours et sur les questions métier.
+Deux des trois passages en étapes ont tourné avant la dernière correction (changement
+de source), qui ne concerne que les conversations à plusieurs tours.

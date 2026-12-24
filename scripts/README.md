@@ -64,10 +64,13 @@ dernier mesuré sur le code livré — la mesure du 25 septembre 2026 *après le
 retrait de C67 et C68*, qui est celle de `main`. Quand la campagne n'a pas été
 rejouée ce jour-là, c'est le chiffre de la mesure du matin qui est donné, et la
 colonne le dit. Tout est dans [releve-de-livraison.md](../docs/releve-de-livraison.md).
+Ces repères viennent de Gemma 4 E4B. Ceux du modèle central, Qwen3.5-4B, sont dans
+la [dernière section du relevé](../docs/releve-de-livraison.md#qwen35-4b-le-24-décembre-2026).
 
 | Campagne | Ce qu'elle mesure | Catalogue | Repère | D'où il vient |
 |---|---|---|---|---|
 | [`mesure_questions_metier.py`](mesure_questions_metier.py) | les douze questions de démonstration du catalogue en service | `sources/metier/catalogue.yaml` | **12/12** | après le retrait, 1 tirage |
+| [`mesure_questions_en_etapes.py`](mesure_questions_en_etapes.py) | quinze questions dont le second calcul dépend du premier ; avec `--jeu absentes`, huit grandeurs que la source n'a pas et huit témoins | `sources/metier/catalogue.yaml` | **18 justes, 17 fausses sur 45** | Qwen3.5-4B, 24 décembre 2026, 3 tirages |
 | [`mesure_croisement_de_sources.py`](mesure_croisement_de_sources.py) | une question qui porte sur **deux** sources reçoit-elle une réponse fondée ? | `sources/metier/catalogue.yaml` | **13/17** | après le retrait, 1 tirage |
 | [`mesure_sources_nommees.py`](mesure_sources_nommees.py) | ce que rend une question qui **nomme** ses sources — et ce qu'elle rend en trop | `sources/metier/catalogue.yaml` | **20/20** par tirage | après le retrait, 3 tirages |
 | [`mesure_fils_de_prediction.py`](mesure_fils_de_prediction.py) | quatorze fils où ce qu'un tour laisse derrière lui change le suivant | `sources/metier/catalogue.yaml` | **13/14** | mesure du matin, 1 tirage |

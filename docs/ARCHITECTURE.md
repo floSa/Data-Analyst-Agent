@@ -110,7 +110,7 @@ flowchart LR
 | Attributs de prédiction invalides | La relance structurée |
 | Prédiction réussie, unitaire ou en lot | Gabarit déterministe |
 | Requête sans ligne | Phrase déterministe |
-| Requête à plusieurs lignes | Phrase déterministe renvoyant au tableau |
+| Requête à plusieurs lignes | Phrase déterministe renvoyant au tableau, précédée de la phrase du modèle s'il a lancé plusieurs requêtes |
 | Requête à une ligne | Résumé de l'agent de récupération |
 | Requête sans appel d'outil | Écartée : la réponse ne vient pas de la source |
 | Analyse réussie | Rédigée par le LLM à partir de la sortie du code |
@@ -245,6 +245,7 @@ Un résultat d'une seule ligne est présenté verticalement, un couple colonne-v
 
 **Consigne de l'agent SQL.**
 Trois familles de questions : lister des lignes, calculer un agrégat, décrire une table (valeurs manquantes, distinctes, extrêmes de chaque colonne) en une seule requête.
+Quand un calcul dépend d'un autre (« le meilleur client, et ce qu'il achète »), l'agent écrit une requête par étape. Chaque tableau réussi est affiché et gardé dans la conversation, sauf celui d'une requête refaite après une remarque.
 
 **Contrôles du SQL (`verification.py`).**
 Chaque somme est jugée dans sa portée : requête principale, sous-requête, `WITH`.

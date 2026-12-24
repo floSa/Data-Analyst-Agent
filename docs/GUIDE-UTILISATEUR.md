@@ -86,7 +86,8 @@ Certaines réponses se terminent par un avertissement. Il fait partie de la rép
 |---|---|
 | « Je passe sur la source `stocks` — on travaillait sur `ventes`. » | La conversation a changé de source. |
 | « Données tronquées : resultat_1 coupée(s) à 200 lignes » | Le calcul porte sur une partie des données seulement. |
-| « Avertissement sur ce calcul : … le chiffre peut être surévalué. » | Le contrôle des chiffres a détecté une somme suspecte, non corrigée. |
+| « À noter : « salaire » n'est pas un nom de cette source. `salaire_moyen` est calculé avec `AVG(Fare)`. » | Le mot demandé n'existe pas dans les données. Vérifier que le calcul indiqué est bien celui voulu. |
+| « Avertissement sur ce calcul : … le chiffre peut être faux. » | Le contrôle des chiffres a détecté une somme suspecte, non corrigée. |
 
 Un chiffre accompagné d'un avertissement ne doit pas être utilisé sans vérification.
 
@@ -94,7 +95,8 @@ Un chiffre accompagné d'un avertissement ne doit pas être utilisé sans vérif
 
 - Aucun téléchargement de tableau ou de graphique.
 - Aucun ajout de source depuis l'interface : voir [AJOUTER-UNE-SOURCE.md](AJOUTER-UNE-SOURCE.md).
-- Une grandeur absente de la source peut être remplacée par une voisine sans avertissement (par exemple, la ville à la place de la région).
+- Une grandeur absente de la source peut être remplacée par une voisine, pas toujours avec un avertissement (par exemple, la ville à la place de la région).
+- Une question en plusieurs étapes est souvent mal résolue : poser les étapes une par une.
 - Une question qui demande chaque produit peut recevoir un extrait.
 - Une conversation liée à une source ne répond pas sur une autre source tant que celle-ci n'est pas désignée.
 

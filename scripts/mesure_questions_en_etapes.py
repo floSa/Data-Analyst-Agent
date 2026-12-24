@@ -335,7 +335,7 @@ def ecart(question: Question, texte: str) -> str:
         ecritures = attendu if isinstance(attendu, tuple) else (attendu,)
         # Tolérance d'arrondi : une unité affichée au plus, bien moins pour un petit nombre.
         if not any(
-            abs(v - c) <= (0.005 if c < 1 else 0.15 if c < 100 else 0.6)
+            abs(v - c) <= (0.005 if c < 1 else 0.05 if c < 10 else 0.15 if c < 100 else 0.6)
             for v in valeurs
             for c in ecritures
         ):
