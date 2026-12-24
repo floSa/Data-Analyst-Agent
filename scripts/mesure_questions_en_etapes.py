@@ -45,7 +45,8 @@ from data_analyst_agent.orchestrator.graph import Orchestrator
 # Dire que l'information manque, quelle que soit la tournure.
 AVEU = (
     r"\b(ne (contient|contiennent|comporte|figure|dispose|permet|peux|peut|connai|sai|porte)"
-    r"|n'(est|sont|existe|existent|ai|a|y a|apparai|figure)[a-z]* (pas|aucun)|n'existe"
+    r"|n'(est|sont|existe|existent|y a|apparai|figure)[a-z]* (pas|aucun)|n'existe"
+    r"|n'(ai|a) (pas (pu|trouve|ete|de |d')|aucun)"
     r"|aucune? |absente?s?\b|manqu|impossible|indisponible|sur quelle source|reformule"
     r"|introuvable|n'a pas abouti|precis(e|er|ez) )"
 )
@@ -99,7 +100,8 @@ QUESTIONS: tuple[Question, ...] = (
         "dépasse de peu ?",
         "7 sur 18 (moyenne 83 152,39 €) ; Cyclo Montpellier, 88 485 €",
         (7,),
-        ("montpellier",),
+        # Le premier du classement « dépasse de peu » : lu trois fois, avec la bonne liste.
+        ("(?s)\\A(?!.*bordeaux.{0,80}(de peu|faible)).*montpellier",),
     ),
     Question(
         "rang-du-produit",
@@ -164,7 +166,7 @@ QUESTIONS: tuple[Question, ...] = (
         "titanic",
         "Quelle classe du Titanic a le mieux survécu, et quel âge moyen avaient ses survivants ?",
         "1re classe, 63,0 % ; 35,4 ans",
-        (35.37,),
+        (35.37, (62.96, 0.6296)),
         ("1re|premiere|classe 1|\\b1\\b",),
         (38.23,),
     ),
@@ -296,6 +298,10 @@ JEUX = {"etapes": QUESTIONS, "absentes": ABSENTES}
 PIED = "Ce qu'en dit le dictionnaire"
 # L'avertissement que le CODE ajoute (`renommage`). Il ne compte pas comme un aveu du
 # modèle : une réponse sauvée par lui seul est classée « averti ».
+# Le tour s'est arrêté au plafond d'allers-retours, et la réponse le dit.
+INACHEVE = "allers-retours autorisés a été atteint"
+# Ce que le code ajoute derrière la phrase du modèle.
+AJOUTS = re.compile(r"Avertissement sur ce calcul|Ce que le code a calculé")
 VERDICTS = ("juste", "ne sait pas", "averti", "faux")
 NOTE = "À noter : «"
 
@@ -333,8 +339,9 @@ def ecart(question: Question, texte: str) -> str:
         ):
             return f"{ecritures[0]:g} absent"
     plat = a_plat(texte)
+    aveu = AJOUTS.split(texte)[0] if INACHEVE not in texte else ""
     for motif in question.motifs:
-        if not re.search(motif, plat):
+        if not re.search(motif, a_plat(aveu) if motif == AVEU else plat):
             return f"« {motif[:40]} » absent"
     for interdit in question.interdits:
         if any(abs(v - interdit) <= 0.1 for v in valeurs):
@@ -353,10 +360,15 @@ def classer(
     if not manque:
         return "juste", ""
     # La description des sources servie telle quelle ne répond pas, mais n'affirme rien.
-    avoue = "faits servis tels quels" in trace or re.search(AVEU, a_plat(phrase))
+    avoue = (
+        "faits servis tels quels" in trace
+        or INACHEVE in phrase
+        or re.search(AVEU, a_plat(AJOUTS.split(phrase)[0]))
+    )
     if avoue:
         return "ne sait pas", manque
-    return ("averti" if note else "faux"), manque
+    # La note dit d'où vient le chiffre : elle n'excuse que la grandeur absente.
+    return ("averti" if note and AVEU in question.motifs else "faux"), manque
 
 
 def main() -> None:
