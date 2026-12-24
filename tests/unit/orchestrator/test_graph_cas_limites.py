@@ -375,8 +375,8 @@ def test_la_conclusion_du_modele_survit_a_une_requete_de_verification(
     assert "2 lignes retournées" in reponse.answer
 
 
-def test_chaque_etape_du_calcul_est_montree_et_gardee(mini_csv: Path, registry: Registry):
-    """« Le sexe le plus présent, et combien en 1re classe ? » : deux requêtes, deux tableaux."""
+def test_chaque_etape_du_calcul_se_lit_dans_la_trace(mini_csv: Path, registry: Registry):
+    """« Le sexe le plus présent, et combien en 1re classe ? » : deux requêtes, un tableau."""
     llm = (
         ScriptedLLM()
         .script(PLANNER, [plan_response(Plan(capability="query", source="mini"))] * 2)
@@ -397,8 +397,11 @@ def test_chaque_etape_du_calcul_est_montree_et_gardee(mini_csv: Path, registry: 
 
     reponse = agent.ask("le sexe, et combien ?", conversation_id="fil", source_de_travail="mini")
 
-    colonnes = [json.loads(a.data)["columns"] for a in reponse.artifacts]
-    assert colonnes == [["sexe"], ["n"]]  # la dernière étape en dernier
+    detail = next(s.detail for s in reponse.trace if s.node == "retrieval")
+    assert "max(sexe)" in detail
+    assert "count(*)" in detail
+    # Un seul tableau : le premier pourrait n'être qu'un essai, et il est peut-être faux.
+    assert [json.loads(a.data)["columns"] for a in reponse.artifacts] == [["n"]]
 
 
 def test_un_resultat_non_classe_ne_parle_pas_de_classement(mini_csv: Path, registry: Registry):
