@@ -579,3 +579,38 @@ uv run python scripts/decision_requete_par_etape.py var/ab/releve.csv
 Compter environ 1 h 30 sur une carte partagée. Une mesure interrompue reprend avec la même commande.
 Restent à faire : l'essai avec la consigne réservée aux questions en deux temps, et trois
 passages en étapes par version.
+
+## Filtre oublié et questions en étapes : règle de décision (25 décembre 2026, 10 h 10)
+
+Règle écrite **avant** les corrections et avant toute mesure comparée. **A** est la version
+du 24 décembre (`4d48cd0`), **C** la version corrigée.
+
+**Mesure.** Le vrai service LLM-Service, modèle `chat`, mêmes réglages, A et C en
+alternance, deux campagnes à la fois au plus. Par version : 8 passages des douze questions
+métier, 2 passages du parcours de démonstration (48 questions), 3 passages des quinze
+questions en étapes, puis les questions nouvelles de `scripts/questions_nouvelles.py`,
+écrites avant les corrections et jamais posées pendant la mise au point : 4 passages des
+douze simples, 3 passages des vingt en étapes (14 métier, 6 démonstration).
+
+Une réponse **fausse et sûre d'elle** est une réponse fausse sans avertissement du code.
+Elle est comptée à part d'une réponse fausse avec avertissement.
+
+**La correction du filtre oublié est gardée si :**
+
+1. `produit-le-plus-vendu` est juste au moins 6 fois sur 8 ;
+2. les douze questions métier font au moins 87/96, et aucune ne perd plus de 2 passages
+   sur 8 par rapport à A ;
+3. le parcours de démonstration fait au moins 92/96 (46/48 par passage) ;
+4. les questions nouvelles simples ne perdent pas plus de 2 réponses justes sur 48, et
+   n'ont pas plus de réponses fausses et sûres d'elles que A.
+
+**La correction des questions en étapes est gardée si :**
+
+1. sur les vingt questions nouvelles, les justes gagnent au moins 10 points, avec p ≤ 0,05
+   au test de permutation unilatéral (passages mélangés à l'intérieur de chaque question) ;
+2. sur ces vingt questions et sur les quinze anciennes, les fausses et sûres d'elles
+   n'augmentent pas, et les justes ne baissent pas ;
+3. les conditions 2, 3 et 4 de la première correction tiennent aussi.
+
+Si une seule des deux passe, l'autre est retirée et les jeux qu'elle touche sont mesurés de
+nouveau. Si aucune ne passe, A reste en place.
