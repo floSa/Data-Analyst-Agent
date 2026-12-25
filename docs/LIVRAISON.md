@@ -44,6 +44,8 @@ Le détail et les conditions : [releve-de-livraison.md](releve-de-livraison.md#q
 
 Avec le vrai LLM-Service, le même soir : **87/96** aux questions métier (8 passages). « Le produit le plus vendu » est faux 7 fois sur 8 : 298 unités au lieu de 264, avec un avertissement.
 
+Le 25 décembre, trois corrections ont été essayées et aucune n'est livrée. Celle de ce défaut le répare (8/8, et 95/96 contre 84/96 aux questions métier le même jour), mais elle n'a pas tenu toute la règle fixée d'avance : [résultats et décision à prendre](releve-de-livraison.md#filtre-étapes-rang-et-moyenne--résultats-25-décembre-2026).
+
 Une question en plusieurs étapes (« notre meilleur client, et ce qu'il achète le plus ») reste donc peu fiable : une réponse sur six est juste, plus de la moitié sont fausses. L'agent répond plus souvent qu'avant, et se trompe un peu plus souvent. Poser les deux questions l'une après l'autre.
 
 ### Avec Gemma 4 E4B (25 septembre 2026)
@@ -117,13 +119,14 @@ La dette technique, ligne de code par ligne de code : [axes-amelioration.md](axe
    Une conversation liée à `ventes` doit pouvoir répondre sur `production` quand la question le demande.
    Une première version a été retirée avant la livraison : elle croisait les sources même quand la question n'en demandait qu'une, et le croisement, tronqué à 10 000 lignes, faussait les sommes du catalogue de démonstration.
    Conditions pour la reprendre : ne croiser que si la question porte sur les deux sources, et mesurer le parcours de démonstration avant de conclure.
-2. **Réessayer une requête par étape**, réservée aux questions en deux temps. Donnée à toutes les questions, la consigne en a fait perdre une simple : [mesure et commande de reprise](releve-de-livraison.md#reprendre-la-mesure).
-3. **Supprimer les réponses fausses et plausibles** listées au §3 : grandeur absente signalée au lieu d'être substituée, toutes les lignes demandées rendues, filtre tenu sur trois sources, somme hors d'un `WITH` contrôlée.
-4. **Télécharger un tableau (CSV) et un graphique (PNG)** depuis la page de chat.
-5. **Configurer sans réinstaller** : ajout d'une source depuis l'interface, prompts propres à chaque déploiement.
-6. **Prolonger la mémoire** : contexte au-delà du tour précédent, résumé plutôt que troncature.
-7. **Compléter l'exploitation** : redémarrage de la machine, accès depuis un poste, migration des conversations, fichier `LICENSE`, `tabulate` dans le bac à sable.
-8. **Tenir une charge plus forte**, si le nombre d'utilisateurs dépasse la vingtaine : voir [axes-amelioration.md](axes-amelioration.md#récapitulatif-priorisé).
+2. **Finir la correction du filtre oublié** (« produit le plus vendu ») : y joindre la remarque « requête déjà réussie » et la mesurer sur des questions neuves ([reprise](releve-de-livraison.md#décision-à-prendre-et-reprise)).
+3. **Questions en plusieurs étapes.** Découper la question par le code n'a rien donné sur des questions neuves (42/60 contre 40/60). Autre piste, une requête par étape réservée aux questions en deux temps. Donnée à toutes les questions, la consigne en a fait perdre une simple : [mesure et commande de reprise](releve-de-livraison.md#reprendre-la-mesure).
+4. **Supprimer les réponses fausses et plausibles** listées au §3 : grandeur absente signalée au lieu d'être substituée, toutes les lignes demandées rendues, filtre tenu sur trois sources, somme hors d'un `WITH` contrôlée.
+5. **Télécharger un tableau (CSV) et un graphique (PNG)** depuis la page de chat.
+6. **Configurer sans réinstaller** : ajout d'une source depuis l'interface, prompts propres à chaque déploiement.
+7. **Prolonger la mémoire** : contexte au-delà du tour précédent, résumé plutôt que troncature.
+8. **Compléter l'exploitation** : redémarrage de la machine, accès depuis un poste, migration des conversations, fichier `LICENSE`, `tabulate` dans le bac à sable.
+9. **Tenir une charge plus forte**, si le nombre d'utilisateurs dépasse la vingtaine : voir [axes-amelioration.md](axes-amelioration.md#récapitulatif-priorisé).
 
 ## 5. Documentation associée
 

@@ -645,3 +645,87 @@ base devient **F**, la correction du filtre seule (`8c6a635`), et D est F avec l
 remarques. Le reste de la règle ne change pas : mêmes seuils, 5 passages, et rejeu des jeux
 connus seulement si le gain est démontré. F est d'abord remesurée seule face à A, sur les
 conditions 1 à 4 de la correction du filtre.
+
+## Filtre, étapes, rang et moyenne : résultats (25 décembre 2026)
+
+**Aucune des corrections n'est adoptée. Le code reste celui du 24 décembre (`4d48cd0`).**
+Une seule est proche de passer, celle du filtre : voir la décision à prendre plus bas.
+
+Toutes les réponses, une ligne chacune :
+[filtre-et-etapes-2026-12-25.csv](mesures/filtre-et-etapes-2026-12-25.csv). Versions : **A**
+l'ancienne, **C** filtre et étapes (`ebdf539`), **F** filtre seul (`8c6a635`), **D** F avec
+les contrôles du rang et de la moyenne (jamais enregistrée dans l'historique).
+
+« Fausses » compte les réponses fausses et sûres d'elles. Celles qui portent un
+avertissement du code sont dites « averties ».
+
+### La cause des deux défauts
+
+- **Produit le plus vendu, 298 au lieu de 264.** Le modèle oublie d'écarter les commandes
+  annulées. Le contrôle le voit et le lui dit, mais il lui conseillait de joindre la table
+  `commandes`, déjà jointe. Le modèle croyait la règle respectée et répondait 298.
+- **Questions en étapes.** Une seule grande requête perd en route la restriction établie par
+  le premier calcul, ou oublie la comparaison. S'y ajoutent des requêtes rejouées à
+  l'identique jusqu'au plafond. Trois des quinze questions demandent une seconde source,
+  hors de portée d'une conversation liée.
+
+### Questions découpées en étapes (A contre C) : écartée
+
+| Jeu | A | C |
+|---|---|---|
+| 20 questions nouvelles, 60 réponses : justes | 40 | 42 |
+| — fausses / averties / ne sait pas | 13 / 0 / 7 | 15 / 1 / 2 |
+| 15 anciennes, 45 réponses : justes | 11 | 15 |
+| — fausses / averties / ne sait pas | 24 / 1 / 9 | 17 / 4 / 9 |
+
+- Il fallait 10 points de plus sur les nouvelles : il y en a 3 (p = 0,40 ; écart entre −17 et
+  +25 points à 95 %). Les fausses y augmentent. Conditions 1 et 2 non tenues.
+- La cause des pertes : « quelle part ? » et « quel pourcentage d'entre eux ? », posées
+  seules, perdent leur dénominateur. Le découpage répond 100 % à la place de 2,75 %.
+- `mars` et `mois-creux` attendent 11 commandes, annulées comprises. Répondre 9 en disant
+  « hors annulées » se défend. Compter ces réponses justes ne change pas le verdict.
+- Passages interrompus par l'arrêt de la machine à 12 h 59 : refaits, et eux seuls.
+
+### Filtre seul (A contre F) : non adoptée, de peu
+
+| Jeu | A | F |
+|---|---|---|
+| Douze questions métier, 96 : justes | 84 | **95** |
+| — fausses / averties | 4 / 8 | 1 / 0 |
+| — dont `produit-le-plus-vendu` | 0/8 | **8/8** |
+| Démonstration, 96 : justes / fausses | 92 / 4 | 92 / 4 |
+| Douze simples nouvelles, 48 : justes | 41 | 40 |
+| — fausses / ne sait pas | 6 / 1 | **8** / 0 |
+| Vingt en étapes nouvelles, 60 : justes | 38 | 35 |
+| — fausses / ne sait pas | 14 / 8 | 14 / 11 |
+| Quinze en étapes anciennes, 45 : justes | 8 | 6 |
+| — fausses / averties / ne sait pas | 24 / 0 / 13 | 23 / 1 / 15 |
+
+- Conditions 1, 2 et 3 tenues. En métier, p = 0,0001.
+- **Condition 4 non tenue** : 8 fausses contre 6 sur les questions nouvelles simples. L'écart
+  vient de `produit-en-stock`, sur `stocks`, où aucun filtre n'est déclaré : le modèle y
+  reçoit le même texte dans les deux versions. C'est donc du hasard, mais la règle écrite ne
+  prévoyait pas cette exception, et elle n'a pas été changée après coup.
+- **Un effet secondaire réel** : `client-2024-absent` passe de 3/3 à 0/3. La requête corrigée
+  ne rend aucune ligne, le modèle la rejoue jusqu'au plafond et finit par « je ne sais pas »,
+  au lieu de dire que la base ne couvre que 2025. La version C n'avait pas ce défaut, parce
+  qu'elle disait au modèle qu'une requête avait déjà réussi (commit `de26885`).
+
+### Rang et moyenne (F contre D) : écartée
+
+| Douze questions, 60 réponses | F | D |
+|---|---|---|
+| Justes | 29 | 27 |
+| Fausses | 19 | 21 |
+| Ne sait pas | 12 | 12 |
+
+Aucun gain (p = 0,80). Les deux contrôles ne se sont jamais trompés sur 379 requêtes déjà
+relevées, mais les questions de rang échouent le plus souvent pour une autre raison.
+
+### Décision à prendre, et reprise
+
+La correction du filtre répare le défaut visé et gagne 11 réponses sur 96. Elle se reprend
+par `git cherry-pick 808cad7 3ec3b6d`. La piste la plus sûre est d'y joindre la seule remarque
+« requête déjà réussie » de `de26885`, puis de la mesurer avec une règle dont la condition sur
+les fausses tient compte du hasard. Cette combinaison n'a pas été mesurée. Il faudra des
+questions neuves : celles de `scripts/questions_nouvelles.py` ont toutes servi.
