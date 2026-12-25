@@ -614,3 +614,27 @@ Elle est comptée à part d'une réponse fausse avec avertissement.
 
 Si une seule des deux passe, l'autre est retirée et les jeux qu'elle touche sont mesurés de
 nouveau. Si aucune ne passe, A reste en place.
+
+## Rang et moyenne mal calculés : règle de décision (25 décembre 2026, 17 h 15)
+
+Règle écrite **avant** le code des deux contrôles, et avant de connaître le résultat des
+vingt questions nouvelles. **C** est la version aux questions découpées (`ebdf539`), **D**
+est C avec deux remarques de plus sur le SQL :
+
+- une moyenne divisée par un nombre de lignes (`AVG(x) / COUNT(*)`) ;
+- un rang calculé après le filtre qui ne garde qu'un élément : il vaut toujours 1.
+
+**Mesure.** Douze questions écrites pour l'occasion (`rangs` et `rangs-demo` dans
+`scripts/questions_nouvelles.py`), jamais posées pendant la mise au point, 5 passages par
+version, C et D en alternance : 60 réponses par version. Cette mesure n'a lieu que si C est
+gardée.
+
+**Les deux contrôles sont gardés si :**
+
+1. les justes gagnent au moins 10 points, avec p ≤ 0,05 au même test de permutation ;
+2. les fausses et sûres d'elles n'augmentent pas ;
+3. ensuite seulement, D rejoue les douze questions métier (8 passages), la démonstration
+   (2) et les quinze anciennes questions en étapes (3), et tient les mêmes seuils que C :
+   87/96, 92/96, et pas moins de justes que A en étapes.
+
+Sinon ils sont retirés du code, et l'échec est noté ici.

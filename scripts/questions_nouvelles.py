@@ -293,6 +293,121 @@ DEMO: tuple[Question, ...] = (
     ),
 )
 
+
+def _rang(n: int, lettres: str) -> str:
+    return f"\\b{n} ?(e|er|eme|ieme)\\b|{lettres}|rang[^.\\n]{{0,40}}\\b{n}\\b"
+
+
+# Second lot, écrit après la première mesure et avant les contrôles du rang et de la moyenne.
+RANGS: tuple[Question, ...] = (
+    Question(
+        "canal-puis-panier",
+        "ventes",
+        "Quel canal reçoit le plus de commandes, et son panier moyen dépasse-t-il celui de "
+        "l'ensemble ?",
+        "magasin (100) ; oui, 9 475,04 € contre 9 126,48 €",
+        (9475.04, 9126.48),
+        ("magasin",),
+    ),
+    Question(
+        "famille-puis-rang",
+        "ventes",
+        "Quelle famille de produits se vend le moins en unités, et à quel rang est-elle en "
+        "chiffre d'affaires ?",
+        "utilitaire (130 unités) ; 3e",
+        (),
+        ("utilitaire", _rang(3, "troisieme")),
+    ),
+    Question(
+        "client-puis-rang",
+        "ventes",
+        "Quel client passe le plus de commandes, et à quel rang est-il en chiffre d'affaires ?",
+        "Atelier du Rayon (18) ; 4e",
+        (),
+        ("atelier du rayon", _rang(4, "quatrieme")),
+    ),
+    Question(
+        "machine-puis-rang",
+        "production",
+        "Quelle machine fabrique le plus de vélos, et à quel rang est-elle en nombre d'arrêts ?",
+        "M-004 (680) ; 7e (4 arrêts)",
+        (),
+        ("m-004", _rang(7, "septieme")),
+    ),
+    Question(
+        "petite-puis-duree",
+        "production",
+        "Quelle machine fabrique le moins de vélos, et ses arrêts sont-ils plus longs que la "
+        "moyenne ?",
+        "M-003 (229) ; non, 152 min contre 202,10",
+        (152, 202.10),
+        ("m-003",),
+    ),
+    Question(
+        "surface-puis-rang",
+        "stocks",
+        "Quel entrepôt a la plus grande surface, et à quel rang est-il en unités sorties ?",
+        "E-NAN (4 200 m2) ; 3e (685)",
+        (),
+        ("e-nan|nantes", _rang(3, "troisieme|dernier")),
+    ),
+    Question(
+        "stock-puis-rang",
+        "stocks",
+        "Quel produit avons-nous le moins en stock à l'inventaire, et à quel rang est-il en "
+        "unités sorties ?",
+        "VEL-05 (78) ; 4e (225)",
+        (),
+        ("vel-05", _rang(4, "quatrieme")),
+    ),
+    Question(
+        "classe-puis-billet",
+        "titanic",
+        "Quelle classe compte le plus de passagers, et son billet moyen coûte-t-il moins que "
+        "la moyenne ?",
+        "3e classe (491) ; oui, 13,68 contre 32,20",
+        (13.68, 32.20),
+        ("3e|troisieme|classe 3|\\b3\\b",),
+    ),
+)
+RANGS_DEMO: tuple[Question, ...] = (
+    Question(
+        "region-puis-energie",
+        "exploitation",
+        "Quelle région fait le plus de sessions, et son énergie moyenne par session "
+        "dépasse-t-elle celle du réseau ?",
+        "Grand Est (9 673) ; oui, 36,87 kWh contre 36,61",
+        (36.87, 36.61),
+        ("grand est",),
+    ),
+    Question(
+        "segment-puis-rang",
+        "exploitation",
+        "Quel segment compte le moins de clients, et à quel rang est-il en énergie délivrée ?",
+        "flotte (165) ; 3e",
+        (),
+        ("flotte", _rang(3, "troisieme|dernier")),
+    ),
+    Question(
+        "tarif-puis-rang",
+        "facturation",
+        "Quel code tarif a le moins de lignes de facture, et à quel rang est-il en montant hors "
+        "taxes ?",
+        "HP (1 156) ; 2e",
+        (),
+        ("\\bhp\\b", _rang(2, "deuxieme|second")),
+    ),
+    Question(
+        "statut-puis-montant",
+        "facturation",
+        "Quel statut de paiement est le plus rare, et sa facture moyenne hors taxes "
+        "dépasse-t-elle celle de l'ensemble ?",
+        "en_attente (219) ; oui, 485,01 € contre 478,67 €",
+        (485.01, 478.67),
+        ("attente",),
+    ),
+)
+
 _LIGNES = "lignes_commande JOIN commandes USING (commande_id) JOIN produits USING (produit_id)"
 _COMMANDES = "commandes JOIN clients USING (client_id)"
 _PARC = "sessions JOIN bornes USING (borne_id) JOIN stations s USING (station_id)"
@@ -493,9 +608,94 @@ ORACLES: tuple[tuple[str, str, str, str], ...] = (
         "SELECT periode, sum(montant_ht_eur), count(*) FILTER (WHERE statut_paiement = "
         "'impayee') FROM factures GROUP BY 1 ORDER BY 2 DESC LIMIT 3",
     ),
+    (
+        "metier",
+        "ventes",
+        "canal-puis-panier (l'ensemble : 9 126,48)",
+        "SELECT canal, count(*), avg(montant_total_eur) FILTER (WHERE statut <> 'ANN'), "
+        "(SELECT avg(montant_total_eur) FROM commandes WHERE statut <> 'ANN') "
+        f"FROM {_COMMANDES} GROUP BY 1 ORDER BY 2 DESC",
+    ),
+    (
+        "metier",
+        "ventes",
+        "famille-puis-rang",
+        "SELECT famille, sum(quantite), RANK() OVER (ORDER BY sum(montant_ligne_eur) DESC) "
+        f"FROM {_LIGNES} {_VENDU} GROUP BY 1 ORDER BY 2",
+    ),
+    (
+        "metier",
+        "ventes",
+        "client-puis-rang",
+        "SELECT raison_sociale, count(*), RANK() OVER (ORDER BY sum(montant_total_eur) "
+        f"FILTER (WHERE statut <> 'ANN') DESC) FROM {_COMMANDES} GROUP BY 1 ORDER BY 2 DESC",
+    ),
+    (
+        "metier",
+        "production",
+        "machine-puis-rang (premier rang), petite-puis-duree (dernier ; l'ensemble : 202,10)",
+        "WITH a AS (SELECT machine_id, count(*) n, avg(duree_minutes) FILTER "
+        "(WHERE duree_minutes >= 0) d FROM arrets_machine GROUP BY 1), "
+        "o AS (SELECT machine_id, sum(quantite_produite) p FROM ordres_fabrication GROUP BY 1), "
+        "t AS (SELECT code_machine, p, n, RANK() OVER (ORDER BY n DESC) r, d FROM machines "
+        "JOIN a USING (machine_id) JOIN o USING (machine_id)) SELECT * FROM t WHERE p IN "
+        "((SELECT max(p) FROM t), (SELECT min(p) FROM t)) ORDER BY p DESC",
+    ),
+    (
+        "metier",
+        "stocks",
+        "surface-puis-rang",
+        "SELECT code_entrepot, surface_m2, RANK() OVER (ORDER BY -sum(quantite) DESC) FROM "
+        "mouvements JOIN entrepots USING (code_entrepot) WHERE sens = 'SOR' GROUP BY 1, 2 "
+        "ORDER BY 2 DESC",
+    ),
+    (
+        "metier",
+        "stocks",
+        "stock-puis-rang",
+        "SELECT code_produit, (SELECT sum(quantite_en_stock) FROM inventaire i WHERE "
+        "i.code_produit = m.code_produit), RANK() OVER (ORDER BY -sum(quantite) DESC) "
+        "FROM mouvements m WHERE sens = 'SOR' GROUP BY 1 ORDER BY 2",
+    ),
+    (
+        "metier",
+        "titanic",
+        "classe-puis-billet",
+        "SELECT Pclass, count(*), avg(Fare), (SELECT avg(Fare) FROM titanic) FROM titanic "
+        "GROUP BY 1 ORDER BY 2 DESC",
+    ),
+    (
+        "demonstration",
+        "exploitation",
+        "region-puis-energie",
+        "SELECT r.nom, count(*), avg(energie_kwh), (SELECT avg(energie_kwh) FROM sessions) "
+        f"FROM {_PARC} JOIN regions r USING (region_id) GROUP BY 1 ORDER BY 2 DESC",
+    ),
+    (
+        "demonstration",
+        "exploitation",
+        "segment-puis-rang",
+        "SELECT segment, count(DISTINCT client_id), RANK() OVER (ORDER BY sum(energie_kwh) DESC) "
+        "FROM clients LEFT JOIN sessions USING (client_id) GROUP BY 1 ORDER BY 2",
+    ),
+    (
+        "demonstration",
+        "facturation",
+        "tarif-puis-rang",
+        "SELECT code_tarif, count(*), RANK() OVER (ORDER BY sum(montant_ht_eur) DESC) "
+        "FROM lignes_facture GROUP BY 1 ORDER BY 2",
+    ),
+    (
+        "demonstration",
+        "facturation",
+        "statut-puis-montant",
+        "SELECT statut_paiement, count(*), avg(montant_ht_eur), (SELECT avg(montant_ht_eur) "
+        "FROM factures) FROM factures GROUP BY 1 ORDER BY 2",
+    ),
 )
 
 JEUX.update({"nouvelles-simples": SIMPLES, "nouvelles-etapes": ETAPES, "nouvelles-demo": DEMO})
+JEUX.update({"rangs": RANGS, "rangs-demo": RANGS_DEMO})
 
 
 def afficher_les_oracles() -> None:
