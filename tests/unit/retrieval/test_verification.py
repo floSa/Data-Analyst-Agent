@@ -498,6 +498,22 @@ def test_une_reponse_fondee_sur_un_calcul_faux_est_renvoyee_une_fois(base):
     assert issue.avertissement == ""
 
 
+def test_une_requete_deja_reussie_demande_de_repondre(base):
+    """La bonne réponse, et le même appel à côté, jusqu'au plafond : on dit d'arrêter."""
+    recus: list[str] = []
+    requete = "SELECT count(*) AS n FROM ventes_commandes"
+    model = rejoue(
+        [
+            [ToolCallPart("run_sql", {"query": requete})],
+            [TextPart("3 commandes."), ToolCallPart("run_sql", {"query": f"{requete} ;"})],
+            [TextPart("3 commandes.")],
+        ],
+        recus,
+    )
+    run_retrieval("combien ?", adapter=base, model=model, settings=Settings(_env_file=None))
+    assert ["DÉJÀ exécuté" in r for r in recus] == [False, True]
+
+
 # --- une somme écrite DANS une expression (C64) -------------------------------
 #
 # Le défaut mesuré : « pour le VEL-01, combien on en a fabriqué et combien on en

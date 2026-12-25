@@ -49,6 +49,14 @@ from data_analyst_agent.agents.retrieval.verification import (
     sources_de_la_portee,
 )
 
+# Le pendant pour une réussite. Mesuré sur « quelle machine s'arrête le plus ? » : la bonne
+# réponse est écrite À CÔTÉ d'un nouvel appel à la même requête, huit fois de suite, et le tour
+# finit au plafond avec un résultat juste dit « non confirmé ».
+DEJA_REUSSIE = (
+    "Tu as DÉJÀ exécuté cette requête : son résultat, ci-dessus, est définitif. Réponds "
+    "maintenant en une ou deux phrases, SANS appeler d'outil."
+)
+
 # Ce qu'on ajoute quand la requête est renvoyée à l'identique après un échec.
 # Un fait, et rien de plus : ni consigne, ni rappel de ce qu'il faut faire —
 # l'erreur, juste au-dessus, le dit déjà.

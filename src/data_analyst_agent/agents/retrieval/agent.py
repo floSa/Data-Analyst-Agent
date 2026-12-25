@@ -31,6 +31,7 @@ from data_analyst_agent.agents.dictionnaire import (
 from data_analyst_agent.agents.retrieval.classement import grandeurs_non_projetees
 from data_analyst_agent.agents.retrieval.diagnostic import (
     DEJA_ECHOUEE,
+    DEJA_REUSSIE,
     colonnes_exposees,
     porte_sur_une_colonne,
     pour_le_modele,
@@ -190,6 +191,7 @@ class RetrievalDeps:
     # et rien qui la distingue d'un premier essai — mesuré quatre fois de suite
     # sur la même chaîne, jusqu'à épuiser le budget (cf. `retrieval/diagnostic`).
     echecs: dict[str, str] = field(default_factory=dict)
+    reussites: set[str] = field(default_factory=set)
     # Ce qui reste à dire de la DERNIÈRE requête réussie — celle qui sert les
     # chiffres. Réécrit à chaque requête réussie : une requête corrigée efface
     # l'avertissement de celle qu'elle remplace.
@@ -248,6 +250,10 @@ def build_retrieval_agent() -> Agent[RetrievalDeps, str]:
         ctx.deps.last_success = (query, result)
         rendu = result.to_markdown()
         remarques = _remarques(ctx.deps, query)
+        cle = signature(query)
+        if cle in ctx.deps.reussites and not ctx.deps.fautes:
+            remarques.append(DEJA_REUSSIE)
+        ctx.deps.reussites.add(cle)
         return f"{rendu}\n\n{chr(10).join(remarques)}" if remarques else rendu
 
     @agent.output_validator
