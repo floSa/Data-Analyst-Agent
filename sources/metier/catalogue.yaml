@@ -59,8 +59,6 @@ sources:
     filtre_des_sommes:
       colonne: commandes.statut
       exclure: ANN
-      # « annulées comprises » : la question a tranché, la règle se tait.
-      sauf_si: annulé
       sommes:
         - lignes_commande.quantite
         - lignes_commande.montant_ligne_eur

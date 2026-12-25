@@ -301,18 +301,16 @@ def _json_table(columns: list[str], rows: list[list], truncated: bool) -> MimeOu
     return MimeOutput(mime="application/json", data=json.dumps(payload, ensure_ascii=False))
 
 
-def _filtres_montes(sources: list, question: str, *, croise: bool) -> list[FiltreMonte]:
+def _filtres_montes(sources: list, *, croise: bool) -> list[FiltreMonte]:
     """Les filtres que ces sources déclarent sur leurs sommes, sous leurs noms montés.
 
     Dans un croisement chaque table est montée préfixée du nom de sa source
-    (``ventes_lignes_commande.csv``) ; seule, elle garde son nom. Un filtre que la
-    question lève elle-même (« annulées comprises ») n'est pas vérifié.
+    (``ventes_lignes_commande.csv``) ; seule, elle garde son nom.
     """
     return [
         FiltreMonte(s.name, f"{s.name}_" if croise else "", s.filtre_des_sommes)
         for s in sources
         if getattr(s, "filtre_des_sommes", None) is not None
-        and not s.filtre_des_sommes.leve_par(question)
     ]
 
 
@@ -2458,7 +2456,7 @@ class Orchestrator:
                 # pas — `dictionary_text()` rend alors `None`, et le prompt est
                 # celui d'avant.
                 dictionary=source.dictionary_text(),
-                filtres=_filtres_montes([source], state["question"], croise=False),
+                filtres=_filtres_montes([source], croise=False),
             )
         # La coupe est une propriété du DÉCOR, et le décor meurt avec le bloc
         # ci-dessus. On l'attache donc au résultat, qui va traverser l'agent de
@@ -2720,7 +2718,7 @@ class Orchestrator:
                     source.dictionary_text(),
                     source.name,
                     "",
-                    _filtres_montes([source], state["question"], croise=False),
+                    _filtres_montes([source], croise=False),
                 )
             return
         croisement = ouvrir_le_croisement(croise, max_rows=self.settings.analysis_table_max_rows)
@@ -2730,7 +2728,7 @@ class Orchestrator:
                 dictionnaire_du_croisement(croise),
                 ", ".join(croisement.noms),
                 self._avis_de_troncature(croisement.tronquees),
-                _filtres_montes(croise, state["question"], croise=True),
+                _filtres_montes(croise, croise=True),
             )
 
     def _budget_du_perimetre(self, plan: Plan) -> Settings:
@@ -3045,7 +3043,7 @@ class Orchestrator:
                 ),
                 # Et ce que la ou les sources déclarent sur leurs SOMMES : le code
                 # réussi qui les ignore est renvoyé au modèle (C60).
-                filtres=_filtres_montes(sources, state["question"], croise=bool(croise)),
+                filtres=_filtres_montes(sources, croise=bool(croise)),
             )
         # Une analyse en échec ne livre PAS ses figures : la tentative ratée laisse
         # des axes vides, et un graphique blanc affiché sous « l'analyse n'a pas
@@ -3187,7 +3185,7 @@ class Orchestrator:
                 # et un code mal filtré y fait le même dégât — en pire, puisque
                 # le chiffre faux ressort en prédiction et non en tableau.
                 dictionary=source.dictionary_text(),
-                filtres=_filtres_montes([source], state["question"], croise=False),
+                filtres=_filtres_montes([source], croise=False),
             )
         if not retrieval.result or not retrieval.result.rows:
             return {

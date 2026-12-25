@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import os
 import re
-import unicodedata
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -21,12 +20,6 @@ from data_analyst_agent.agents.retrieval.duckdb_excel import DuckDBAdapter
 from data_analyst_agent.agents.retrieval.sql import DatabaseAdapter, PostgresAdapter
 
 TableColonne = Annotated[str, Field(pattern=r"^[A-Za-z_]\w*\.[A-Za-z_]\w*$")]
-
-
-def _a_plat(texte: str) -> str:
-    """Sans accents ni majuscules."""
-    nu = unicodedata.normalize("NFKD", texte.strip().lower())
-    return "".join(c for c in nu if not unicodedata.combining(c))
 
 
 class FiltreDesSommes(BaseModel):
@@ -44,22 +37,11 @@ class FiltreDesSommes(BaseModel):
 
     Rien sur les comptages, et c'est voulu : la règle qu'elle déclare ne vaut
     que pour les sommes, et un comptage ne nomme aucune de ces colonnes.
-
-    ``sauf_si`` donne le mot par lequel une question parle elle-même des lignes
-    écartées (``annulé``). Elle a alors tranché : « annulées comprises » ne doit
-    pas être corrigé en « hors annulées ». Comparé sans accents ni majuscules, et
-    comme début de mot, pour couvrir le féminin et le pluriel.
     """
 
     colonne: TableColonne
     exclure: str = Field(min_length=1)
     sommes: list[TableColonne] = Field(min_length=1)
-    sauf_si: str = ""
-
-    def leve_par(self, question: str) -> bool:
-        """La question nomme-t-elle elle-même ce que le filtre écarte ?"""
-        mot = _a_plat(self.sauf_si)
-        return bool(mot) and re.search(rf"\b{re.escape(mot)}", _a_plat(question)) is not None
 
 
 class SourceBase(BaseModel):
