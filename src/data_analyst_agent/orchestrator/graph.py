@@ -73,6 +73,14 @@ from data_analyst_agent.orchestrator.context_budget import (
     exceeds_model_window,
     is_context_refusal,
 )
+from data_analyst_agent.orchestrator.etapes import (
+    ETAPE_NON_ABOUTIE,
+    EtapeFaite,
+    a_reprendre,
+    decouper,
+    deja_etabli,
+    rediger,
+)
 from data_analyst_agent.orchestrator.plan import (
     Plan,
     planner_agent,
@@ -215,6 +223,8 @@ class OrchestratorState(TypedDict, total=False):
     # le renseigner ici ferait router avant que les règles d'ajustement soient
     # passées. Le nœud du plan le reprend au lieu de payer un second appel.
     plan_davance: Plan | None
+    etapes: list[str]  # la question découpée ; absente = une seule requête
+    reponse_par_etapes: str
     system: str | None  # réponse à une question SUR le système
     rappel: str | None  # réponse rendue en rappelant un artefact du fil
     clarification: str | None
@@ -1703,8 +1713,19 @@ class Orchestrator:
             detail += " — seconde lecture faute de source désignée"
         if relue:
             detail += f" — seconde lecture sans « {relue} »"
+        etapes = (
+            decouper(state["question"])
+            if plan.capability in ("query", "analyze") and plan.source
+            else []
+        )
+        if etapes:
+            # Une analyse en Python ne servait ici qu'à enchaîner des calculs : les étapes
+            # le font, en SQL contrôlé.
+            plan.capability = "query"
+            detail += f" — en {len(etapes)} étapes : {' ; '.join(etapes)}"
         return {
             "plan": plan,
+            "etapes": etapes,
             "source_out": retenue,
             "avis_de_source": avis,
             "trace": [self._step("plan", detail, start, **mesures)],
@@ -2754,8 +2775,60 @@ class Orchestrator:
             update={"dictionary_max_chars": self.settings.dictionary_max_chars * len(croise)}
         )
 
+    def _par_etapes(self, state: OrchestratorState, start: float) -> dict:
+        """Une requête par étape, chacune sachant ce que les précédentes ont établi.
+
+        On s'arrête à la première étape sans résultat : la suite n'aurait aucune base, et
+        c'est ainsi que naissait le chiffre faux et plausible.
+        """
+        plan, faites = state["plan"], []
+        with self._ouvrir_pour_requeter(plan, state) as (adapter, dictionary, nom, avis, filtres):
+            for etape in state["etapes"]:
+                try:
+                    resultat = run_retrieval(
+                        etape,
+                        adapter=adapter,
+                        model=self.model,
+                        settings=self._budget_du_perimetre(plan),
+                        dictionary=dictionary,
+                        filtres=filtres,
+                        contexte=deja_etabli(state["question"], etape, faites),
+                        a_reprendre=a_reprendre(faites),
+                    )
+                except UsageLimitExceeded:
+                    if not faites:
+                        raise  # rien d'établi : c'est l'incident habituel
+                    # Les étapes d'avant sont justes : les jeter serait pire.
+                    resultat = RetrievalResult(summary=ETAPE_NON_ABOUTIE, tools_used=["run_sql"])
+                faites.append(EtapeFaite(question=etape, resultat=resultat))
+                if faites[-1].vide:
+                    break
+        tableaux = [f.resultat.result for f in faites if f.resultat.result is not None]
+        for tableau in tableaux:
+            self._memorize(state, tableau)
+        mesures: dict = {"truncated": bool(avis), "truncation": avis}
+        self._ajoute_avis(mesures, faites[-1].resultat.dictionary_notice)
+        return {
+            "retrieval": faites[-1].resultat,
+            "reponse_par_etapes": rediger(faites, state["etapes"]),
+            "artifacts": [_table_artifact(t) for t in tableaux],
+            "dire_du_dictionnaire": introspection.ce_qu_en_dit_le_dictionnaire(
+                state["question"], dictionary, nom
+            ),
+            "trace": [
+                self._step(
+                    "retrieval",
+                    "\n\n".join(f.resultat.sql or "aucune requête aboutie" for f in faites),
+                    start,
+                    **mesures,
+                )
+            ],
+        }
+
     def _retrieval_node(self, state: OrchestratorState) -> dict:
         start = time.monotonic()
+        if state.get("etapes"):
+            return self._par_etapes(state, start)
         plan = state["plan"]
         with self._ouvrir_pour_requeter(plan, state) as (adapter, dictionary, nom, avis, filtres):
             outcome = run_retrieval(
@@ -3277,6 +3350,9 @@ class Orchestrator:
             truncated = bool(retrieval and retrieval.result and retrieval.result.truncated)
             answer = self._format_batch(state["batch"], truncated=truncated)
             mode = "lot (déterministe)"
+        elif state.get("reponse_par_etapes"):
+            answer = state["reponse_par_etapes"]
+            mode = "étapes assemblées (déterministe)"
         elif state.get("retrieval") is not None and state.get("plan").capability == "query":
             answer, mode = self._synthesize_query(state["retrieval"])
             answer = self._avec_l_avertissement(answer, state["retrieval"])
