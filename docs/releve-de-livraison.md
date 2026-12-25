@@ -615,7 +615,7 @@ Elle est comptée à part d'une réponse fausse avec avertissement.
 Si une seule des deux passe, l'autre est retirée et les jeux qu'elle touche sont mesurés de
 nouveau. Si aucune ne passe, A reste en place.
 
-## Rang et moyenne mal calculés : règle de décision (25 décembre 2026, 17 h 15)
+## Rang et moyenne mal calculés : règle de décision (25 décembre 2026, 16 h 49)
 
 Règle écrite **avant** le code des deux contrôles, et avant de connaître le résultat des
 vingt questions nouvelles. **C** est la version aux questions découpées (`ebdf539`), **D**
