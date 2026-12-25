@@ -44,6 +44,15 @@ JEUX = {
     "netapes": [*NOUVELLES, "nouvelles-etapes"],
     "rangs": [*NOUVELLES, "rangs"],
     "rangsdemo": [*NOUVELLES, "rangs-demo"],
+    **{
+        jeu: ["questions_inedites.py", "--jeu", nom]
+        for jeu, nom in (
+            ("isimples", "inedites-simples"),
+            ("isimplesdemo", "inedites-simples-demo"),
+            ("ietapes", "inedites-etapes"),
+            ("ietapesdemo", "inedites-etapes-demo"),
+        )
+    },
     "ndemo": [*NOUVELLES, "nouvelles-demo"],
 }
 
@@ -55,7 +64,7 @@ def lancer(jeu: str, passage: int, version: str, dossier: Path, sortie: Path) ->
     script, *options = JEUX[jeu]
     env = os.environ | {
         "PYTHONPATH": str(dossier / "src"),
-        "DAA_CATALOG_PATH": DEMO if jeu in ("demo", "ndemo", "rangsdemo") else METIER,
+        "DAA_CATALOG_PATH": DEMO if jeu.endswith("demo") else METIER,
     }
     with releve.with_suffix(".log").open("w") as journal:
         fin = subprocess.run(

@@ -729,3 +729,38 @@ par `git cherry-pick 808cad7 3ec3b6d`. La piste la plus sûre est d'y joindre la
 « requête déjà réussie » de `de26885`, puis de la mesurer avec une règle dont la condition sur
 les fausses tient compte du hasard. Cette combinaison n'a pas été mesurée. Il faudra des
 questions neuves : celles de `scripts/questions_nouvelles.py` ont toutes servi.
+
+## Filtre complété : règle de décision (25 décembre 2026, 22 h 13)
+
+Règle écrite **avant** toute mesure. **A** est la version livrée (`4d48cd0`). **G** est la
+correction du filtre, plus la remarque « requête déjà réussie » (`57b34c0`).
+
+**Questions.** 67 questions neuves, jamais posées à l'agent
+([questions_inedites.py](../scripts/questions_inedites.py)) : 43 simples et 24 en étapes, dont
+16 sur une période absente de la base et une vingtaine où le filtre s'impose. Réponses
+calculées par un SQL écrit à la main.
+
+**Mesure.** A et G en alternance, deux campagnes à la fois au plus : 4 passages des 67
+questions (268 réponses par version), 8 passages des douze questions métier, 2 passages du
+parcours de démonstration.
+
+**Le hasard.** Comparée à elle-même sur 32 questions déjà posées, la version A donne un écart
+de +0,3 point sur les fausses, mais avec une incertitude de −4,7 à +5,2. D'où une marge de
+5 points, et un écart calculé question par question puis moyenné, avec tirage des questions et
+des passages ([decision_filtre.py](../scripts/decision_filtre.py)).
+
+**G est gardée si toutes ces conditions tiennent :**
+
+1. *Critère principal.* Sur les 67 questions, les réponses fausses et sûres d'elles
+   n'augmentent pas de plus de 5 points : la borne haute à 95 % (d'un seul côté) de l'écart
+   est au plus +5.
+2. Sur les 67, les justes ne baissent pas de plus de 5 points : la borne basse à 95 % est au
+   moins −5.
+3. Sur les 16 questions à période absente, G a au plus 6 réponses justes de moins que A (sur
+   64).
+4. `produit-le-plus-vendu` est juste au moins 6 fois sur 8.
+5. Les douze questions métier font au moins 87/96, et pas plus de 2 fausses de plus que A.
+6. La démonstration perd au plus 2 réponses justes sur 96 par rapport à A.
+
+Sinon, le code du 24 décembre est conservé et l'échec est noté ici. Il n'y aura pas d'autre
+variante. Une question qui bascule entièrement est lue et rapportée, mais ne décide pas seule.
