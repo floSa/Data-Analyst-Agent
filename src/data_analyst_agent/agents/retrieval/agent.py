@@ -12,6 +12,7 @@ dire, et c'est au moment d'écrire le WHERE qu'on en a besoin
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 
 from pydantic import BaseModel
@@ -31,7 +32,10 @@ from data_analyst_agent.agents.dictionnaire import (
 from data_analyst_agent.agents.retrieval.classement import grandeurs_non_projetees
 from data_analyst_agent.agents.retrieval.diagnostic import (
     DEJA_ECHOUEE,
+    DEJA_REUSSIE,
+    GROUP_BY_MANQUANT,
     colonnes_exposees,
+    il_manque_un_group_by,
     porte_sur_une_colonne,
     pour_le_modele,
     signature,
@@ -116,6 +120,19 @@ REPONSE_REFUSEE = (
 )
 
 
+# Une étape qui ne reprend rien de la précédente porte sur l'ensemble : « l'entrepôt qui sort le
+# plus, et quel produit en sort » cherchait le produit dans tous les entrepôts.
+ETAPE_OUBLIEE = (
+    "REMARQUE — l'étape précédente a établi {valeurs}, et ta requête ne le mentionne nulle part : "
+    "elle porte sur l'ensemble des données. Ajoute cette valeur dans la requête, en filtre ou pour "
+    "désigner la ligne cherchée. Rappelle run_sql avant de répondre."
+)
+AVERTISSEMENT_D_ETAPE = (
+    "Avertissement sur cette étape : la requête ne reprend pas {valeurs}, établi juste avant. Le "
+    "résultat peut porter sur l'ensemble des données."
+)
+
+
 class ExecutedQuery(BaseModel):
     sql: str
     ok: bool
@@ -185,11 +202,16 @@ class RetrievalDeps:
     relance_de_multiplication: bool = False
     relance_de_filtre: bool = False
     relance_de_renommage: bool = False
+    relance_d_etape: bool = False
     # Ce qui a déjà échoué dans ce tour : signature de la requête -> son erreur.
     # Sans lui, une requête renvoyée à l'identique recevait son erreur inchangée
     # et rien qui la distingue d'un premier essai — mesuré quatre fois de suite
     # sur la même chaîne, jusqu'à épuiser le budget (cf. `retrieval/diagnostic`).
     echecs: dict[str, str] = field(default_factory=dict)
+    reussites: set[str] = field(default_factory=set)
+    # Les valeurs qu'une étape doit reprendre des précédentes (« E-LIL » pour « quel produit
+    # EN sort ? »). Vide hors d'une question en étapes.
+    a_reprendre: list[str] = field(default_factory=list)
     # Ce qui reste à dire de la DERNIÈRE requête réussie — celle qui sert les
     # chiffres. Réécrit à chaque requête réussie : une requête corrigée efface
     # l'avertissement de celle qu'elle remplace.
@@ -248,6 +270,10 @@ def build_retrieval_agent() -> Agent[RetrievalDeps, str]:
         ctx.deps.last_success = (query, result)
         rendu = result.to_markdown()
         remarques = _remarques(ctx.deps, query)
+        cle = signature(query)
+        if cle in ctx.deps.reussites and not ctx.deps.fautes:
+            remarques.append(DEJA_REUSSIE)
+        ctx.deps.reussites.add(cle)
         return f"{rendu}\n\n{chr(10).join(remarques)}" if remarques else rendu
 
     @agent.output_validator
@@ -275,6 +301,8 @@ def _retour_d_erreur(deps: RetrievalDeps, query: str, erreur: str) -> str:
     if cle in deps.echecs:
         faits.append(DEJA_ECHOUEE)
     deps.echecs[cle] = erreur
+    if il_manque_un_group_by(erreur):
+        faits.append(GROUP_BY_MANQUANT)
     if porte_sur_une_colonne(erreur):
         relations = colonnes_exposees(query, deps.adapter.schema())
         if relations:
@@ -330,6 +358,14 @@ def _remarques(deps: RetrievalDeps, query: str) -> list[str]:
             deps.relance_de_filtre = True
             remarques.append(non_filtree.pour_le_modele())
 
+    if deps.a_reprendre and not _reprend(query, deps.a_reprendre):
+        valeurs = " ou ".join(f"`{v}`" for v in deps.a_reprendre)
+        avertissements.append(AVERTISSEMENT_D_ETAPE.format(valeurs=valeurs))
+        deps.fautes.append(ETAPE_OUBLIEE.format(valeurs=valeurs))
+        if not deps.relance_d_etape:
+            deps.relance_d_etape = True
+            remarques.append(ETAPE_OUBLIEE.format(valeurs=valeurs))
+
     texte = deps.dictionnaire.texte if deps.dictionnaire is not None else ""
     renommee = grandeur_renommee(query, deps.question, deps.adapter.schema(), texte)
     if renommee is not None:
@@ -340,6 +376,17 @@ def _remarques(deps: RetrievalDeps, query: str) -> list[str]:
 
     deps.avertissement = "\n\n".join(avertissements)
     return remarques
+
+
+def _reprend(query: str, valeurs: list[str]) -> bool:
+    """La requête cite-t-elle une des valeurs, ou les recalcule-t-elle par un classement ?
+
+    Reprendre « les trois premiers » par une sous-requête triée et bornée est aussi juste que
+    de les nommer.
+    """
+    if any(re.search(rf"(?<!\w){re.escape(v)}(?!\w)", query, re.IGNORECASE) for v in valeurs):
+        return True
+    return bool(re.search(r"\(\s*select\b.*\blimit\s+\d+\s*\)", query, re.I | re.S))
 
 
 def composer_le_prompt(dialect: str, dictionnaire: DictionnaireInjecte | None) -> str:
@@ -392,8 +439,14 @@ def run_retrieval(
     settings: Settings | None = None,
     dictionary: str | None = None,
     filtres: list[FiltreMonte] | None = None,
+    contexte: str = "",
+    a_reprendre: list[str] | None = None,
 ) -> RetrievalResult:
     """Répond à une question par une requête SQL sur la source fournie.
+
+    ``contexte`` précède la question dans le message : ce que les étapes d'avant ont
+    établi (``orchestrator/etapes``). Les contrôles, eux, ne lisent que la question.
+    ``a_reprendre`` : les valeurs établies dont la requête doit citer au moins une.
 
     ``dictionary`` est le Markdown déclaré par la source (``dictionary_text()``).
     ``None`` = la source n'en déclare pas. Il est taillé au budget ICI et non
@@ -418,11 +471,12 @@ def run_retrieval(
         question=question,
         dictionnaire=dictionnaire,
         filtres=list(filtres or []),
+        a_reprendre=list(a_reprendre or []),
     )
     agent = build_retrieval_agent()
     try:
         resume = agent.run_sync(
-            question,
+            f"{contexte}{question}",
             model=model or build_model(settings),
             deps=deps,
             usage_limits=UsageLimits(request_limit=settings.retrieval_request_limit),
