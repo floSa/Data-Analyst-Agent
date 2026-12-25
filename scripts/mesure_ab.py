@@ -25,8 +25,11 @@ COLONNES = (
     "verdict",
     "pourquoi",
     "secondes",
+    "avertie",
     "reponse",
 )
+METIER, DEMO = (f"sources/{c}/catalogue.yaml" for c in ("metier", "demonstration"))
+NOUVELLES = ["questions_nouvelles.py", "--jeu"]
 JEUX = {
     "metier": ["mesure_questions_metier.py"],
     "unites": [
@@ -36,6 +39,10 @@ JEUX = {
         "unites-sorties",
     ],
     "etapes": ["mesure_questions_en_etapes.py"],
+    "demo": ["mesure_parcours_de_demonstration.py"],
+    "nsimples": [*NOUVELLES, "nouvelles-simples"],
+    "netapes": [*NOUVELLES, "nouvelles-etapes"],
+    "ndemo": [*NOUVELLES, "nouvelles-demo"],
 }
 
 
@@ -46,7 +53,7 @@ def lancer(jeu: str, passage: int, version: str, dossier: Path, sortie: Path) ->
     script, *options = JEUX[jeu]
     env = os.environ | {
         "PYTHONPATH": str(dossier / "src"),
-        "DAA_CATALOG_PATH": "sources/metier/catalogue.yaml",
+        "DAA_CATALOG_PATH": DEMO if jeu in ("demo", "ndemo") else METIER,
     }
     with releve.with_suffix(".log").open("w") as journal:
         fin = subprocess.run(
@@ -69,8 +76,11 @@ def exporter(sortie: Path) -> Path:
             for r in json.loads(releve.read_text(encoding="utf-8")):
                 reponse = " ".join(r["reponse"].split())[:300]
                 secondes = round(r["duree_ms"] / 1000)
-                debut = [jeu, int(passage), version, r["question"], r["verdict"]]
-                ecrire([*debut, r["pourquoi"], secondes, reponse])
+                question = r.get("question") or f"{r['tour']} ({r['formulation']})"
+                # Dite par le CODE, et cherchée dans la réponse entière, pas dans l'extrait.
+                avertie = "oui" if "Avertissement sur" in r["reponse"] else ""
+                debut = [jeu, int(passage), version, question, r["verdict"]]
+                ecrire([*debut, r["pourquoi"], secondes, avertie, reponse])
     return cible
 
 
