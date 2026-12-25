@@ -15,7 +15,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 
 from pydantic import BaseModel
-from pydantic_ai import Agent, ModelRetry, RunContext
+from pydantic_ai import Agent, RunContext
 from pydantic_ai.exceptions import UsageLimitExceeded
 from pydantic_ai.models import Model
 from pydantic_ai.usage import UsageLimits
@@ -104,18 +104,6 @@ AVERTISSEMENT_DE_LA_LIMITE = (
 )
 
 
-# Ce qu'on rend au modèle qui RÉPOND alors que sa dernière requête est fautive.
-#
-# Mesuré sur « quel produit s'est le plus vendu ? » : la remarque arrivait sous le tableau, et le
-# modèle répondait aussitôt 298 en affirmant « annulées exclues », sept fois sur huit. Une remarque
-# à côté d'un chiffre se lit comme une note ; une réponse refusée oblige à la traiter. Une fois
-# seulement : s'il insiste, on sert avec l'avertissement, comme avant.
-REPONSE_REFUSEE = (
-    "Réponse refusée : elle s'appuie sur une requête dont le calcul est faux.\n{fautes}\n"
-    "Appelle run_sql avec la requête corrigée, puis réponds avec le nouveau résultat."
-)
-
-
 class ExecutedQuery(BaseModel):
     sql: str
     ok: bool
@@ -194,10 +182,6 @@ class RetrievalDeps:
     # chiffres. Réécrit à chaque requête réussie : une requête corrigée efface
     # l'avertissement de celle qu'elle remplace.
     avertissement: str = ""
-    # Les calculs FAUX de la dernière requête réussie (somme multipliée, filtre déclaré oublié),
-    # dits au modèle. Pas les autres remarques : un tri ou un nom de colonne se discute.
-    fautes: list[str] = field(default_factory=list)
-    reponse_refusee: bool = False
     # La sonde de cardinalité, construite au premier besoin : elle lit le
     # schéma, et une récupération qui n'écrit aucune somme n'a pas à le payer.
     _sonde: Sonde | None = None
@@ -250,14 +234,6 @@ def build_retrieval_agent() -> Agent[RetrievalDeps, str]:
         remarques = _remarques(ctx.deps, query)
         return f"{rendu}\n\n{chr(10).join(remarques)}" if remarques else rendu
 
-    @agent.output_validator
-    def refuser_un_calcul_faux(ctx: RunContext[RetrievalDeps], reponse: str) -> str:
-        """Renvoie UNE fois la réponse fondée sur une requête qu'on sait fautive."""
-        if ctx.deps.fautes and not ctx.deps.reponse_refusee:
-            ctx.deps.reponse_refusee = True
-            raise ModelRetry(REPONSE_REFUSEE.format(fautes="\n".join(ctx.deps.fautes)))
-        return reponse
-
     return agent
 
 
@@ -305,7 +281,6 @@ def _remarques(deps: RetrievalDeps, query: str) -> list[str]:
     """
     remarques: list[str] = []
     avertissements: list[str] = []
-    deps.fautes = []
 
     absentes = grandeurs_non_projetees(query)
     if absentes and not deps.relance_de_classement:
@@ -317,7 +292,6 @@ def _remarques(deps: RetrievalDeps, query: str) -> list[str]:
     multipliee = somme_multipliee(query, connues, deps.sonde())
     if multipliee is not None:
         avertissements.append(multipliee.pour_l_utilisateur())
-        deps.fautes.append(multipliee.pour_le_modele())
         if not deps.relance_de_multiplication:
             deps.relance_de_multiplication = True
             remarques.append(multipliee.pour_le_modele())
@@ -325,7 +299,6 @@ def _remarques(deps: RetrievalDeps, query: str) -> list[str]:
     non_filtree = somme_sql_sans_son_filtre(query, connues, deps.filtres)
     if non_filtree is not None:
         avertissements.append(non_filtree.pour_l_utilisateur())
-        deps.fautes.append(non_filtree.pour_le_modele())
         if not deps.relance_de_filtre:
             deps.relance_de_filtre = True
             remarques.append(non_filtree.pour_le_modele())
