@@ -638,3 +638,10 @@ gardée.
    87/96, 92/96, et pas moins de justes que A en étapes.
 
 Sinon ils sont retirés du code, et l'échec est noté ici.
+
+**Amendement, écrit le 25 décembre à 17 h 40, avant toute réponse aux questions `rangs`.**
+La correction des étapes n'a pas passé sa règle (résultats plus bas) et C n'existe plus. La
+base devient **F**, la correction du filtre seule (`8c6a635`), et D est F avec les deux
+remarques. Le reste de la règle ne change pas : mêmes seuils, 5 passages, et rejeu des jeux
+connus seulement si le gain est démontré. F est d'abord remesurée seule face à A, sur les
+conditions 1 à 4 de la correction du filtre.
