@@ -27,8 +27,10 @@ VENTES = FiltreDesSommes(
         "lignes_commande.montant_ligne_eur",
         "commandes.montant_total_eur",
     ],
+    sauf_si="annulé",
 )
 CROISE = [FiltreMonte("ventes", "ventes_", VENTES)]
+CATALOGUE = Path("sources/metier/catalogue.yaml")
 SEULE = [FiltreMonte("ventes", "", VENTES)]
 
 # Relevé C60, essai réussi : la quantité vendue sans le filtre des annulées.
@@ -152,14 +154,31 @@ def test_la_declaration_exige_table_point_colonne():
 
 
 def test_le_catalogue_metier_declare_le_filtre_de_ventes_et_lui_seul():
-    catalogue = load_catalog(Path("sources/metier/catalogue.yaml"))
+    catalogue = load_catalog(CATALOGUE)
     ventes = catalogue.get("ventes")
     assert ventes is not None
     assert ventes.filtre_des_sommes == VENTES
     autres = [s.name for s in catalogue.sources if s.filtre_des_sommes and s.name != "ventes"]
     assert autres == []
-    assert _filtres_montes(catalogue.sources, croise=True) == CROISE
-    assert _filtres_montes([ventes], croise=False) == SEULE
+    assert _filtres_montes(catalogue.sources, "le chiffre d'affaires ?", croise=True) == CROISE
+    assert _filtres_montes([ventes], "le chiffre d'affaires ?", croise=False) == SEULE
+
+
+@pytest.mark.parametrize(
+    ("question", "leve"),
+    [
+        ("le montant total, annulées comprises ?", True),
+        ("combien vaut une commande ANNULEE ?", True),
+        ("le chiffre d'affaires de l'année ?", False),
+    ],
+)
+def test_la_question_qui_nomme_les_lignes_ecartees_leve_le_filtre(question, leve):
+    assert VENTES.leve_par(question) is leve
+    assert _filtres_montes([load_catalog(CATALOGUE).get("ventes")], question, croise=False) == (
+        [] if leve else SEULE
+    )
+    # Sans mot déclaré, rien ne lève jamais la règle.
+    assert VENTES.model_copy(update={"sauf_si": ""}).leve_par(question) is False
 
 
 # ---- la boucle ---------------------------------------------------------------

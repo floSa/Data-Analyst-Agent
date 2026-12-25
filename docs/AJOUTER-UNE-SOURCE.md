@@ -143,10 +143,13 @@ Filtre que toute somme de certaines colonnes doit appliquer. Dans le SQL, il vau
       sommes:
         - lignes_commande.quantite
         - lignes_commande.montant_ligne_eur
+      sauf_si: annulé
 ```
 
 - `colonne` porte le filtre, `exclure` la valeur à écarter, `sommes` les colonnes concernées, au format `table.colonne`.
 - Les comptages ne sont pas concernés.
+- `sauf_si` (facultatif) : le mot par lequel une question parle elle-même des lignes écartées. « Annulées comprises » n'est alors pas corrigé.
+- Une réponse fondée sur une somme sans son filtre est renvoyée une fois au modèle. S'il n'y a pas de correction, elle est servie avec un avertissement.
 - Le SQL et le code produits par l'agent sont contrôlés contre cette règle avant d'être servis ([`agents/retrieval/verification.py`](../src/data_analyst_agent/agents/retrieval/verification.py), [`agents/analysis/consigne.py`](../src/data_analyst_agent/agents/analysis/consigne.py)).
 - Le dictionnaire exprime la même règle pour le modèle ; la déclaration la rend vérifiable.
 
