@@ -17,6 +17,7 @@ import pytest
 
 from data_analyst_agent.agents.retrieval.agent import RetrievalDeps, _retour_d_erreur
 from data_analyst_agent.agents.retrieval.diagnostic import (
+    aide_sur_les_durees,
     colonnes_exposees,
     porte_sur_une_colonne,
     signature,
@@ -171,3 +172,49 @@ def test_les_erreurs_de_colonne_sont_reconnues(erreur):
 
 def test_une_erreur_de_conversion_n_en_est_pas_une():
     assert not porte_sur_une_colonne("Conversion Error: Could not convert string 'VEL-08'")
+
+
+# --- Les durées : dire ce que la base sait faire, pas seulement ce qu'elle refuse ------------
+@pytest.mark.parametrize(
+    "calcul",
+    [
+        "CAST(julianday(MAX(jour)) - julianday(MIN(jour)) AS INTEGER)",
+        "CAST(MAX(jour) - MIN(jour) AS INTEGER)",
+        "AVG(date_diff('day', LAG(jour) OVER (ORDER BY jour), jour))",
+    ],
+)
+def test_une_duree_refusee_recoit_l_ecriture_qui_marche(rendu, calcul):
+    texte = rendu(f"SELECT {calcul} FROM (SELECT TIMESTAMP '2025-01-05' AS jour) AS t")
+    assert texte.startswith("ERREUR SQL : ")
+    assert "`date_diff('day', debut, fin)`" in texte
+
+
+def test_l_ecriture_conseillee_marche_sur_duckdb(base):
+    """Le conseil est exécuté tel quel : faux, il ferait pire que l'erreur."""
+    aide = aide_sur_les_durees("julianday does not exist", "duckdb")
+    requete = aide.split("`")[3].replace(
+        "FROM t)",
+        "FROM (VALUES (DATE '2025-01-05'), (DATE '2025-01-02'), (DATE '2025-01-12')) t(d))",
+    )
+    assert base.run(requete, max_rows=5).rows == [[5.0]]
+
+
+@pytest.mark.parametrize(
+    "erreur",
+    [
+        "function pg_catalog.extract(unknown, integer) does not exist",
+        "function datediff(unknown, date, date) does not exist",
+        "window function lag requires an OVER clause",
+        "aggregate function calls cannot contain window function calls",
+        'syntax error at or near "OVER"',
+    ],
+)
+def test_postgres_recoit_sa_propre_ecriture(erreur):
+    aide = aide_sur_les_durees(erreur, "postgresql")
+    assert "`fin::date - debut::date`" in aide
+    assert "date_diff" not in aide
+
+
+def test_les_autres_erreurs_ne_parlent_pas_de_durees():
+    assert aide_sur_les_durees('column "marge" does not exist', "postgresql") == ""
+    assert aide_sur_les_durees("julianday does not exist", "mysql") == ""

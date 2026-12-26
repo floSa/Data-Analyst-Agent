@@ -32,6 +32,7 @@ from data_analyst_agent.agents.retrieval.classement import grandeurs_non_projete
 from data_analyst_agent.agents.retrieval.diagnostic import (
     DEJA_ECHOUEE,
     DEJA_REUSSIE,
+    aide_sur_les_durees,
     colonnes_exposees,
     porte_sur_une_colonne,
     pour_le_modele,
@@ -286,6 +287,8 @@ def _retour_d_erreur(deps: RetrievalDeps, query: str, erreur: str) -> str:
         relations = colonnes_exposees(query, deps.adapter.schema())
         if relations:
             faits.append(pour_le_modele(relations))
+    if aide := aide_sur_les_durees(erreur, deps.adapter.dialect):
+        faits.append(aide)
     return "\n".join([f"ERREUR SQL : {erreur}", *faits, "Corrige la requête et réessaie."])
 
 
