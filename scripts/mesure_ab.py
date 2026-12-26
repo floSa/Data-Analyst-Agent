@@ -53,6 +53,15 @@ JEUX = {
             ("ietapesdemo", "inedites-etapes-demo"),
         )
     },
+    **{
+        jeu: ["questions_noms.py", "--jeu", nom]
+        for jeu, nom in (
+            ("noms", "noms"),
+            ("nomsdemo", "noms-demo"),
+            ("temoins", "temoins"),
+            ("temoinsdemo", "temoins-demo"),
+        )
+    },
     "ndemo": [*NOUVELLES, "nouvelles-demo"],
 }
 

@@ -816,3 +816,48 @@ Ce que la mesure dit, et ne dit pas :
   l'écart n'en dépend pas.
 - La mesure a été coupée par deux arrêts de la machine, puis reprise au passage suivant. Chaque
   passage gardé a été fait dans les deux versions à la même période.
+
+## Code inventé : cause et règle de décision (26 décembre 2026, 11 h 56)
+
+**Le défaut.** « Combien Cycles de la Rade nous a-t-il rapporté ? » reçoit 7 fois sur 8 le
+chiffre de velo-direct.fr (52 265 € au lieu de 123 963 €), sous le nom demandé.
+
+**La cause**, lue dans les relevés. La requête servie filtre sur `code_client = 'CLI-15'`. Le
+schéma montré au modèle ne liste ni les 18 raisons sociales ni les 18 codes : au-delà d'un
+certain nombre de valeurs, une colonne n'est pas détaillée. Le dictionnaire dit seulement
+« `CLI-nn` ». Le modèle complète la forme au hasard, et la requête aboutit. Les relevés ne
+gardent que la dernière requête du tour : ce qui la précède n'a pas été vu.
+
+**Les autres colonnes au même piège** (un code numéroté, à côté ou non d'un nom) :
+
+| Le nom est dans la source | Le nom n'y est pas |
+|---|---|
+| `ventes` : client, produit | `production`, `stocks` : `code_produit` |
+| `production` : machine | `facturation` : client, station |
+| `exploitation`, `referentiel` : station | `telemetrie` : borne, station ; `exploitation` : client, borne ; `interventions` : technicien |
+
+Les codes parlants (`E-LYO`, `AT-PEI`) et les régions n'ont pas ce piège. Aucune source n'a de
+fournisseur.
+
+**La correction** (`786b59d`). Une requête qui filtre sur un code numéroté, ou sur une clé
+entière déclarée, que ni la question ni un résultat précédent ne donne est renvoyée au modèle
+avec la colonne de nom où chercher. S'il insiste, la réponse porte un avertissement. Rejoué sur
+1 088 requêtes déjà relevées, le contrôle retrouve les 7 `ca-rade` fausses et laisse la seule
+juste. Il a aussi pris une date pour un code : corrigé. Les autres signalements viennent de
+questions en étapes, où le code avait pu être lu dans une requête que le relevé ne garde pas.
+
+**Mesure prévue.** **A** est la version livrée (`fe473fb`), **H** la correction. 32 questions
+neuves ([questions_noms.py](../scripts/questions_noms.py)) : 20 ciblées (noms exacts, approchés,
+inexistants, ignorés de la source) en 3 passages, 12 témoins en 1 passage. A et H en alternance,
+une demande à la fois, 25 minutes au plus. Si le temps manque, seuls comptent les passages faits
+en entier dans les deux versions ; à moins de 2 passages ciblés et 1 témoin, « non mesuré ».
+
+**H est gardée si :**
+
+1. *Critère principal.* Sur les 20 ciblées, les fausses et sûres d'elles baissent d'au moins
+   10 points, et la borne haute à 95 % de l'écart est sous 0 ;
+2. sur les 20 ciblées, les justes ne baissent pas ;
+3. sur les 12 témoins, H perd au plus 1 réponse juste, et n'ajoute aucun avertissement de code
+   inventé.
+
+Écrite avant toute question posée au modèle. Sinon, la correction est retirée du code.

@@ -1,4 +1,4 @@
-"""Applique au relevé la règle de décision du filtre complété (docs/releve-de-livraison.md).
+"""Applique au relevé les règles de décision du filtre et des codes (docs/releve-de-livraison.md).
 
 L'écart entre deux versions est apparié : il se calcule question par question, puis se
 moyenne sur les questions. Son incertitude vient d'un tirage à deux étages, qui retire les
@@ -13,7 +13,7 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
-INEDITES = ("isimples", "isimplesdemo", "ietapes", "ietapesdemo")
+INEDITES = ("isimples", "isimplesdemo", "ietapes", "ietapesdemo", "noms", "nomsdemo")
 TIRAGES = 10_000
 
 

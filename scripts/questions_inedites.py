@@ -626,8 +626,8 @@ _LOTS = {
 JEUX.update({nom: tuple(q for q, _ in lot) for nom, (_, lot) in _LOTS.items()})
 
 
-def afficher_les_oracles() -> None:
-    for catalogue, lot in _LOTS.values():
+def afficher_les_oracles(lots=_LOTS) -> None:
+    for catalogue, lot in lots.values():
         declarees = load_catalog(Path("sources") / catalogue / "catalogue.yaml")
         for question, sql in lot:
             with closing(open_source(declarees.get(question.source))) as adaptateur:
