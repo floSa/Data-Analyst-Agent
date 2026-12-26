@@ -65,7 +65,7 @@ def test_les_periodes_ecrites_avec_leur_annee(question, attendu):
 
 def test_une_annee_absente_est_dite_avec_les_bornes(base):
     assert periode_non_couverte("Combien en 2024 ?", base, PAR_DATE, AUJOURD_HUI) == (
-        "À noter : « 2024 » n'est pas dans cette source, qui va du 2 janvier 2025 "
+        "À noter : « 2024 » n'est pas dans ces données, qui vont du 2 janvier 2025 "
         "au 28 décembre 2025 (`date_commande`)."
     )
 
@@ -73,7 +73,7 @@ def test_une_annee_absente_est_dite_avec_les_bornes(base):
 def test_une_periode_en_partie_couverte_est_dite(base):
     creations = ["SELECT count(*) FROM clients WHERE date_creation >= '2024-01-01'"]
     dit = periode_non_couverte("Combien de clients créés en 2024 ?", base, creations, AUJOURD_HUI)
-    assert "« 2024 » n'est qu'en partie dans cette source" in dit
+    assert "« 2024 » n'est qu'en partie dans ces données" in dit
 
 
 @pytest.mark.parametrize(
@@ -118,4 +118,4 @@ def test_la_reponse_porte_la_note(base, annee, dite):
         model=FunctionModel(lambda messages, info: ModelResponse(parts=reste.pop(0))),
         settings=Settings(_env_file=None),
     )
-    assert ("n'est pas dans cette source" in issue.avertissement) is dite
+    assert ("n'est pas dans ces données" in issue.avertissement) is dite

@@ -147,7 +147,7 @@ def periode_non_couverte(
         fait = "n'est pas dans" if set(manques) == {"aucune"} else "n'est qu'en partie dans"
         colonne, debut, fin = bornes[0]
         phrases.append(
-            f"À noter : « {demandee.texte} » {fait} cette source, qui va du {_en_clair(debut)} "
+            f"À noter : « {demandee.texte} » {fait} ces données, qui vont du {_en_clair(debut)} "
             f"au {_en_clair(fin)} (`{colonne}`)."
         )
     return "\n\n".join(phrases)
