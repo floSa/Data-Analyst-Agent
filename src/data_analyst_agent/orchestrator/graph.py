@@ -59,7 +59,6 @@ from data_analyst_agent.agents.retrieval.croisement import (
     prefixer,
 )
 from data_analyst_agent.agents.retrieval.faits import ReglagesDuReleve, RelevesDuCatalogue
-from data_analyst_agent.agents.retrieval.noms import cite_un_nom
 from data_analyst_agent.agents.retrieval.sql import QueryResult
 from data_analyst_agent.config import Settings, get_settings
 from data_analyst_agent.llm import modele_du_thread
@@ -2124,7 +2123,6 @@ class Orchestrator:
             question=state["question"],
             model=self.model,
             request_limit=self.settings.systeme_request_limit,
-            cite_un_nom=cite_un_nom(state["question"], self._mots_du_catalogue()),
         )
         if rendue.voie == VOIE_HORS_SUJET:
             return {

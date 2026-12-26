@@ -959,7 +959,6 @@ def servir_la_reponse(
     question: str,
     model: Model,
     request_limit: int,
-    cite_un_nom: bool = False,
 ) -> ReponseServie:
     """Ce que l'utilisateur lit : la formulation du modèle, la seconde, ou les faits.
 
@@ -981,10 +980,7 @@ def servir_la_reponse(
 
     **Sauf si la question demande un calcul** (``_demande_un_calcul``) : reformuler
     des faits qui n'y répondent pas ne servirait à rien, le tour repart au
-    planificateur. La même question se pose à une formulation JUSTE quand le
-    message cite un nom étranger au catalogue (``cite_un_nom``) : « combien
-    Le Guidon Nantais nous a-t-il rapporté ? » recevait une description fidèle
-    des sources, que la ceinture n'avait aucune raison d'écarter.
+    planificateur.
 
     **Le coût est borné et il ne se paie que sur les tours rejetés.** Deux appels
     LLM de plus au pire, dont un d'un seul mot : l'agent de réparation n'a aucun outil, donc aucun
@@ -1001,12 +997,10 @@ def servir_la_reponse(
     autres, et il ne peut donc pas leur coûter quoi que ce soit.
     """
     premier = _defaut_de(resultat, resultat.reponse)
-    if not premier and not cite_un_nom:
+    if not premier:
         return ReponseServie(resultat.reponse, VOIE_PREMIERE_PASSE)
     if _demande_un_calcul(question, model=model, request_limit=request_limit):
         return ReponseServie("", VOIE_HORS_SUJET, premier)
-    if not premier:
-        return ReponseServie(resultat.reponse, VOIE_PREMIERE_PASSE)
     seconde, incident = _reformuler(
         question, resultat.faits, model=model, request_limit=request_limit
     )

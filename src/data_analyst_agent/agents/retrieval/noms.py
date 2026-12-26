@@ -164,17 +164,6 @@ def relier(
     return liens
 
 
-def cite_un_nom(question: str, connus: str) -> bool:
-    """La question cite-t-elle, avec une majuscule, un nom absent du texte ``connus`` ?"""
-    mots = [(m.group(), m.start(), m.end()) for m in re.finditer(r"[^\W_]+", question)]
-    vocabulaire = set(_mots(connus)) | _COURANTS
-    return any(
-        not _est_connu(mot, vocabulaire)
-        for debut, fin in _groupes_a_majuscule(question, mots)
-        for mot in _utiles(" ".join(m[0] for m in mots[debut : fin + 1]))
-    )
-
-
 def _libelles_en_memoire(
     schema: SchemaInfo, adapter: DatabaseAdapter, *, relire: bool = False
 ) -> tuple[_Lecture, bool]:
