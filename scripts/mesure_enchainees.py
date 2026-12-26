@@ -1,7 +1,7 @@
 """Mesure la correction des questions enchaînées, et applique la règle écrite avant la mesure.
 
-A est la version publiée, B la même avec ``agents/retrieval/etapes.py``. Une demande à la fois, par
-paquets de cinq questions, l'ordre des versions changeant à chaque paquet. Chaque réponse est écrite
+A est la version publiée, B la même avec ``agents/retrieval/etapes.py``. Quatre demandes à la fois
+au plus, A et B du même paquet côte à côte pour subir la même charge. Chaque réponse est écrite
 aussitôt ; la même commande reprend où elle s'est arrêtée. La règle : docs/releve-de-livraison.md,
 « Questions enchaînées ».
 
@@ -14,6 +14,7 @@ import json
 import random
 import re
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from itertools import zip_longest
 from pathlib import Path
 
@@ -66,9 +67,7 @@ def oublier_les_pannes(sortie: Path) -> None:
         lignes = json.loads(releve.read_text(encoding="utf-8"))
         gardees = [r for r in lignes if not PANNE.search("\n".join(r["trace"]))]
         if len(gardees) < len(lignes):
-            print(
-                releve.stem, ":", len(lignes) - len(gardees), "perdue(s) par une panne"
-            )
+            print(releve.stem, ":", len(lignes) - len(gardees), "perdue(s) par une panne")
             releve.write_text(json.dumps(gardees, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
@@ -131,9 +130,14 @@ def main() -> None:
     a, b, sortie = (Path(x).resolve() for x in sys.argv[1:4])
     sortie.mkdir(parents=True, exist_ok=True)
     oublier_les_pannes(sortie)
-    for rang, (lot, jeu, numero, cles) in enumerate(paquets()):
-        for version in "AB" if rang % 2 else "BA":
-            lancer(lot, jeu, numero, cles, version, a if version == "A" else b, sortie, SCRIPT)
+    with ThreadPoolExecutor(4) as places:
+        lances = [
+            places.submit(lancer, *paquet, version, dossier, sortie, SCRIPT)
+            for paquet in paquets()
+            for version, dossier in (("A", a), ("B", b))
+        ]
+    for lance in lances:
+        lance.result()
     oublier_les_pannes(sortie)
     juger(exporter(sortie))
 
