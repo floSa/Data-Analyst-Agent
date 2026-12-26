@@ -432,6 +432,7 @@ def run_retrieval(
     dictionary: str | None = None,
     filtres: list[FiltreMonte] | None = None,
     contexte: str = "",
+    consigne: str = "",
 ) -> RetrievalResult:
     """Répond à une question par une requête SQL sur la source fournie.
 
@@ -449,6 +450,9 @@ def run_retrieval(
     ``contexte`` porte des mots connus hors de la source (noms et descriptions du catalogue) :
     un nom qui y figure n'est pas déclaré introuvable.
 
+    ``consigne`` est ce que le code ajoute à la demande (les colonnes d'une prédiction). Le modèle
+    la lit, la recherche des noms non : « la source » y désignerait une valeur « Source ».
+
     Le budget d'allers-retours épuisé ne jette RIEN de ce qui a abouti : la
     dernière requête réussie est servie, avec ce qu'elle a de suspect et avec
     le fait que le modèle cherchait encore (cf. ``RESUME_DE_LA_LIMITE``).
@@ -458,7 +462,7 @@ def run_retrieval(
     deps = RetrievalDeps(
         adapter=adapter,
         max_rows=settings.retrieval_max_rows,
-        question=question,
+        question=question + consigne,
         dictionnaire=dictionnaire,
         filtres=list(filtres or []),
     )
@@ -469,7 +473,7 @@ def run_retrieval(
     agent = build_retrieval_agent()
     try:
         resume = agent.run_sync(
-            question + liens.pour_le_modele(),
+            question + consigne + liens.pour_le_modele(),
             model=model or build_model(settings),
             deps=deps,
             usage_limits=UsageLimits(request_limit=settings.retrieval_request_limit),

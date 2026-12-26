@@ -139,7 +139,7 @@ def test_deux_lignes_du_meme_nom_sont_toutes_proposees(tmp_path: Path):
     source.close()
 
 
-def repondre(question: str, etapes: list, adapter):
+def repondre(question: str, etapes: list, adapter, consigne: str = ""):
     reste = list(etapes)
     recus: list[str] = []
 
@@ -155,6 +155,7 @@ def repondre(question: str, etapes: list, adapter):
         adapter=adapter,
         model=FunctionModel(modele),
         settings=Settings(_env_file=None),
+        consigne=consigne,
     )
     assert not reste
     return sortie, recus
@@ -311,3 +312,29 @@ def test_au_plafond_sans_requete_reussie_le_nom_est_dit_introuvable(adapter):
     assert "introuvable" in run_retrieval(SOLEIL, **arguments).summary
     with pytest.raises(UsageLimitExceeded):
         run_retrieval("Combien de commandes ?", **arguments)
+
+
+# Les mots que `correspondance.consigne_sql` ajoute à la demande, avec une colonne à majuscule.
+CONSIGNE = (
+    "\nRenvoie une ligne par individu, colonnes de la source :\n  p.Pclass AS pclass\n"
+    "Le nombre de lignes reste celui de la demande."
+)
+
+
+def test_la_consigne_est_lue_par_le_modele_mais_pas_fouillee(tmp_path: Path):
+    chemin = tmp_path / "ponts.duckdb"
+    with duckdb.connect(str(chemin)) as base:
+        base.execute("CREATE TABLE ponts (id INTEGER, nom TEXT)")
+        base.execute("INSERT INTO ponts VALUES (1, 'Source'), (2, 'Individu')")
+    source = open_source(DuckDBSource(name="ponts", path=chemin))
+    _, recus = repondre("les ponts", ["SELECT id FROM ponts", "Voici."], source, CONSIGNE)
+    source.close()
+    assert "p.Pclass AS pclass" in recus[0]
+    assert "Noms de la question" not in recus[0]
+
+
+def test_le_mot_nombre_de_la_consigne_ne_fait_pas_attendre_un_chiffre(adapter):
+    """« Prédis pour Zorglub » attend des lignes : la consigne dit « nombre », pas la demande."""
+    sortie, _ = repondre("Prédis pour Zorglub", [LISTE, "Voici."], adapter, CONSIGNE)
+    assert sortie.result is not None
+    assert sortie.summary == "Voici."
