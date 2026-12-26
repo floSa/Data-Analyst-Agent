@@ -583,15 +583,26 @@ class SommeSqlNonFiltree:
     colonne: str
     exclure: str
     table_du_filtre: str
+    # L'alias de cette table quand la portée la lit DÉJÀ, "" sinon. Dire « joins-la » à une
+    # requête qui la joint laissait le modèle croire la règle respectée : il répondait
+    # « annulées exclues » sur le chiffre qui les comptait.
+    alias_du_filtre: str = ""
 
     def pour_le_modele(self) -> str:
+        if self.alias_du_filtre:
+            geste = (
+                f"`{self.table_du_filtre}` est déjà dans ta requête : il manque la condition "
+                f"`{self.alias_du_filtre}.{self.colonne} <> '{self.exclure}'` dans le WHERE."
+            )
+        else:
+            geste = (
+                f"`{self.colonne}` vit dans `{self.table_du_filtre}` : joins-la avant d'agréger."
+            )
         return (
             f"REMARQUE — ta requête agrège {self.lues} sans écarter "
             f"`{self.colonne} = '{self.exclure}'`. Le dictionnaire de `{self.source}` impose "
             f"`{self.colonne} <> '{self.exclure}'` pour toute somme ou moyenne de ces colonnes. "
-            f"`{self.colonne}` vit dans `{self.table_du_filtre}` : joins-la avant d'agréger. "
-            "Ne filtre aucun comptage. Rappelle "
-            "run_sql avant de répondre."
+            f"{geste} Ne filtre aucun comptage. Rappelle run_sql avant de répondre."
         )
 
     def pour_l_utilisateur(self) -> str:
@@ -636,12 +647,15 @@ def _sans_son_filtre(lue: Requete, filtres: Sequence[FiltreMonte]) -> SommeSqlNo
         if not concernees:
             continue
         table_du_filtre, colonne_du_filtre = regle.colonne.split(".", 1)
+        montee = monte.table(table_du_filtre)
+        alias = next((t.alias for t in lue.tables.values() if t.nom.lower() == montee.lower()), "")
         return SommeSqlNonFiltree(
             source=monte.source,
             lues=", ".join(f"`{c}` (sommée dans `{t}`)" for t, c in concernees),
             colonne=colonne_du_filtre,
             exclure=regle.exclure,
-            table_du_filtre=monte.table(table_du_filtre),
+            table_du_filtre=montee,
+            alias_du_filtre=alias,
         )
     return None
 

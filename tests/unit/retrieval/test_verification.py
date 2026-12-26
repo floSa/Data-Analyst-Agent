@@ -435,6 +435,7 @@ def test_une_seule_relance_par_propriete_puis_l_avertissement(base):
             [ToolCallPart("run_sql", {"query": MULTIPLIE})],
             [ToolCallPart("run_sql", {"query": MULTIPLIE})],
             [TextPart("100 fabriqués, 24 vendus.")],
+            [TextPart("100 fabriqués, 24 vendus.")],  # la réponse refusée, redonnée telle quelle
         ],
         recus,
     )
@@ -449,6 +450,68 @@ def test_une_seule_relance_par_propriete_puis_l_avertissement(base):
     assert "surévalué" in issue.avertissement
     assert "exclut de toute somme" in issue.avertissement
     assert issue.result.rows == [[100, 24]]  # servi, et non jeté
+
+
+UNITES_JOINTES = """
+SELECT p.code_produit, SUM(l.quantite) AS unites
+FROM ventes_lignes_commande l
+JOIN ventes_commandes c ON c.commande_id = l.commande_id
+JOIN ventes_produits p ON p.produit_id = l.produit_id
+{filtre} GROUP BY p.code_produit ORDER BY unites DESC LIMIT 1
+"""
+
+
+def test_la_table_deja_jointe_n_est_pas_redemandee(lire_la_base):
+    """« joins-la » dit à une requête qui la joint faisait croire la règle respectée."""
+    dit = lire_la_base(UNITES_JOINTES.format(filtre=""))[1]
+    assert "il manque la condition `c.statut <> 'ANN'`" in dit.pour_le_modele()
+    assert "joins-la" not in dit.pour_le_modele()
+    seule = "SELECT SUM(quantite) FROM ventes_lignes_commande"
+    assert "joins-la" in lire_la_base(seule)[1].pour_le_modele()
+
+
+def test_une_reponse_fondee_sur_un_calcul_faux_est_renvoyee_une_fois(base):
+    """Le défaut du produit le plus vendu : la remarque lue, et le chiffre faux servi."""
+    model = rejoue(
+        [
+            [ToolCallPart("run_sql", {"query": UNITES_JOINTES.format(filtre="")})],
+            [TextPart("VEL-01, 12 unités, annulées exclues.")],
+            [
+                ToolCallPart(
+                    "run_sql",
+                    {"query": UNITES_JOINTES.format(filtre="WHERE c.statut <> 'ANN'")},
+                )
+            ],
+            [TextPart("VEL-01, 5 unités.")],
+        ],
+        [],
+    )
+    issue = run_retrieval(
+        "le produit le plus vendu ?",
+        adapter=base,
+        model=model,
+        settings=Settings(_env_file=None),
+        filtres=CROISE,
+    )
+    assert issue.summary == "VEL-01, 5 unités."
+    assert issue.result.rows == [["VEL-01", 5]]
+    assert issue.avertissement == ""
+
+
+def test_une_requete_deja_reussie_demande_de_repondre(base):
+    """La bonne réponse, et le même appel à côté, jusqu'au plafond : on dit d'arrêter."""
+    recus: list[str] = []
+    requete = "SELECT count(*) AS n FROM ventes_commandes"
+    model = rejoue(
+        [
+            [ToolCallPart("run_sql", {"query": requete})],
+            [TextPart("3 commandes."), ToolCallPart("run_sql", {"query": f"{requete} ;"})],
+            [TextPart("3 commandes.")],
+        ],
+        recus,
+    )
+    run_retrieval("combien ?", adapter=base, model=model, settings=Settings(_env_file=None))
+    assert ["DÉJÀ exécuté" in r for r in recus] == [False, True]
 
 
 # --- une somme écrite DANS une expression (C64) -------------------------------

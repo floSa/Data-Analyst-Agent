@@ -343,7 +343,7 @@ def ecart(question: Question, texte: str) -> str:
     plat = a_plat(texte)
     aveu = AJOUTS.split(texte)[0]
     for motif in question.motifs:
-        if not re.search(motif, a_plat(aveu) if motif == AVEU else plat):
+        if not re.search(motif, a_plat(aveu) if AVEU in motif else plat):
             return f"« {motif[:40]} » absent"
     for interdit in question.interdits:
         if any(abs(v - interdit) <= 0.1 for v in valeurs):

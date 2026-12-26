@@ -579,3 +579,240 @@ uv run python scripts/decision_requete_par_etape.py var/ab/releve.csv
 Compter environ 1 h 30 sur une carte partagée. Une mesure interrompue reprend avec la même commande.
 Restent à faire : l'essai avec la consigne réservée aux questions en deux temps, et trois
 passages en étapes par version.
+
+## Filtre oublié et questions en étapes : règle de décision (25 décembre 2026, 10 h 10)
+
+Règle écrite **avant** les corrections et avant toute mesure comparée. **A** est la version
+du 24 décembre (`4d48cd0`), **C** la version corrigée.
+
+**Mesure.** Le vrai service LLM-Service, modèle `chat`, mêmes réglages, A et C en
+alternance, deux campagnes à la fois au plus. Par version : 8 passages des douze questions
+métier, 2 passages du parcours de démonstration (48 questions), 3 passages des quinze
+questions en étapes, puis les questions nouvelles de `scripts/questions_nouvelles.py`,
+écrites avant les corrections et jamais posées pendant la mise au point : 4 passages des
+douze simples, 3 passages des vingt en étapes (14 métier, 6 démonstration).
+
+Une réponse **fausse et sûre d'elle** est une réponse fausse sans avertissement du code.
+Elle est comptée à part d'une réponse fausse avec avertissement.
+
+**La correction du filtre oublié est gardée si :**
+
+1. `produit-le-plus-vendu` est juste au moins 6 fois sur 8 ;
+2. les douze questions métier font au moins 87/96, et aucune ne perd plus de 2 passages
+   sur 8 par rapport à A ;
+3. le parcours de démonstration fait au moins 92/96 (46/48 par passage) ;
+4. les questions nouvelles simples ne perdent pas plus de 2 réponses justes sur 48, et
+   n'ont pas plus de réponses fausses et sûres d'elles que A.
+
+**La correction des questions en étapes est gardée si :**
+
+1. sur les vingt questions nouvelles, les justes gagnent au moins 10 points, avec p ≤ 0,05
+   au test de permutation unilatéral (passages mélangés à l'intérieur de chaque question) ;
+2. sur ces vingt questions et sur les quinze anciennes, les fausses et sûres d'elles
+   n'augmentent pas, et les justes ne baissent pas ;
+3. les conditions 2, 3 et 4 de la première correction tiennent aussi.
+
+Si une seule des deux passe, l'autre est retirée et les jeux qu'elle touche sont mesurés de
+nouveau. Si aucune ne passe, A reste en place.
+
+## Rang et moyenne mal calculés : règle de décision (25 décembre 2026, 16 h 49)
+
+Règle écrite **avant** le code des deux contrôles, et avant de connaître le résultat des
+vingt questions nouvelles. **C** est la version aux questions découpées (`ebdf539`), **D**
+est C avec deux remarques de plus sur le SQL :
+
+- une moyenne divisée par un nombre de lignes (`AVG(x) / COUNT(*)`) ;
+- un rang calculé après le filtre qui ne garde qu'un élément : il vaut toujours 1.
+
+**Mesure.** Douze questions écrites pour l'occasion (`rangs` et `rangs-demo` dans
+`scripts/questions_nouvelles.py`), jamais posées pendant la mise au point, 5 passages par
+version, C et D en alternance : 60 réponses par version. Cette mesure n'a lieu que si C est
+gardée.
+
+**Les deux contrôles sont gardés si :**
+
+1. les justes gagnent au moins 10 points, avec p ≤ 0,05 au même test de permutation ;
+2. les fausses et sûres d'elles n'augmentent pas ;
+3. ensuite seulement, D rejoue les douze questions métier (8 passages), la démonstration
+   (2) et les quinze anciennes questions en étapes (3), et tient les mêmes seuils que C :
+   87/96, 92/96, et pas moins de justes que A en étapes.
+
+Sinon ils sont retirés du code, et l'échec est noté ici.
+
+**Amendement, écrit le 25 décembre à 17 h 40, avant toute réponse aux questions `rangs`.**
+La correction des étapes n'a pas passé sa règle (résultats plus bas) et C n'existe plus. La
+base devient **F**, la correction du filtre seule (`8c6a635`), et D est F avec les deux
+remarques. Le reste de la règle ne change pas : mêmes seuils, 5 passages, et rejeu des jeux
+connus seulement si le gain est démontré. F est d'abord remesurée seule face à A, sur les
+conditions 1 à 4 de la correction du filtre.
+
+## Filtre, étapes, rang et moyenne : résultats (25 décembre 2026)
+
+**Aucune des corrections n'est adoptée ce jour-là.** Celle du filtre l'a été le lendemain, une
+fois complétée : [résultats du 26 décembre](#filtre-complété--résultats-26-décembre-2026).
+Une seule est proche de passer, celle du filtre : voir la décision à prendre plus bas.
+
+Toutes les réponses, une ligne chacune :
+[filtre-et-etapes-2026-12-25.csv](mesures/filtre-et-etapes-2026-12-25.csv). Versions : **A**
+l'ancienne, **C** filtre et étapes (`ebdf539`), **F** filtre seul (`8c6a635`), **D** F avec
+les contrôles du rang et de la moyenne (jamais enregistrée dans l'historique).
+
+« Fausses » compte les réponses fausses et sûres d'elles. Celles qui portent un
+avertissement du code sont dites « averties ».
+
+### La cause des deux défauts
+
+- **Produit le plus vendu, 298 au lieu de 264.** Le modèle oublie d'écarter les commandes
+  annulées. Le contrôle le voit et le lui dit, mais il lui conseillait de joindre la table
+  `commandes`, déjà jointe. Le modèle croyait la règle respectée et répondait 298.
+- **Questions en étapes.** Une seule grande requête perd en route la restriction établie par
+  le premier calcul, ou oublie la comparaison. S'y ajoutent des requêtes rejouées à
+  l'identique jusqu'au plafond. Trois des quinze questions demandent une seconde source,
+  hors de portée d'une conversation liée.
+
+### Questions découpées en étapes (A contre C) : écartée
+
+| Jeu | A | C |
+|---|---|---|
+| 20 questions nouvelles, 60 réponses : justes | 40 | 42 |
+| — fausses / averties / ne sait pas | 13 / 0 / 7 | 15 / 1 / 2 |
+| 15 anciennes, 45 réponses : justes | 11 | 15 |
+| — fausses / averties / ne sait pas | 24 / 1 / 9 | 17 / 4 / 9 |
+
+- Il fallait 10 points de plus sur les nouvelles : il y en a 3 (p = 0,40 ; écart entre −17 et
+  +25 points à 95 %). Les fausses y augmentent. Conditions 1 et 2 non tenues.
+- La cause des pertes : « quelle part ? » et « quel pourcentage d'entre eux ? », posées
+  seules, perdent leur dénominateur. Le découpage répond 100 % à la place de 2,75 %.
+- `mars` et `mois-creux` attendent 11 commandes, annulées comprises. Répondre 9 en disant
+  « hors annulées » se défend. Compter ces réponses justes ne change pas le verdict.
+- Passages interrompus par l'arrêt de la machine à 12 h 59 : refaits, et eux seuls.
+
+### Filtre seul (A contre F) : non adoptée, de peu
+
+| Jeu | A | F |
+|---|---|---|
+| Douze questions métier, 96 : justes | 84 | **95** |
+| — fausses / averties | 4 / 8 | 1 / 0 |
+| — dont `produit-le-plus-vendu` | 0/8 | **8/8** |
+| Démonstration, 96 : justes / fausses | 92 / 4 | 92 / 4 |
+| Douze simples nouvelles, 48 : justes | 41 | 40 |
+| — fausses / ne sait pas | 6 / 1 | **8** / 0 |
+| Vingt en étapes nouvelles, 60 : justes | 38 | 35 |
+| — fausses / ne sait pas | 14 / 8 | 14 / 11 |
+| Quinze en étapes anciennes, 45 : justes | 8 | 6 |
+| — fausses / averties / ne sait pas | 24 / 0 / 13 | 23 / 1 / 15 |
+
+- Conditions 1, 2 et 3 tenues. En métier, p = 0,0001.
+- **Condition 4 non tenue** : 8 fausses contre 6 sur les questions nouvelles simples. L'écart
+  vient de `produit-en-stock`, sur `stocks`, où aucun filtre n'est déclaré : le modèle y
+  reçoit le même texte dans les deux versions. C'est donc du hasard, mais la règle écrite ne
+  prévoyait pas cette exception, et elle n'a pas été changée après coup.
+- **Un effet secondaire réel** : `client-2024-absent` passe de 3/3 à 0/3. La requête corrigée
+  ne rend aucune ligne, le modèle la rejoue jusqu'au plafond et finit par « je ne sais pas »,
+  au lieu de dire que la base ne couvre que 2025. La version C n'avait pas ce défaut, parce
+  qu'elle disait au modèle qu'une requête avait déjà réussi (commit `de26885`).
+
+### Rang et moyenne (F contre D) : écartée
+
+| Douze questions, 60 réponses | F | D |
+|---|---|---|
+| Justes | 29 | 27 |
+| Fausses | 19 | 21 |
+| Ne sait pas | 12 | 12 |
+
+Aucun gain (p = 0,80). Les deux contrôles ne se sont jamais trompés sur 379 requêtes déjà
+relevées, mais les questions de rang échouent le plus souvent pour une autre raison.
+
+### Décision à prendre, et reprise
+
+La correction du filtre répare le défaut visé et gagne 11 réponses sur 96. Elle se reprend
+par `git cherry-pick 808cad7 3ec3b6d`. La piste la plus sûre est d'y joindre la seule remarque
+« requête déjà réussie » de `de26885`, puis de la mesurer avec une règle dont la condition sur
+les fausses tient compte du hasard. Cette combinaison n'a pas été mesurée. Il faudra des
+questions neuves : celles de `scripts/questions_nouvelles.py` ont toutes servi.
+
+## Filtre complété : règle de décision (25 décembre 2026, 22 h 13)
+
+Règle écrite **avant** toute mesure. **A** est la version livrée (`4d48cd0`). **G** est la
+correction du filtre, plus la remarque « requête déjà réussie » (`57b34c0`).
+
+**Questions.** 67 questions neuves, jamais posées à l'agent
+([questions_inedites.py](../scripts/questions_inedites.py)) : 43 simples et 24 en étapes, dont
+16 sur une période absente de la base et une vingtaine où le filtre s'impose. Réponses
+calculées par un SQL écrit à la main.
+
+**Mesure.** A et G en alternance, deux campagnes à la fois au plus : 4 passages des 67
+questions (268 réponses par version), 8 passages des douze questions métier, 2 passages du
+parcours de démonstration.
+
+**Le hasard.** Comparée à elle-même sur 32 questions déjà posées, la version A donne un écart
+de +0,3 point sur les fausses, mais avec une incertitude de −4,7 à +5,2. D'où une marge de
+5 points, et un écart calculé question par question puis moyenné, avec tirage des questions et
+des passages ([decision_filtre.py](../scripts/decision_filtre.py)).
+
+**G est gardée si toutes ces conditions tiennent :**
+
+1. *Critère principal.* Sur les 67 questions, les réponses fausses et sûres d'elles
+   n'augmentent pas de plus de 5 points : la borne haute à 95 % (d'un seul côté) de l'écart
+   est au plus +5.
+2. Sur les 67, les justes ne baissent pas de plus de 5 points : la borne basse à 95 % est au
+   moins −5.
+3. Sur les 16 questions à période absente, G a au plus 6 réponses justes de moins que A (sur
+   64).
+4. `produit-le-plus-vendu` est juste au moins 6 fois sur 8.
+5. Les douze questions métier font au moins 87/96, et pas plus de 2 fausses de plus que A.
+6. La démonstration perd au plus 2 réponses justes sur 96 par rapport à A.
+
+Sinon, le code du 24 décembre est conservé et l'échec est noté ici. Il n'y aura pas d'autre
+variante. Une question qui bascule entièrement est lue et rapportée, mais ne décide pas seule.
+
+## Filtre complété : résultats (26 décembre 2026)
+
+**La correction est adoptée : les six conditions tiennent.** Toutes les réponses :
+[filtre-complete-2026-12-26.csv](mesures/filtre-complete-2026-12-26.csv).
+
+| Jeu | Version | Justes | Fausses | Averties | Ne sait pas |
+|---|---|---|---|---|---|
+| 67 questions inédites, 268 réponses | A | 234 | 20 | 1 | 13 |
+| | G | **242** | 18 | 0 | 8 |
+| — dont 43 simples (172) | A | 163 | 8 | 0 | 1 |
+| | G | 162 | 9 | 0 | 1 |
+| — dont 24 en étapes (96) | A | 71 | 12 | 1 | 12 |
+| | G | **80** | 9 | 0 | 7 |
+| — dont 16 sur une période absente (64) | A | 58 | 3 | 1 | 2 |
+| | G | **62** | 2 | 0 | 0 |
+| Douze questions métier (96) | A | 85 | 4 | 7 | 0 |
+| | G | **93** | 2 | 1 | 0 |
+| — dont `produit-le-plus-vendu` (8) | A | 1 | 0 | 7 | 0 |
+| | G | **8** | 0 | 0 | 0 |
+| Démonstration (96) | A et G | 92 | 4 | 0 | 0 |
+
+| Condition | Seuil | Mesuré |
+|---|---|---|
+| 1. Fausses, borne haute de l'écart | +5 points | **+1,9** (écart −0,7 ; de −3,4 à +1,9) |
+| 2. Justes, borne basse de l'écart | −5 points | **−0,7** (écart +3,0 ; de −0,7 à +7,1) |
+| 3. Période absente, justes | −6 au plus | +4 |
+| 4. `produit-le-plus-vendu` | 6/8 | 8/8 |
+| 5. Métier | 87/96, +2 fausses au plus | 93/96, −2 fausses |
+| 6. Démonstration | −2 au plus | 0 |
+
+Ce que la mesure dit, et ne dit pas :
+
+- Sur les questions inédites, elle prouve que la correction **n'abîme rien** au-delà de la
+  marge. Elle ne prouve pas un gain : l'écart de +3 points reste dans le hasard. Le gain net
+  est sur le défaut visé.
+- **L'effet secondaire du 25 décembre est atténué, pas réparé.** `client-2024-absent`, reposée
+  3 fois après la décision, ne finit plus au plafond, mais répond « Aucune ligne ne
+  correspond » sans dire que la base ne couvre que 2025. Le correcteur compte ce message
+  comme juste. Sur les 64 réponses à période absente, l'agent explique que la période manque
+  55 fois avec A et 55 fois avec G ; le reste des justes (3 et 7) est ce message.
+- Compter ce message comme « ne sait pas » ne change pas la décision : justes 231 contre 235,
+  écart +1,5 point, de −3,0 à +6,0.
+- `ca-rade` est fausse avec les deux versions (3 fois sur 4, puis 4 sur 4) : le modèle invente
+  le code client `CLI-15` au lieu de chercher le nom, et rend le chiffre d'un autre client.
+  Même famille, `ancien-puis-ca` : 0/4 des deux côtés.
+- `sepale-versicolor` est comptée fausse à tort, 4 fois de chaque côté : le correcteur lisait
+  « 5,936 » comme 5 936. Les chiffres ci-dessus sont ceux d'avant la réparation du correcteur ;
+  l'écart n'en dépend pas.
+- La mesure a été coupée par deux arrêts de la machine, puis reprise au passage suivant. Chaque
+  passage gardé a été fait dans les deux versions à la même période.

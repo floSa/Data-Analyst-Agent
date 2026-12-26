@@ -235,7 +235,7 @@ Si le planificateur ne rend pas de plan, l'inventaire réel (sources et modèles
 | `classement.py` | Contrôle : toute expression de l'`ORDER BY` figure dans le `SELECT`. |
 | `verification.py` | Contrôles du SQL par sqlglot : somme multipliée par une jointure, somme sans son `filtre_des_sommes`. |
 | `renommage.py` | Contrôle : un alias ne donne pas à un calcul le nom d'une grandeur que la source ignore (« salaire moyen » calculé sur le prix du billet). |
-| `diagnostic.py` | Faits ajoutés à une erreur SQL : requête déjà échouée à l'identique, colonnes réellement exposées. |
+| `diagnostic.py` | Faits ajoutés à une erreur SQL : requête déjà échouée à l'identique, colonnes réellement exposées. Et à une réussite : requête déjà exécutée, il faut répondre. |
 
 **Garde-fou lecture seule.**
 Une seule instruction, `SELECT` ou `WITH`, mots-clés d'écriture refusés. Le contrôle porte sur la requête masquée : un point-virgule dans un littéral n'est pas une instruction.
@@ -250,7 +250,9 @@ Trois familles de questions : lister des lignes, calculer un agrégat, décrire 
 Chaque somme est jugée dans sa portée : requête principale, sous-requête, `WITH`.
 
 1. **Somme multipliée** : pour chaque table jointe, la base indique si la colonne de jointure identifie une ligne. Une table atteinte sans clé unique multiplie la somme.
-2. **Filtre des sommes** : la règle `filtre_des_sommes` de la source s'applique au SQL comme au code d'analyse. Côté SQL, elle vaut aussi pour les moyennes.
+2. **Filtre des sommes** : la règle `filtre_des_sommes` de la source s'applique au SQL comme au code d'analyse. Côté SQL, elle vaut aussi pour les moyennes. La remarque dit la condition exacte à ajouter. Une question qui parle elle-même des lignes écartées lève la règle (`sauf_si`).
+
+Une réponse fondée sur une requête encore fautive est renvoyée **une** fois au modèle ; s'il insiste, elle est servie avec l'avertissement.
 
 **Grandeur absente (`renommage.py`).**
 Un alias du SQL reprend un mot de la question que ni le schéma ni le dictionnaire ne connaissent : le modèle est prévenu une fois, et la réponse indique avec quelle colonne le chiffre est calculé. Le contrôle ne refuse rien : « panier moyen » n'est pas un nom de colonne et se calcule. Il ne voit ni un alias neutre (`c.ville` pour « par région »), ni le code Python d'une analyse.
