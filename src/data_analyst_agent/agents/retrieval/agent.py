@@ -412,7 +412,7 @@ def _calcule(sql: str) -> bool:
 def nom_introuvable(
     question: str, liens: Liens, sql: str | None, result: QueryResult | None
 ) -> tuple[str, bool]:
-    """La phrase à dire quand la source ignore le nom demandé ("" sinon), et « garder le tableau ? ».
+    """La phrase à dire si la source ignore le nom demandé ("" sinon), et « garder le tableau ? ».
 
     Une ligne : la phrase du modèle répond déjà. Plusieurs : c'est le tableau qui serait montré, et
     il ne porte pas sur le nom (la liste des codes de la source, le plus souvent).

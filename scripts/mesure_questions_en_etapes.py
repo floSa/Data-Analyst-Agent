@@ -379,6 +379,7 @@ def main() -> None:
     parseur.add_argument("--tirages", type=int, default=3)
     parseur.add_argument("--seulement", nargs="*", default=None)
     parseur.add_argument("--json", type=Path, default=None)
+    parseur.add_argument("--reprendre", action="store_true", help="garder ce que --json contient")
     args = parseur.parse_args()
     reglages = get_settings()
     modele = ModeleCompteur(build_model(reglages))
@@ -392,8 +393,13 @@ def main() -> None:
     suffixe = uuid.uuid4().hex[:8]
     questions = [q for q in JEUX[args.jeu] if not args.seulement or q.cle in args.seulement]
     releves: list[Releve] = []
+    if args.reprendre and args.json and args.json.exists():
+        releves = [Releve(**r) for r in json.loads(args.json.read_text(encoding="utf-8"))]
+    faites = {(r.tirage, r.question) for r in releves}
     for tirage in range(1, args.tirages + 1):
         for q in questions:
+            if (tirage, q.cle) in faites:
+                continue
             avant, depart = modele.appels, time.monotonic()
             r = orchestrateur.ask(
                 q.message,
