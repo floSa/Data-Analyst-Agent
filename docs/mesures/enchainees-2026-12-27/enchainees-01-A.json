@@ -1,0 +1,95 @@
+[
+ {
+  "question": "ville-puis-famille",
+  "tirage": 1,
+  "verdict": "ne sait pas",
+  "phrase_seule": false,
+  "pourquoi": "plafond d'allers-retours, résultat dit non confirmé",
+  "reponse": "Le nombre d'allers-retours autorisés a été atteint avant que la requête soit aboutie. Voici le dernier résultat obtenu.\n\n16 lignes retournées, classées par `ville` (ordre croissant) — voir le tableau ci-dessous.\n\nAvertissement sur ce calcul : le nombre d'allers-retours autorisés a été atteint avant qu'une requête corrigée aboutisse. Ce résultat est le dernier qui ait été obtenu, et il n'a pas été confirmé.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> `ville` : Ville du revendeur.\n> `famille` : `ville`, `tout-terrain`, `route`, `utilitaire`, `accessoire`.\n> **L'exception :** la question descend au **produit** — chiffre d'affaires par produit, par famille, par référence. Il faut alors `lignes_commande`, et on somme `montant_ligne_eur`, **jamais** `montant_total_eur`.\n> `produits` — 12 lignes\n> 3. `produits` ne dit pas ce qui est fabriqué\n> Les 12 produits de cette table sont ce que l'entreprise **vend**. Pour savoir ce qu'elle **fabrique**, il faut `production`, qui n'en connaît que 8. Répondre « 12 » à une question sur la fabrication est faux, et répondre « 8 » à une question sur le catalogue de vente l'est aussi.",
+  "tableaux": [
+   "{\"columns\": [\"ville\", \"famille\", \"ca_famille\"], \"rows\": [[\"Amiens\", \"route\", 33090.0], [\"Angers\", \"tout-terrain\", 23490.0], [\"Bordeaux\", \"ville\", 56670.0], [\"Brest\", \"utilitaire\", 37350.0], [\"Grenoble\", \"ville\", 23281.0], [\"Lille\", \"ville\", 36973.0], [\"Lyon\", \"route\", 45100.0], [\"Montpellier\", \"utilitaire\", 24900.0], [\"Nantes\", \"route\", 33760.0], [\"Paris\", \"utilitaire\", 32370.0], [\"Quimper\", \"tout-terrain\", 14848.0], [\"Rennes\", \"ville\", 18171.0], [\"Rouen\", \"ville\", 46380.0], [\"Strasbourg\", \"utilitaire\", 37350.0], [\"Toulouse\", \"ville\", 37817.0], [\"Tours\", \"ville\", 22645.0]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : WITH ville_max AS (\n    SELECT c.ville, SUM(l.montant_ligne_eur) AS ca_ville\n    FROM commandes o\n    JOIN clients c ON c.client_id = o.client_id\n    JOIN lignes_commande l ON l.commande_id = o.commande_id\n    WHERE o.statut <> 'ANN'\n    GROUP BY c.ville\n    ORDER BY ca_ville DESC\n    LIMIT 1\n),\nville_liste AS (\n    SELECT c.ville, SUM(l.montant_ligne_eur) AS ca_ville\n    FROM commandes o\n    JOIN clients c ON c.client_id = o.client_id\n    JOIN lignes_commande l ON l.commande_id = o.commande_id\n    WHERE o.statut <> 'ANN'\n    GROUP BY c.ville\n),\nfamille_par_ville AS (\n    SELECT \n        v.ville,\n        p.famille,\n        SUM(l.montant_ligne_eur) AS ca_famille\n    FROM commandes o\n    JOIN clients c ON c.client_id = o.client_id\n    JOIN lignes_commande l ON l.commande_id = o.commande_id\n    JOIN produits p ON p.produit_id = l.produit_id\n    JOIN ville_liste v ON v.ville = c.ville\n    WHERE o.statut <> 'ANN'\n    GROUP BY v.ville, p.famille\n),\nranking AS (\n    SELECT *,\n           ROW_NUMBER() OVER (PARTITION BY ville ORDER BY ca_famille DESC) AS rn\n    FROM famille_par_ville\n)\nSELECT ville, famille, ca_famille\nFROM ranking\nWHERE rn = 1\nORDER BY ville",
+   "synthesize : phrase du modèle, puis tableau"
+  ],
+  "appels_llm": 13,
+  "duree_ms": 39887
+ },
+ {
+  "question": "client-puis-unites",
+  "tirage": 1,
+  "verdict": "faux",
+  "phrase_seule": false,
+  "pourquoi": "125 absent",
+  "reponse": "Le client **Vélocité Bordeaux** (CLI-04) a passé la plus grosse ligne de commande avec un montant de 1 494,00 €, et il a acheté au total 217 unités sur l'année.",
+  "tableaux": [
+   "{\"columns\": [\"raison_sociale\", \"code_client\", \"montant_max_line\", \"total_unites\"], \"rows\": [[\"Vélocité Bordeaux\", \"CLI-04\", 14940.0, 217]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : chercher_une_source, schema_d_une_source, schema_d_une_source, schema_d_une_source, schema_d_une_source — la question demande un calcul — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : WITH max_line AS (\n    SELECT l.montant_ligne_eur, c.raison_sociale, c.code_client\n    FROM lignes_commande l\n    JOIN commandes co ON co.commande_id = l.commande_id\n    JOIN clients c ON c.client_id = co.client_id\n    ORDER BY l.montant_ligne_eur DESC\n    LIMIT 1\n),\nclient_total AS (\n    SELECT c.raison_sociale, SUM(l.quantite) as total_unites\n    FROM lignes_commande l\n    JOIN commandes co ON co.commande_id = l.commande_id\n    JOIN clients c ON c.client_id = co.client_id\n    WHERE co.statut <> 'ANN'\n    GROUP BY c.raison_sociale\n)\nSELECT \n    m.raison_sociale,\n    m.code_client,\n    m.montant_ligne_eur as montant_max_line,\n    ct.total_unites\nFROM max_line m\nJOIN client_total ct ON ct.raison_sociale = m.raison_sociale",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 14,
+  "duree_ms": 71722
+ },
+ {
+  "question": "retour-puis-stock",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le produit `ACC-02` revient le plus en retour client (252 unités) et nous en avons 245 à l'inventaire.\n\n**Réponse :** Le produit **ACC-02** est celui qui revient le plus en retour client avec **252 unités**, et nous en avons actuellement **245** à l'inventaire au total sur les trois entrepôts.",
+  "tableaux": [
+   "{\"columns\": [\"total_inventaire\"], \"rows\": [[245]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes, stocks — seconde lecture sans la source du fil",
+   "retrieval : SELECT SUM(quantite_en_stock) AS total_inventaire\nFROM stocks_inventaire\nWHERE code_produit = 'ACC-02'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 8,
+  "duree_ms": 49579
+ },
+ {
+  "question": "classe-puis-part",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "La première classe (Pclass = 1) comptait le plus de survivants, avec 136 personnes sur 216 passagers, soit un taux de survie de 63,0 %.",
+  "tableaux": [
+   "{\"columns\": [\"Pclass\", \"total_passagers\", \"survivants\", \"taux_survie\"], \"rows\": [[1, 216, 136, 0.63]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur titanic",
+   "retrieval : SELECT Pclass, COUNT(*) AS total_passagers, SUM(Survived) AS survivants, \n       (SUM(Survived)::FLOAT / COUNT(*))::DECIMAL(5,2) AS taux_survie\nFROM titanic\nGROUP BY Pclass\nORDER BY survivants DESC\nLIMIT 1",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 22201
+ },
+ {
+  "question": "atelier-puis-moyenne",
+  "tirage": 1,
+  "verdict": "ne sait pas",
+  "phrase_seule": false,
+  "pourquoi": "161.2 absent",
+  "reponse": "L'analyse n'a pas abouti : le code produit n'a pas pu s'exécuter après 3 tentative(s). Reformule ou précise ta demande (le détail technique est dans la trace).",
+  "tableaux": [],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : analyze sur production",
+   "analysis : 3 essai(s), 0 figure(s), statut error — ^",
+   "synthesize : LLM"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 223394
+ }
+]

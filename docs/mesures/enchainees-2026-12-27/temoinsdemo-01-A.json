@@ -1,0 +1,59 @@
+[
+ {
+  "question": "t-attente",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Il y a **219 factures** en attente de paiement.\n\nCe qu'en dit le dictionnaire de `facturation` :\n> Ces relations **ne sont pas déclarées** : un classeur ne porte ni clé primaire ni clé étrangère. `lignes_facture.facture_id` désigne bien `factures.facture_id`, mais c'est le dictionnaire qui le dit, pas le schéma. C'est exactement ce que la base DuckDB `telemetrie`, elle, sait déclarer.\n> Feuille `factures` — 1 200 lignes",
+  "tableaux": [
+   "{\"columns\": [\"count_star()\"], \"rows\": [[219]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur facturation",
+   "retrieval : SELECT COUNT(*) FROM factures WHERE statut_paiement = 'en_attente'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 13418
+ },
+ {
+  "question": "t-surchauffe",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Il y a 62 incidents réseau dus à une surchauffe, selon la table `incidents_reseau`.",
+  "tableaux": [
+   "{\"columns\": [\"count_star()\"], \"rows\": [[62]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur telemetrie",
+   "retrieval : SELECT COUNT(*) FROM incidents_reseau WHERE cause = 'surchauffe'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 13947
+ },
+ {
+  "question": "t-ecran",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Selon le dictionnaire de la source, il y a **152 interventions** concernant un écran illisible.",
+  "tableaux": [
+   "{\"columns\": [\"count_star()\"], \"rows\": [[152]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur interventions",
+   "retrieval : SELECT COUNT(*) FROM interventions WHERE nature = 'écran illisible'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 14653
+ }
+]

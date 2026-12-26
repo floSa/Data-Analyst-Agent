@@ -1,0 +1,40 @@
+[
+ {
+  "question": "t-lyon",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "2 313 unités ont été entrées à Lyon.",
+  "tableaux": [
+   "{\"columns\": [\"unites_entrees\"], \"rows\": [[2313]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur stocks",
+   "retrieval : SELECT SUM(m.quantite) AS unites_entrees\nFROM mouvements m\nJOIN entrepots e ON m.code_entrepot = e.code_entrepot\nWHERE e.ville = 'Lyon' AND m.sens = 'ENT'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 32519
+ },
+ {
+  "question": "t-enfants",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "62 passagers avaient moins de 10 ans.",
+  "tableaux": [
+   "{\"columns\": [\"count_star()\"], \"rows\": [[62]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur titanic",
+   "retrieval : SELECT COUNT(*) FROM titanic WHERE Age < 10 AND Age IS NOT NULL",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 14802
+ }
+]

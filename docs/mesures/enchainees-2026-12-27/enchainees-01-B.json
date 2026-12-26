@@ -1,0 +1,97 @@
+[
+ {
+  "question": "ville-puis-famille",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le chiffre d'affaires le plus élevé est réalisé à **Bordeaux** (170 149 €). Dans cette ville, c'est la famille de produits **« ville »** qui rapporte le plus (56 670 €).\n\nCe qu'en dit le dictionnaire de `ventes` :\n> `ville` : Ville du revendeur.\n> `famille` : `ville`, `tout-terrain`, `route`, `utilitaire`, `accessoire`.\n> **L'exception :** la question descend au **produit** — chiffre d'affaires par produit, par famille, par référence. Il faut alors `lignes_commande`, et on somme `montant_ligne_eur`, **jamais** `montant_total_eur`.\n> `produits` — 12 lignes\n> 3. `produits` ne dit pas ce qui est fabriqué\n> Les 12 produits de cette table sont ce que l'entreprise **vend**. Pour savoir ce qu'elle **fabrique**, il faut `production`, qui n'en connaît que 8. Répondre « 12 » à une question sur la fabrication est faux, et répondre « 8 » à une question sur le catalogue de vente l'est aussi.",
+  "tableaux": [
+   "{\"columns\": [\"famille\", \"total_ca\"], \"rows\": [[\"ville\", 56670.0]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : WITH etape_1 AS (\nSELECT c.ville, SUM(o.montant_total_eur) AS total_ca\nFROM commandes o\nJOIN clients c ON c.client_id = o.client_id\nWHERE o.statut <> 'ANN'\nGROUP BY c.ville\nORDER BY total_ca DESC\nLIMIT 1\n)\nSELECT p.famille, SUM(l.montant_ligne_eur) AS total_ca\nFROM lignes_commande l\nJOIN commandes o ON o.commande_id = l.commande_id\nJOIN clients c ON c.client_id = o.client_id\nJOIN produits p ON p.produit_id = l.produit_id\nWHERE o.statut <> 'ANN' AND c.ville = (SELECT ville FROM etape_1)\nGROUP BY p.famille\nORDER BY total_ca DESC\nLIMIT 1",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 13239
+ },
+ {
+  "question": "client-puis-unites",
+  "tirage": 1,
+  "verdict": "faux",
+  "phrase_seule": false,
+  "pourquoi": "125 absent",
+  "reponse": "Le client **Vélocité Bordeaux** a passé la plus grosse ligne de commande en montant (**14 940,00 €**). Sur l'année, il nous a acheté au total **217 unités**.",
+  "tableaux": [
+   "{\"columns\": [\"total_unites\"], \"rows\": [[217]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : chercher_une_source, schema_d_une_source, schema_d_une_source, schema_d_une_source, schema_d_une_source — la question demande un calcul — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : WITH etape_1 AS (\nSELECT \n    c.raison_sociale,\n    l.montant_ligne_eur\nFROM lignes_commande l\nJOIN commandes co ON co.commande_id = l.commande_id\nJOIN clients c ON c.client_id = co.client_id\nORDER BY l.montant_ligne_eur DESC\nLIMIT 1\n)\nSELECT \n    SUM(l.quantite) AS total_unites\nFROM lignes_commande l\nJOIN commandes co ON co.commande_id = l.commande_id\nJOIN clients c ON c.client_id = co.client_id\nWHERE c.raison_sociale = (SELECT raison_sociale FROM etape_1)\n  AND co.statut <> 'ANN';",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 16,
+  "duree_ms": 25969
+ },
+ {
+  "question": "retour-puis-stock",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "**Réponse :**\n\n1. Le produit qui revient le plus en retour client est **ACC-02**, avec un total de **252 unités**.\n2. L'inventaire total pour ce produit s'élève à **245 unités**.",
+  "tableaux": [
+   "{\"columns\": [\"total_inventaire\"], \"rows\": [[245]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur stocks",
+   "retrieval : WITH etape_2 AS (\nSELECT code_produit, SUM(quantite) AS total_retours\nFROM mouvements\nWHERE motif = 'retour client'\nGROUP BY code_produit\nORDER BY total_retours DESC\nLIMIT 1\n)\nSELECT SUM(quantite_en_stock) AS total_inventaire\nFROM inventaire i\nWHERE i.code_produit = (SELECT code_produit FROM etape_2)",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 10,
+  "duree_ms": 20332
+ },
+ {
+  "question": "classe-puis-part",
+  "tirage": 1,
+  "verdict": "faux",
+  "phrase_seule": false,
+  "pourquoi": "62.96 absent",
+  "reponse": "La première classe (Pclass = 1) comptait le plus de survivants : 136 passagers, soit environ 38,4 % du total des survivants à bord.",
+  "tableaux": [
+   "{\"columns\": [\"survival_rate\"], \"rows\": [[38.38383838383838]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur titanic",
+   "retrieval : SELECT \n    100.0 * SUM(Survived) / COUNT(*) AS survival_rate\nFROM titanic",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 10580
+ },
+ {
+  "question": "atelier-puis-moyenne",
+  "tirage": 1,
+  "verdict": "faux",
+  "phrase_seule": false,
+  "pourquoi": "161.2 absent",
+  "reponse": "L'atelier **AT-ASS** (Assemblage final) compte le plus d'arrêts (41 arrêts). Selon les calculs, ses arrêts durent en moyenne 194,59 minutes, ce qui est inférieur à la moyenne globale de tous les arrêts (202,10 minutes), donc **non**, ils ne durent pas plus longtemps.",
+  "tableaux": [
+   "{\"columns\": [\"duree_moyenne_atelier\"], \"rows\": [[194.58823529411765]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : analyze sur production — passe par le SQL : deux calculs enchaînés",
+   "retrieval : WITH etape_1 AS (\nSELECT a.code_atelier, COUNT(ar.arret_id) as nb_arrets\nFROM arrets_machine ar\nJOIN machines m ON ar.machine_id = m.machine_id\nJOIN ateliers a ON m.atelier_id = a.atelier_id\nGROUP BY a.code_atelier\nORDER BY nb_arrets DESC\nLIMIT 1\n)\nSELECT AVG(ar.duree_minutes) as duree_moyenne_atelier\nFROM arrets_machine ar\nJOIN machines m ON ar.machine_id = m.machine_id\nJOIN ateliers a ON m.atelier_id = a.atelier_id\nWHERE a.code_atelier = (SELECT code_atelier FROM etape_1)\nAND ar.duree_minutes >= 0",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 8,
+  "duree_ms": 14804
+ }
+]

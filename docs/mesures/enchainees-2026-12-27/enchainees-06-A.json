@@ -1,0 +1,97 @@
+[
+ {
+  "question": "produit-puis-entrepot",
+  "tirage": 1,
+  "verdict": "faux",
+  "phrase_seule": false,
+  "pourquoi": "366 absent",
+  "reponse": "Le produit le plus entré est **VEL-08** (732 unités), et l'entrepôt qui a reçu le plus de marchandises est **E-LYO** (Lyon, avec 2 313 unités).",
+  "tableaux": [
+   "{\"columns\": [\"code_entrepot\", \"total_entrees\"], \"rows\": [[\"E-LYO\", 2313]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : chercher_une_source, schema_d_une_source, schema_d_une_source — la question demande un calcul — passe au planificateur",
+   "plan : query sur stocks",
+   "retrieval : SELECT code_entrepot, SUM(ABS(quantite)) AS total_entrees\nFROM mouvements\nWHERE sens = 'ENT'\nGROUP BY code_entrepot\nORDER BY total_entrees DESC\nLIMIT 1",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 10,
+  "duree_ms": 31967
+ },
+ {
+  "question": "rebut-puis-minutes",
+  "tirage": 1,
+  "verdict": "faux",
+  "phrase_seule": false,
+  "pourquoi": "1065 absent",
+  "reponse": "La machine M-005 a le plus de vélos rebutés (19 rebuts) et a cumulativement 1066 minutes d'arrêt.",
+  "tableaux": [
+   "{\"columns\": [\"code_machine\", \"total_rebut\", \"total_arrets\"], \"rows\": [[\"M-005\", 19, 1066]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : agent système écarté (incident d5ab1cb2) — passe au planificateur",
+   "plan : query sur production",
+   "retrieval : SELECT \n  m.code_machine,\n  (SELECT SUM(orf.quantite_rebut) FROM ordres_fabrication orf WHERE orf.machine_id = m.machine_id) AS total_rebut,\n  (SELECT SUM(am.duree_minutes) FROM arrets_machine am WHERE am.machine_id = m.machine_id AND am.duree_minutes >= 0) AS total_arrets\nFROM machines m\nORDER BY total_rebut DESC\nLIMIT 1",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 16,
+  "duree_ms": 66872
+ },
+ {
+  "question": "stock-puis-part",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "L'entrepôt **E-NAN** (Nantes) détient le plus d'unités à l'inventaire : **921 unités**, soit environ **45,1 % du stock total** (qui s'élève à 2041 unités).",
+  "tableaux": [
+   "{\"columns\": [\"total_stock\"], \"rows\": [[2041]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur stocks",
+   "retrieval : SELECT SUM(quantite_en_stock) AS total_stock\nFROM inventaire",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 17744
+ },
+ {
+  "question": "stock-puis-rang-sorties",
+  "tirage": 1,
+  "verdict": "faux",
+  "phrase_seule": false,
+  "pourquoi": "« \\b8 ?(e|eme|ieme|nd|nde)\\b|huitieme|rang » absent",
+  "reponse": "Le produit le plus présent à l'inventaire est **VEL-02** avec 249 unités. En ce qui concerne les sorties, il est au **rang 2**, derrière **ACC-04** (qui a le plus de sorties avec 288 unités).",
+  "tableaux": [
+   "{\"columns\": [\"code_produit\", \"total_sorties\"], \"rows\": [[\"ACC-04\", 288]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur stocks",
+   "retrieval : SELECT code_produit, SUM(ABS(quantite)) AS total_sorties\nFROM mouvements\nWHERE sens = 'SOR'\nGROUP BY code_produit\nORDER BY total_sorties DESC\nLIMIT 1 OFFSET 0",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 16298
+ },
+ {
+  "question": "petite-commande-puis-panier",
+  "tirage": 1,
+  "verdict": "faux",
+  "phrase_seule": false,
+  "pourquoi": "6533.12 absent",
+  "reponse": "Le client **Cyclables du Ponant** a passé la commande de montant le plus faible (40 003,00 € sur 7 commandes). Son panier moyen (≈ 5 714,71 €) est égal au minimum des paniers moyens de tous les clients ; il ne dépasse donc pas celui de l’ensemble.\n\nÀ noter : « panier » n'est pas un nom de cette source. `panier_moyen` est calculé avec `ROUND(p.panier_moyen, 2)`.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> `clients` — 18 lignes\n> **Règle par défaut : AUCUN filtre sur `statut`.** Tout **comptage** de commandes, de lignes ou de clients porte sur les 180 commandes, les trois codes confondus. Cela vaut quel que soit le mot employé pour les désigner — commandes, bons, affaires, dossiers.",
+  "tableaux": [
+   "{\"columns\": [\"raison_sociale\", \"total_commandes\", \"nb_commandes\", \"panier_moyen\", \"min_panier_moyen_client\"], \"rows\": [[\"Cyclables du Ponant\", 40003.0, 7, 5714.71, 5714.714285714285]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : WITH client_montant AS (\n    SELECT \n        c.client_id,\n        c.raison_sociale,\n        SUM(o.montant_total_eur) AS total_commandes,\n        COUNT(*) AS nb_commandes\n    FROM commandes o\n    JOIN clients c ON c.client_id = o.client_id\n    WHERE o.statut <> 'ANN'\n    GROUP BY c.client_id, c.raison_sociale\n),\npanier_moyen AS (\n    SELECT \n        client_id,\n        raison_sociale,\n        total_commandes,\n        nb_commandes,\n        total_commandes / NULLIF(nb_commandes, 0) AS panier_moyen\n    FROM client_montant\n)\nSELECT \n    p.raison_sociale,\n    p.total_commandes,\n    p.nb_commandes,\n    ROUND(p.panier_moyen, 2) AS panier_moyen,\n    (SELECT MIN(panier_moyen) FROM panier_moyen pm2 WHERE pm2.client_id = p.client_id) AS min_panier_moyen_client\nFROM panier_moyen p\nORDER BY p.total_commandes ASC\nLIMIT 1;",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 18626
+ }
+]
