@@ -59,7 +59,7 @@ def lancer(lot, jeu, numero, cles, version, dossier: Path, sortie: Path) -> None
         "DAA_CATALOG_PATH": DEMO if lot.endswith("demo") else METIER,
     }
     commande = [sys.executable, "scripts/questions_rapporte.py", "--jeu", jeu, "--tirages", "1"]
-    commande += ["--reprendre", "--json", str(releve), "--seulement", *cles]
+    commande += ["--json", str(releve), "--seulement", *cles]
     with releve.with_suffix(".log").open("a") as journal:
         fin = subprocess.run(
             commande, cwd=dossier, env=env, stdout=journal, stderr=subprocess.STDOUT

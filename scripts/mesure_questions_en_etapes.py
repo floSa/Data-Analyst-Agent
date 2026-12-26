@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import time
 import unicodedata
@@ -379,7 +380,6 @@ def main() -> None:
     parseur.add_argument("--tirages", type=int, default=3)
     parseur.add_argument("--seulement", nargs="*", default=None)
     parseur.add_argument("--json", type=Path, default=None)
-    parseur.add_argument("--reprendre", action="store_true", help="garder ce que --json contient")
     args = parseur.parse_args()
     reglages = get_settings()
     modele = ModeleCompteur(build_model(reglages))
@@ -393,12 +393,12 @@ def main() -> None:
     suffixe = uuid.uuid4().hex[:8]
     questions = [q for q in JEUX[args.jeu] if not args.seulement or q.cle in args.seulement]
     releves: list[Releve] = []
-    if args.reprendre and args.json and args.json.exists():
+    if args.json and args.json.exists():  # une mesure interrompue reprend où elle en était
         releves = [Releve(**r) for r in json.loads(args.json.read_text(encoding="utf-8"))]
-    faites = {(r.tirage, r.question) for r in releves}
+    faits = {(r.question, r.tirage) for r in releves}
     for tirage in range(1, args.tirages + 1):
         for q in questions:
-            if (tirage, q.cle) in faites:
+            if (q.cle, tirage) in faits:
                 continue
             avant, depart = modele.appels, time.monotonic()
             r = orchestrateur.ask(
@@ -425,10 +425,15 @@ def main() -> None:
             print(f"{q.cle}·{tirage} → {verdict} {pourquoi} ({releve.duree_ms} ms)")
             print(f"    {' '.join(r.answer.split())[:300]}\n", flush=True)
             if args.json:
-                args.json.write_text(
+                # Écrit à côté puis renommé : une coupure ne laisse jamais un JSON tronqué.
+                neuf = args.json.with_suffix(".neuf")
+                neuf.write_text(
                     json.dumps([asdict(x) for x in releves], ensure_ascii=False, indent=1),
                     encoding="utf-8",
                 )
+                with neuf.open("rb") as ecrit:
+                    os.fsync(ecrit.fileno())
+                neuf.replace(args.json)
 
     print(
         "| question | juste | ne sait pas | averti | faux | juste dans la phrase |\n"
