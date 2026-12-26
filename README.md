@@ -119,7 +119,7 @@ Les tests : `uv run pytest`. Ils se passent de modèle ; ceux qui demandent Dock
 | Pour | Lire |
 |---|---|
 | Utiliser l'agent | [Guide utilisateur](docs/GUIDE-UTILISATEUR.md), [démonstration](docs/DEMONSTRATION.md) |
-| Brancher ses données | [Ajouter une source](docs/AJOUTER-UNE-SOURCE.md), [rédiger un dictionnaire](docs/rediger-un-dictionnaire-de-source.md) |
+| Brancher ses données | [Ajouter une source](docs/AJOUTER-UNE-SOURCE.md), [donner le sens d'une base](docs/donner-le-sens-d-une-base.md), [rédiger un dictionnaire](docs/rediger-un-dictionnaire-de-source.md) |
 | Installer et exploiter | [Installation](docs/INSTALLATION.md), [exploitation](docs/EXPLOITATION.md), [moteur](docs/MOTEUR.md) |
 | Comprendre et modifier | [Architecture](docs/ARCHITECTURE.md), [développement](docs/DEVELOPPEMENT.md), [dette technique](docs/axes-amelioration.md) |
 | Juger la qualité | [Livraison](docs/LIVRAISON.md), [relevé de livraison](docs/releve-de-livraison.md), [campagnes de mesure](scripts/README.md) |
