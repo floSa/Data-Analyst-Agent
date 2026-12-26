@@ -1004,8 +1004,9 @@ avant et après le retrait. Pour reprendre le contrôle : commit `df6bec6`.
 **Le témoin perdu est une erreur de la recherche, corrigée après la mesure.** « Combien de
 commandes les Cycles du Ponant ont-ils reçues ? » parle de l'entreprise elle-même ; N y lisait le
 client « Cyclables du Ponant » et répondait 7 au lieu de 180. Un nom partiel doit maintenant être
-retrouvé en entier. Sur les 240 questions, seul le texte de celle-ci change. **La question n'a pas
-été reposée au modèle depuis.**
+retrouvé en entier. Sur les 240 questions, seul le texte de celle-ci change. Reposée 4 fois à
+16 h 25, carte libre, sur la version `b3d60ff` : **180, juste 4 fois sur 4**. Le test `live` passe
+sur la même version.
 
 **Ce qui reste faux ou se dégrade avec N :**
 
