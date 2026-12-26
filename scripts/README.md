@@ -16,6 +16,8 @@ commandes — un script renommé casse des phrases ailleurs.
 | Script | Ce qu'il fait |
 |---|---|
 | [`manage_users.py`](manage_users.py) | créer, lister, désactiver, réactiver un compte, réinitialiser un mot de passe — le **seul** moyen d'ouvrir un compte. |
+| [`brouillon_dictionnaire.py`](brouillon_dictionnaire.py) | propose le dictionnaire d'une source et les questions à poser, sans rien écraser ([donner-le-sens-d-une-base.md](../docs/donner-le-sens-d-une-base.md)). |
+| [`couverture_dictionnaires.py`](couverture_dictionnaires.py) | liste les tables et colonnes qu'un dictionnaire ne décrit pas, et ceux que le plafond coupe. |
 | [`migrate_workspace_owner.py`](migrate_workspace_owner.py) | range sous un propriétaire les conversations d'une installation antérieure au cloisonnement ; à blanc par défaut. |
 | [`seed_titanic_postgres.py`](seed_titanic_postgres.py) | crée la base Postgres `titanic` du catalogue livré — deux tables jointes par clé étrangère. |
 

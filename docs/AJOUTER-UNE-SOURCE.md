@@ -159,6 +159,7 @@ Filtre que toute somme de certaines colonnes doit appliquer. Dans le SQL, il vau
 - Il donne le sens des données : codes, valeurs particulières, unités, filtres à appliquer selon la question.
 - Il est transmis aux agents qui écrivent le SQL et le Python.
 - Taille maximale transmise : 8 000 caractères (`DAA_DICTIONARY_MAX_CHARS`).
+- En obtenir un premier jet tiré de la base : [donner-le-sens-d-une-base.md](donner-le-sens-d-une-base.md).
 - Règles de rédaction : [rediger-un-dictionnaire-de-source.md](rediger-un-dictionnaire-de-source.md).
 
 ## 3. Emplacement des fichiers

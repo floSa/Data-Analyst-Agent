@@ -18,6 +18,8 @@ Ce guide énonce les règles de rédaction du dictionnaire d'une source, le docu
 - Il est transmis aux agents qui écrivent le SQL et le Python, avant chaque requête.
 - Un dictionnaire clair pour un lecteur humain peut conduire l'agent à des chiffres faux. Le texte du dictionnaire décide du résultat davantage que le prompt ([mesure](historique/dictionnaire-redige-pour-un-humain.md)).
 
+Pour partir d'un brouillon tiré de la base plutôt que d'une page blanche : [donner-le-sens-d-une-base.md](donner-le-sens-d-une-base.md).
+
 ## La règle principale
 
 > **Indiquer quel filtre s'applique à quelle question, et pas seulement ce que signifient les codes.**

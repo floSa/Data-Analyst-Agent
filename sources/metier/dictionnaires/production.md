@@ -27,6 +27,8 @@ déclarer, et les jointures seraient à deviner.
 | `AT-PEI` | Peinture et finition | Nantes |
 | `AT-ASS` | Assemblage final | Saint-Herblain |
 
+`atelier_id` est la clé primaire, interne : elle sert à joindre `machines`, et ne se cite pas.
+
 ## `machines` — 9 lignes
 
 | Colonne | Sens |
