@@ -919,7 +919,7 @@ fausses : `ca-rade` (10), `ca-ciclables` et `ca-soleil` (6 chacune), `ca-braquet
 | Contrôler **après** | voit 29 de ces fausses ; en manque une de `ca-braquet`, qui listait des produits sans rien calculer | sans la recherche, il ne sait pas quoi proposer à la place |
 
 La seconde a besoin de la première. Les deux sont donc dans la version mesurée, **N**
-([noms.py](../src/data_analyst_agent/agents/retrieval/noms.py)) :
+([noms.py](../src/data_analyst_agent/agents/retrieval/noms.py), dans l'état du commit `df6bec6`) :
 
 1. chaque nom est cherché dans les colonnes de libellés, accents, casse et petites fautes
    ignorés. Un nom présent dans deux tables est donné avec les deux. **Seule la valeur trouvée est
@@ -974,3 +974,48 @@ déjà posées, et cette part vient de 20 questions seulement. **Si A donne moin
 la mesure est dite « non concluante »** : N est retirée, sans conclure qu'elle est inutile.
 
 Règle écrite avant toute question posée au modèle.
+
+## Noms cités : résultats (26 décembre 2026)
+
+**La recherche des noms est gardée. Le contrôle d'après est retiré : il n'a refusé aucune
+réponse.** Mesure de 15 h 02 à 15 h 47, 188 réponses, aucun passage manquant, aucune erreur de
+connexion. Les délais ne sont pas exploitables : un entraînement occupait aussi la carte,
+et une mesure du chat a tourné en même temps à partir de 15 h 18.
+
+| Questions (réponses par version) | A justes | A fausses | A ne sait pas | N justes | N fausses | N ne sait pas |
+|---|---|---|---|---|---|---|
+| 40 qui citent un nom (80) | 48 | 16 | 16 | 71 | 7 | 2 |
+| dont catalogue métier (56) | 33 | 15 | 8 | 47 | 7 | 2 |
+| dont catalogue de démonstration (24) | 15 | 1 | 8 | 24 | 0 | 0 |
+| 14 témoins (14) | 13 | 1 | 0 | 12 | 2 | 0 |
+
+| Condition | Mesuré | Tenue |
+|---|---|---|
+| 1. fausses : −10 points au moins, borne haute sous 0 | −11,2 points, de −20,0 à −3,8 | oui, de peu |
+| 2. les justes ne baissent pas | +28,8 points, de +15,0 à +42,5 | oui |
+| 3. témoins : au plus 1 juste perdue, aucun avertissement ajouté | 1 perdue, aucun avertissement | oui, à la limite |
+
+A donne 20 % de fausses : la mesure est concluante (seuil fixé à 15 %).
+
+**Le contrôle d'après.** Sans refus, N s'est comportée comme la recherche seule : le résultat vaut
+donc pour le code gardé. Vérifié aussi sur 240 questions, le texte donné au modèle est identique
+avant et après le retrait. Pour reprendre le contrôle : commit `df6bec6`.
+
+**Le témoin perdu est une erreur de la recherche, corrigée après la mesure.** « Combien de
+commandes les Cycles du Ponant ont-ils reçues ? » parle de l'entreprise elle-même ; N y lisait le
+client « Cyclables du Ponant » et répondait 7 au lieu de 180. Un nom partiel doit maintenant être
+retrouvé en entier. Sur les 240 questions, seul le texte de celle-ci change. **La question n'a pas
+été reposée au modèle depuis.**
+
+**Ce qui reste faux ou se dégrade avec N :**
+
+- `ca-guidon`, `ca-cyclomarket` (fausses dans les deux versions) et le témoin `deux-clients` :
+  « nous a rapporté » est pris pour une question sur les sources. La réponse décrit le catalogue,
+  aucune requête n'est écrite, la recherche des noms n'est donc pas appelée ;
+- `sentiers-en-stock` (2 fois) et `verrous-sortis` (1 fois, juste avec A) : la source n'a que des
+  codes. La réponse montre la liste des codes sans dire que le nom est introuvable ;
+- `unites-bezace` (juste avec A, « ne sait pas » avec N) : « Bezace » est trop loin de « Besace »
+  pour la recherche, qui le dit introuvable.
+
+Les 54 questions ont servi : en écrire d'autres pour un prochain essai.
+Relevé : [noms-cites-2026-12-26.csv](mesures/noms-cites-2026-12-26.csv).
