@@ -861,3 +861,8 @@ en entier dans les deux versions ; à moins de 2 passages ciblés et 1 témoin, 
    inventé.
 
 Écrite avant toute question posée au modèle. Sinon, la correction est retirée du code.
+
+**Durée de la mesure, modifiée le 26 décembre à 13 h, réponses non lues.** La carte graphique
+est partagée avec deux autres travaux et un passage prend une vingtaine de minutes. La limite
+passe de 25 minutes à 14 h 15. Les questions et la règle ne changent pas. **Les délais relevés
+ne sont pas exploitables.**
