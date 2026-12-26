@@ -49,7 +49,16 @@ def paquets():
     return [p for tour in zip_longest(*files) for p in tour if p]
 
 
-def lancer(lot, jeu, numero, cles, version, dossier: Path, sortie: Path) -> None:
+def lancer(
+    lot,
+    jeu,
+    numero,
+    cles,
+    version,
+    dossier: Path,
+    sortie: Path,
+    script: str = "questions_rapporte.py",
+) -> None:
     releve = sortie / f"{lot}-{numero:02}-{version}.json"
     if releve.exists() and len(json.loads(releve.read_text(encoding="utf-8"))) == len(cles):
         return
@@ -58,7 +67,7 @@ def lancer(lot, jeu, numero, cles, version, dossier: Path, sortie: Path) -> None
         "PYTHONUNBUFFERED": "1",
         "DAA_CATALOG_PATH": DEMO if lot.endswith("demo") else METIER,
     }
-    commande = [sys.executable, "scripts/questions_rapporte.py", "--jeu", jeu, "--tirages", "1"]
+    commande = [sys.executable, f"scripts/{script}", "--jeu", jeu, "--tirages", "1"]
     commande += ["--json", str(releve), "--seulement", *cles]
     with releve.with_suffix(".log").open("a") as journal:
         fin = subprocess.run(

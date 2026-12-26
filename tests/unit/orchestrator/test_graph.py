@@ -369,6 +369,31 @@ def test_flux_query_sur_fichier(mini_csv: Path, registry: Registry):
     assert "retrieval" in [s.node for s in answer.trace]
 
 
+def test_deux_calculs_enchaines_passent_par_le_sql(mini_csv: Path, registry: Registry):
+    """Même quand le planificateur demande une analyse : une requête par demande, dont une table."""
+    premiere = "SELECT sexe, count(*) AS n FROM mini GROUP BY sexe ORDER BY n DESC LIMIT 1"
+    seconde = "SELECT count(*) AS n FROM mini JOIN etape_1 USING (sexe)"
+    llm = (
+        ScriptedLLM()
+        .script(PLANNER, [plan_response(Plan(capability="analyze", source="mini"))])
+        .script(
+            RETRIEVAL,
+            [
+                tool_call("run_sql", {"query": premiere}),
+                tool_call("run_sql", {"query": seconde}),
+                text("Les femmes, 3 lignes."),
+            ],
+        )
+    )
+    catalog = Catalog(sources=[FileSource(name="mini", path=mini_csv)])
+    answer = orchestrator_with(llm, catalog=catalog, registry=registry).ask(
+        "Quel sexe est le plus présent, et combien de lignes a-t-il ?"
+    )
+    assert answer.answer == "Les femmes, 3 lignes."
+    assert json.loads(answer.artifacts[0].data)["rows"] == [[3]]
+    assert "deux calculs enchaînés" in next(s.detail for s in answer.trace if s.node == "plan")
+
+
 def test_query_multi_lignes_ne_recopie_pas_le_tableau(mini_csv: Path, registry: Registry):
     """Résultat à plusieurs lignes : synthèse brève déterministe, pas de recopie ligne à ligne."""
     llm = (

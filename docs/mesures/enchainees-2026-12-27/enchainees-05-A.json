@@ -1,0 +1,95 @@
+[
+ {
+  "question": "machine-puis-velo",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "La machine **M-004** a produit le plus de vélos (680 unités). Le modèle le plus produit sur cette machine est le **VEL-01** (252 unités).\n\n6 lignes retournées, classées par `total_veles` (ordre décroissant) — voir le tableau ci-dessous.",
+  "tableaux": [
+   "{\"columns\": [\"code_produit\", \"total_veles\"], \"rows\": [[\"VEL-01\", 252], [\"VEL-02\", 114], [\"VEL-04\", 112], [\"VEL-08\", 90], [\"VEL-06\", 58], [\"VEL-05\", 54]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : chercher_une_source, schema_d_une_source — la question demande un calcul — passe au planificateur",
+   "plan : query sur production",
+   "retrieval : SELECT \n    of.code_produit,\n    SUM(of.quantite_produite) AS total_veles\nFROM ordres_fabrication of\nJOIN machines m ON of.machine_id = m.machine_id\nWHERE m.code_machine = 'M-004'\n  AND of.code_produit LIKE 'VEL-%'\nGROUP BY of.code_produit\nORDER BY total_veles DESC",
+   "synthesize : phrase du modèle, puis tableau"
+  ],
+  "appels_llm": 10,
+  "duree_ms": 34325
+ },
+ {
+  "question": "motif-puis-machines",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le motif « changement d’outil » coûte le plus de temps d’arrêt au total (3 460 minutes) et a touché 7 machines différentes, selon le dictionnaire de la source.\n\nCe qu'en dit le dictionnaire de `production` :\n> L'atelier des Cycles du Ponant : ce qui est **fabriqué**, sur quelle machine, et les arrêts que ces machines ont connus. Il ne connaît ni les commandes (c'est `ventes`) ni les entrepôts (c'est `stocks`).\n> Un **atelier** abrite des **machines** ; chaque **ordre de fabrication** tourne sur une machine, et chaque **arrêt** immobilise une machine.\n> `motif` : Libellé libre : `panne mécanique`, `changement d'outil`, `maintenance préventive`, `rupture d'approvisionnement`, `défaut qualité`.",
+  "tableaux": [
+   "{\"columns\": [\"motif\", \"total_minutes\", \"nb_machines\"], \"rows\": [[\"changement d'outil\", 3460, 7]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : agent système écarté (incident 2a7a06d1) — passe au planificateur",
+   "plan : query sur production",
+   "retrieval : SELECT \n    arrets_machine.motif,\n    SUM(CASE WHEN arrets_machine.duree_minutes >= 0 THEN arrets_machine.duree_minutes ELSE 0 END) AS total_minutes,\n    COUNT(DISTINCT machines.code_machine) AS nb_machines\nFROM arrets_machine\nJOIN machines ON arrets_machine.machine_id = machines.machine_id\nWHERE arrets_machine.duree_minutes >= 0\nGROUP BY arrets_machine.motif\nORDER BY total_minutes DESC\nLIMIT 1",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 11,
+  "duree_ms": 38552
+ },
+ {
+  "question": "canal-puis-part",
+  "tirage": 1,
+  "verdict": "faux",
+  "phrase_seule": false,
+  "pourquoi": "57.61 absent",
+  "reponse": "3 lignes retournées, classées par `nb_clients` puis `ca_facture` (ordre décroissant) — voir le tableau ci-dessous.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> `canal` : `magasin` (détaillant physique), `grossiste`, `en ligne`.\n> **Règle par défaut : pour toute somme d'argent, ne joindre QUE ce dont on a besoin.** Un chiffre d'affaires par client ou par canal se calcule sur `commandes` seule, jointe à `clients` — `lignes_commande` n'y a rien à faire :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> `clients` — 18 lignes\n> **Règle par défaut : AUCUN filtre sur `statut`.** Tout **comptage** de commandes, de lignes ou de clients porte sur les 180 commandes, les trois codes confondus. Cela vaut quel que soit le mot employé pour les désigner — commandes, bons, affaires, dossiers.",
+  "tableaux": [
+   "{\"columns\": [\"canal\", \"nb_clients\", \"ca_facture\"], \"rows\": [[\"magasin\", 10, 862229.0], [\"en ligne\", 4, 331499.0], [\"grossiste\", 4, 303015.0]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT \n    c.canal,\n    COUNT(DISTINCT c.client_id) AS nb_clients,\n    SUM(CASE WHEN o.statut <> 'ANN' THEN o.montant_total_eur ELSE 0 END) AS ca_facture\nFROM clients c\nJOIN commandes o ON o.client_id = c.client_id\nGROUP BY c.canal\nORDER BY nb_clients DESC, ca_facture DESC",
+   "synthesize : résumé déterministe (multi-lignes)"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 25576
+ },
+ {
+  "question": "motif-puis-part",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le motif d'arrêt le plus fréquent est le « changement d'outil », avec 19 occurrences représentant 28,07 % du temps total d'arrêt. Une figure illustrant cette répartition des arrêts est ci-jointe. La durée moyenne globale des arrêts (hors ceux ouverts) s'élève à 204,44 minutes.\n\nCe que le code a calculé :\n\n```\nLe motif d'arrêt le plus fréquent est : 'changement d'outil'\nNombre d'arrêts pour ce motif : 19\nPart des minutes d'arrêt représentée par ce motif : 0.2807 (28.07%)\nDurée moyenne globale (excluant les arrêts ouverts) : 204.44 minutes\n```\n\nCe qu'en dit le dictionnaire de `production` :\n> `motif` : Libellé libre : `panne mécanique`, `changement d'outil`, `maintenance préventive`, `rupture d'approvisionnement`, `défaut qualité`.",
+  "tableaux": [],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : analyze sur production",
+   "analysis : 2 essai(s), 1 figure(s), statut ok — retenu sous le nom graphique_1",
+   "synthesize : LLM"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 87958
+ },
+ {
+  "question": "minutes-puis-rang",
+  "tirage": 1,
+  "verdict": "faux",
+  "phrase_seule": false,
+  "pourquoi": "« m-009 » absent",
+  "reponse": "9 lignes retournées, classées par `a.total_arrets_minutes` (ordre décroissant) — voir le tableau ci-dessous.",
+  "tableaux": [
+   "{\"columns\": [\"machine_id\", \"total_arrets_minutes\", \"total_veles_produits\", \"rang_arrets\", \"rang_production\"], \"rows\": [[9, 3511, 542, 1, 5], [7, 1693, 632, 2, 2], [6, 1677, 474, 3, 6], [2, 1451, 290, 4, 8], [8, 1412, 375, 5, 7], [5, 1066, 578, 6, 4], [1, 679, 613, 7, 3], [3, 456, 229, 8, 9], [4, 383, 680, 9, 1]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur production",
+   "retrieval : WITH arrets_cumul AS (\n    SELECT \n        m.machine_id,\n        SUM(a.duree_minutes) as total_arrets_minutes\n    FROM arrets_machine a\n    JOIN machines m ON a.machine_id = m.machine_id\n    WHERE a.duree_minutes >= 0\n    GROUP BY m.machine_id\n    ORDER BY total_arrets_minutes DESC\n),\nproduction_cumul AS (\n    SELECT \n        o.machine_id,\n        SUM(o.quantite_produite) as total_veles_produits\n    FROM ordres_fabrication o\n    JOIN machines m ON o.machine_id = m.machine_id\n    GROUP BY o.machine_id\n    ORDER BY total_veles_produits DESC\n)\nSELECT \n    a.machine_id,\n    a.total_arrets_minutes,\n    p.total_veles_produits,\n    ROW_NUMBER() OVER (ORDER BY a.total_arrets_minutes DESC) as rang_arrets,\n    ROW_NUMBER() OVER (ORDER BY p.total_veles_produits DESC) as rang_production\nFROM arrets_cumul a\nJOIN production_cumul p ON a.machine_id = p.machine_id\nORDER BY a.total_arrets_minutes DESC;",
+   "synthesize : résumé déterministe (multi-lignes)"
+  ],
+  "appels_llm": 5,
+  "duree_ms": 31898
+ }
+]

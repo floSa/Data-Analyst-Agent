@@ -1,0 +1,97 @@
+[
+ {
+  "question": "machine-puis-velo",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "La machine **M-004** a produit le plus de vélos (680 unités). Le modèle **VEL-01** y a été le plus produit (252 unités).",
+  "tableaux": [
+   "{\"columns\": [\"code_produit\", \"total_veles\"], \"rows\": [[\"VEL-01\", 252]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : chercher_une_source, schema_d_une_source — la question demande un calcul — passe au planificateur",
+   "plan : query sur production",
+   "retrieval : WITH etape_1 AS (\nSELECT m.code_machine, SUM(of.quantite_produite) as total_veles\nFROM ordres_fabrication of\nJOIN machines m ON of.machine_id = m.machine_id\nGROUP BY m.code_machine\nORDER BY total_veles DESC\nLIMIT 1\n)\nSELECT of.code_produit, SUM(of.quantite_produite) as total_veles\nFROM ordres_fabrication of\nJOIN machines m ON of.machine_id = m.machine_id\nWHERE m.code_machine = (SELECT code_machine FROM etape_1 LIMIT 1)\nGROUP BY of.code_produit\nORDER BY total_veles DESC\nLIMIT 1",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 11,
+  "duree_ms": 41329
+ },
+ {
+  "question": "motif-puis-machines",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le motif d'arrêt qui coûte le plus de minutes au total est le **changement d'outil** (3460 minutes), selon le dictionnaire de la source. Il a touché **7 machines** différentes.\n\nCe qu'en dit le dictionnaire de `production` :\n> L'atelier des Cycles du Ponant : ce qui est **fabriqué**, sur quelle machine, et les arrêts que ces machines ont connus. Il ne connaît ni les commandes (c'est `ventes`) ni les entrepôts (c'est `stocks`).\n> Un **atelier** abrite des **machines** ; chaque **ordre de fabrication** tourne sur une machine, et chaque **arrêt** immobilise une machine.\n> `motif` : Libellé libre : `panne mécanique`, `changement d'outil`, `maintenance préventive`, `rupture d'approvisionnement`, `défaut qualité`.",
+  "tableaux": [
+   "{\"columns\": [\"nb_machines\"], \"rows\": [[7]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : agent système écarté (incident 30b362a1) — passe au planificateur",
+   "plan : query sur production",
+   "retrieval : WITH etape_1 AS (\nSELECT motif, SUM(duree_minutes) AS total_minutes\nFROM arrets_machine\nWHERE duree_minutes >= 0\nGROUP BY motif\nORDER BY total_minutes DESC\nLIMIT 1\n)\nSELECT COUNT(DISTINCT machine_id) AS nb_machines\nFROM arrets_machine\nWHERE duree_minutes >= 0\n  AND motif = (SELECT motif FROM etape_1)",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 12,
+  "duree_ms": 36118
+ },
+ {
+  "question": "canal-puis-part",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le canal **magasin** compte le plus de clients (10 sur 18 selon le dictionnaire de la source). Il représente environ **57,6 %** du chiffre d'affaires total.\n\n3 lignes retournées — voir le tableau ci-dessous.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> `canal` : `magasin` (détaillant physique), `grossiste`, `en ligne`.\n> **Règle par défaut : pour toute somme d'argent, ne joindre QUE ce dont on a besoin.** Un chiffre d'affaires par client ou par canal se calcule sur `commandes` seule, jointe à `clients` — `lignes_commande` n'y a rien à faire :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> `clients` — 18 lignes\n> **Règle par défaut : AUCUN filtre sur `statut`.** Tout **comptage** de commandes, de lignes ou de clients porte sur les 180 commandes, les trois codes confondus. Cela vaut quel que soit le mot employé pour les désigner — commandes, bons, affaires, dossiers.",
+  "tableaux": [
+   "{\"columns\": [\"canal\", \"ca_canal\", \"part_ca\"], \"rows\": [[\"magasin\", 862229.0, 57.60701737038356], [\"grossiste\", 303015.0, 20.244958553338815], [\"en ligne\", 331499.0, 22.148024076277625]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : WITH etape_2 AS (\nSELECT cl.canal, SUM(o.montant_total_eur) as ca_canal\nFROM commandes o\nJOIN clients cl ON cl.client_id = o.client_id\nWHERE o.statut <> 'ANN'\nGROUP BY cl.canal\n)\nSELECT cl.canal, \n       SUM(o.montant_total_eur) as ca_canal,\n       100.0 * SUM(o.montant_total_eur) / (SELECT SUM(ca_canal) FROM etape_2) as part_ca\nFROM commandes o\nJOIN clients cl ON cl.client_id = o.client_id\nWHERE o.statut <> 'ANN'\nGROUP BY cl.canal",
+   "synthesize : phrase du modèle, puis tableau"
+  ],
+  "appels_llm": 9,
+  "duree_ms": 25029
+ },
+ {
+  "question": "motif-puis-part",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le motif le plus fréquent est « changement d’outil » avec 19 arrêts, représentant environ **28 %** du temps total d'immobilisation.\n\nCe qu'en dit le dictionnaire de `production` :\n> `motif` : Libellé libre : `panne mécanique`, `changement d'outil`, `maintenance préventive`, `rupture d'approvisionnement`, `défaut qualité`.",
+  "tableaux": [
+   "{\"columns\": [\"part_minutes\"], \"rows\": [[28.05422518061531]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : analyze sur production — passe par le SQL : deux calculs enchaînés",
+   "retrieval : WITH etape_1 AS (\nSELECT motif, COUNT(*) as nombre_arrets\nFROM arrets_machine\nGROUP BY motif\nORDER BY nombre_arrets DESC\nLIMIT 1\n)\nSELECT \n    100.0 * SUM(CASE WHEN motif = (SELECT motif FROM etape_1) THEN duree_minutes ELSE 0 END) / SUM(duree_minutes) AS part_minutes\nFROM arrets_machine",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 8,
+  "duree_ms": 26000
+ },
+ {
+  "question": "minutes-puis-rang",
+  "tirage": 1,
+  "verdict": "faux",
+  "phrase_seule": false,
+  "pourquoi": "« \\b5 ?(e|eme|ieme|nd|nde)\\b|cinquieme|ran » absent",
+  "reponse": "La machine **M-009** cumule le plus de minutes d'arrêt (**3511 min**). Elle est en **1er rang** en termes de vélos produits (542 vélos).",
+  "tableaux": [
+   "{\"columns\": [\"code_machine\", \"total_veles_produits\", \"rang_production\"], \"rows\": [[\"M-009\", 542, 1]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur production",
+   "retrieval : WITH etape_1 AS (\nSELECT \n    m.code_machine,\n    SUM(am.duree_minutes) AS total_duree_minutes\nFROM arrets_machine am\nJOIN machines m ON am.machine_id = m.machine_id\nWHERE am.duree_minutes >= 0\nGROUP BY m.code_machine\nORDER BY total_duree_minutes DESC\nLIMIT 1\n)\nSELECT \n    m.code_machine,\n    SUM(OF.quantite_produite) AS total_veles_produits,\n    RANK() OVER (ORDER BY SUM(OF.quantite_produite) DESC) AS rang_production\nFROM ordres_fabrication OF\nJOIN machines m ON OF.machine_id = m.machine_id\nWHERE m.code_machine = (SELECT code_machine FROM etape_1)\nGROUP BY m.code_machine",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 9,
+  "duree_ms": 30367
+ }
+]

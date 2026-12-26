@@ -58,6 +58,7 @@ from data_analyst_agent.agents.retrieval.croisement import (
     ouvrir_le_croisement,
     prefixer,
 )
+from data_analyst_agent.agents.retrieval.etapes import decouper
 from data_analyst_agent.agents.retrieval.faits import ReglagesDuReleve, RelevesDuCatalogue
 from data_analyst_agent.agents.retrieval.sql import QueryResult
 from data_analyst_agent.config import Settings, get_settings
@@ -1703,6 +1704,11 @@ class Orchestrator:
             detail += " — seconde lecture faute de source désignée"
         if relue:
             detail += f" — seconde lecture sans « {relue} »"
+        if plan.capability == "analyze" and plan.source and decouper(state["question"]):
+            # L'analyse en Python ne servait ici qu'à enchaîner deux calculs : le SQL le fait, avec
+            # ses contrôles, sans les pannes du code généré.
+            plan.capability = "query"
+            detail += " — passe par le SQL : deux calculs enchaînés"
         return {
             "plan": plan,
             "source_out": retenue,
@@ -2770,6 +2776,7 @@ class Orchestrator:
                 dictionary=dictionary,
                 filtres=filtres,
                 contexte=self._mots_du_catalogue(),
+                demandes=decouper(state["question"]),
             )
         artifacts = [_table_artifact(outcome.result)] if outcome.result else []
         # mémorise le tableau produit pour le réutiliser aux tours suivants

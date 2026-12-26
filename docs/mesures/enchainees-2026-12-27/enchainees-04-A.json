@@ -1,0 +1,91 @@
+[
+ {
+  "question": "atelier-puis-motif",
+  "tirage": 1,
+  "verdict": "ne sait pas",
+  "phrase_seule": false,
+  "pourquoi": "12 absent",
+  "reponse": "L'analyse n'a pas abouti : le code produit n'a pas pu s'exécuter après 3 tentative(s). Reformule ou précise ta demande (le détail technique est dans la trace).\n\nCe qu'en dit le dictionnaire de `production` :\n> `motif` : Libellé libre : `panne mécanique`, `changement d'outil`, `maintenance préventive`, `rupture d'approvisionnement`, `défaut qualité`.",
+  "tableaux": [],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : analyze sur production",
+   "analysis : 3 essai(s), 0 figure(s), statut error — ValueError: All wedge sizes are zero",
+   "synthesize : LLM"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 162707
+ },
+ {
+  "question": "ville-puis-panier",
+  "tirage": 1,
+  "verdict": "faux",
+  "phrase_seule": false,
+  "pourquoi": "11343.3 absent",
+  "reponse": "La ville qui achète le plus d'unités est **Bordeaux**, avec un total de 217 unités achetées. Le montant moyen de ses commandes (en excluant les annulées) s'élève à environ **12 394,68 €**.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> `ville` : Ville du revendeur.\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"ville\", \"total_unites_achetees\", \"montant_moyen_commandes\"], \"rows\": [[\"Bordeaux\", 217, 12394.68085106383]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT \n    c.ville,\n    SUM(l.quantite) AS total_unites_achetees,\n    AVG(o.montant_total_eur) AS montant_moyen_commandes\nFROM commandes o\nJOIN lignes_commande l ON l.commande_id = o.commande_id\nJOIN clients c ON c.client_id = o.client_id\nWHERE o.statut <> 'ANN'\nGROUP BY c.ville\nORDER BY total_unites_achetees DESC\nLIMIT 1",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 23224
+ },
+ {
+  "question": "arret-long-puis-total",
+  "tirage": 1,
+  "verdict": "faux",
+  "phrase_seule": false,
+  "pourquoi": "16 absent",
+  "reponse": "La machine **M-009** a connu l'arrêt le plus long (3511 minutes au total) et elle en a eu **15** en tout.",
+  "tableaux": [
+   "{\"columns\": [\"code_machine\", \"duree_totale\", \"nb_arrets\"], \"rows\": [[\"M-009\", 3511, 15]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : chercher_une_source, schema_d_une_source, travailler_sur_une_source — la question demande un calcul — passe au planificateur",
+   "plan : query sur production",
+   "retrieval : SELECT m.code_machine, SUM(a.duree_minutes) AS duree_totale, COUNT(a.arret_id) AS nb_arrets\nFROM arrets_machine a\nJOIN machines m ON a.machine_id = m.machine_id\nWHERE a.duree_minutes >= 0\nGROUP BY m.code_machine\nORDER BY duree_totale DESC\nLIMIT 1",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 11,
+  "duree_ms": 41432
+ },
+ {
+  "question": "deux-produits-puis-part",
+  "tirage": 1,
+  "verdict": "faux",
+  "phrase_seule": false,
+  "pourquoi": "24.34 absent",
+  "reponse": "2 lignes retournées, classées par `total_unites_vendues` (ordre décroissant) — voir le tableau ci-dessous.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> `produits` — 12 lignes\n> 3. `produits` ne dit pas ce qui est fabriqué\n> Les 12 produits de cette table sont ce que l'entreprise **vend**. Pour savoir ce qu'elle **fabrique**, il faut `production`, qui n'en connaît que 8. Répondre « 12 » à une question sur la fabrication est faux, et répondre « 8 » à une question sur le catalogue de vente l'est aussi.",
+  "tableaux": [
+   "{\"columns\": [\"code_produit\", \"libelle\", \"total_unites_vendues\", \"part_unites_vendues\"], \"rows\": [[\"ACC-03\", \"Porte-bagages Cargo léger\", 264, 14.442013129102845], [\"ACC-01\", \"Casque Coquille\", 181, 9.901531728665208]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT \n    p.code_produit,\n    p.libelle,\n    SUM(lc.quantite) AS total_unites_vendues,\n    SUM(lc.quantite) * 100.0 / (SELECT SUM(lc2.quantite) FROM lignes_commande lc2 JOIN commandes c2 ON c2.commande_id = lc2.commande_id WHERE c2.statut <> 'ANN') AS part_unites_vendues\nFROM lignes_commande lc\nJOIN commandes c ON c.commande_id = lc.commande_id\nJOIN produits p ON p.produit_id = lc.produit_id\nWHERE c.statut <> 'ANN'\nGROUP BY p.code_produit, p.libelle\nORDER BY total_unites_vendues DESC\nLIMIT 2",
+   "synthesize : résumé déterministe (multi-lignes)"
+  ],
+  "appels_llm": 12,
+  "duree_ms": 72377
+ },
+ {
+  "question": "rebut-puis-rang",
+  "tirage": 1,
+  "verdict": "ne sait pas",
+  "phrase_seule": false,
+  "pourquoi": "« vel-01 » absent",
+  "reponse": "Aucun des modèles disponibles (california_housing, iris, titanic) ne traite de vélos, ni de rebuts, ni de production. Par conséquent, je ne peux pas répondre à votre question sur le modèle de vélo ayant le plus d'unités rebutées ou son rang en unités produites, car ces données n'existent pas dans le registre des modèles de prédiction.\n\nPour obtenir cette information, il faudrait que vous me donniez un sujet précis (par exemple \"vélo\", \"panne\", \"rebut\") pour que je puisse identifier la source de données pertinente et examiner son schéma.",
+  "tableaux": [],
+  "trace": [
+   "system : modeles_de_prediction — formulé par le modèle",
+   "synthesize : système (déterministe)"
+  ],
+  "appels_llm": 2,
+  "duree_ms": 5330
+ }
+]

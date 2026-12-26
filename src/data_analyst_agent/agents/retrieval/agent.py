@@ -41,6 +41,14 @@ from data_analyst_agent.agents.retrieval.diagnostic import (
     pour_le_modele,
     signature,
 )
+from data_analyst_agent.agents.retrieval.etapes import (
+    REPONSE_INCOMPLETE,
+    Etape,
+    avec_les_etapes,
+    ce_qui_manque,
+    garder,
+)
+from data_analyst_agent.agents.retrieval.etapes import consigne as consigne_des_etapes
 from data_analyst_agent.agents.retrieval.noms import Liens, relier
 from data_analyst_agent.agents.retrieval.periodes import periode_non_couverte
 from data_analyst_agent.agents.retrieval.renommage import grandeur_renommee
@@ -206,6 +214,11 @@ class RetrievalDeps:
     # dits au modèle. Pas les autres remarques : un tri ou un nom de colonne se discute.
     fautes: list[str] = field(default_factory=list)
     reponse_refusee: bool = False
+    # Les demandes enchaînées de la question (cf. `etapes`), et le résultat gardé de chacune.
+    demandes: tuple[str, ...] = ()
+    etapes: list[Etape] = field(default_factory=list)
+    reponse_incomplete: bool = False
+    allers_retours_max: int = 10
     # La sonde de cardinalité, construite au premier besoin : elle lit le
     # schéma, et une récupération qui n'écrit aucune somme n'a pas à le payer.
     _sonde: Sonde | None = None
@@ -247,6 +260,7 @@ def build_retrieval_agent() -> Agent[RetrievalDeps, str]:
     def run_sql(ctx: RunContext[RetrievalDeps], query: str) -> str:
         """Exécute une requête SELECT et renvoie le résultat (ou l'erreur SQL)."""
         ctx.deps.tools_used.append("run_sql")
+        query = avec_les_etapes(query, ctx.deps.etapes)
         try:
             result = ctx.deps.adapter.run(query, max_rows=ctx.deps.max_rows)
         except QueryError as exc:
@@ -259,6 +273,12 @@ def build_retrieval_agent() -> Agent[RetrievalDeps, str]:
         cle = signature(query)
         if cle in ctx.deps.reussites and not ctx.deps.fautes:
             remarques.append(DEJA_REUSSIE)
+        elif (
+            ctx.deps.demandes
+            and not ctx.deps.fautes
+            and (etape := garder(query, result, ctx.deps.etapes))
+        ):
+            remarques.append(etape.pour_le_modele(ctx.deps.demandes))
         ctx.deps.reussites.add(cle)
         return f"{rendu}\n\n{chr(10).join(remarques)}" if remarques else rendu
 
@@ -268,6 +288,18 @@ def build_retrieval_agent() -> Agent[RetrievalDeps, str]:
         if ctx.deps.fautes and not ctx.deps.reponse_refusee:
             ctx.deps.reponse_refusee = True
             raise ModelRetry(REPONSE_REFUSEE.format(fautes="\n".join(ctx.deps.fautes)))
+        return reponse
+
+    @agent.output_validator
+    def refuser_une_reponse_incomplete(ctx: RunContext[RetrievalDeps], reponse: str) -> str:
+        """Renvoie UNE fois la réponse à deux demandes enchaînées dont une n'est pas calculée."""
+        deps = ctx.deps
+        # Il faut encore la place d'une requête, de sa correction et de la réponse.
+        if deps.reponse_incomplete or ctx.usage.requests > deps.allers_retours_max - 3:
+            return reponse
+        if manque := ce_qui_manque(deps.demandes, deps.etapes, reponse):
+            deps.reponse_incomplete = True
+            raise ModelRetry(REPONSE_INCOMPLETE.format(manque=manque))
         return reponse
 
     return agent
@@ -437,6 +469,7 @@ def run_retrieval(
     filtres: list[FiltreMonte] | None = None,
     contexte: str = "",
     consigne: str = "",
+    demandes: tuple[str, ...] = (),
 ) -> RetrievalResult:
     """Répond à une question par une requête SQL sur la source fournie.
 
@@ -457,6 +490,9 @@ def run_retrieval(
     ``consigne`` est ce que le code ajoute à la demande (les colonnes d'une prédiction). Le modèle
     la lit, la recherche des noms non : « la source » y désignerait une valeur « Source ».
 
+    ``demandes`` sont les calculs enchaînés de la question (``etapes.decouper``) : chacun a sa
+    requête, et le résultat du premier devient la table ``etape_1``.
+
     Le budget d'allers-retours épuisé ne jette RIEN de ce qui a abouti : la
     dernière requête réussie est servie, avec ce qu'elle a de suspect et avec
     le fait que le modèle cherchait encore (cf. ``RESUME_DE_LA_LIMITE``).
@@ -469,6 +505,8 @@ def run_retrieval(
         question=question + consigne,
         dictionnaire=dictionnaire,
         filtres=list(filtres or []),
+        demandes=demandes,
+        allers_retours_max=settings.retrieval_request_limit,
     )
     liens = relier(question, adapter.schema(), adapter, f"{dictionary or ''} {contexte}")
     if liens.noms:
@@ -477,10 +515,12 @@ def run_retrieval(
     agent = build_retrieval_agent()
     try:
         resume = agent.run_sync(
-            question + consigne + liens.pour_le_modele(),
+            question + consigne + liens.pour_le_modele() + consigne_des_etapes(demandes),
             model=model or build_model(settings),
             deps=deps,
             usage_limits=UsageLimits(request_limit=settings.retrieval_request_limit),
+            # Deux renvois possibles : un calcul faux, puis une demande laissée de côté.
+            retries={"output": 2 if demandes else 1},
         ).output
     except UsageLimitExceeded:
         if deps.last_success is None and not liens.introuvable():
