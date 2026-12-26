@@ -12,6 +12,7 @@ from pydantic_ai.messages import ModelResponse, TextPart, ToolCallPart
 from pydantic_ai.models.function import FunctionModel
 
 from data_analyst_agent.agents.retrieval.agent import run_retrieval
+from data_analyst_agent.agents.retrieval.diagnostic import aide_sur_les_durees
 from data_analyst_agent.agents.retrieval.sql import PostgresAdapter, QueryError
 from data_analyst_agent.config import Settings
 from helpers.titanic import golden_survival_rate_female_first_class, seed_titanic_postgres
@@ -102,3 +103,10 @@ def test_agent_scripte_self_correction_sur_vrai_postgres(adapter: PostgresAdapte
     assert [q.ok for q in outcome.executed] == [False, True]
     assert outcome.result.rows[0][0] == pytest.approx(96.81)
     assert "96,81" in outcome.summary
+
+
+def test_l_ecriture_des_durees_conseillee_marche_sur_postgres(adapter: PostgresAdapter):
+    requete = aide_sur_les_durees("datediff", "postgresql").split("`")[3]
+    valeurs = "(VALUES (DATE '2025-01-05'), (DATE '2025-01-02'), (DATE '2025-01-12')) AS t(d))"
+    ligne = adapter.run(requete.replace("FROM t)", f"FROM {valeurs}"), max_rows=5).rows[0]
+    assert float(ligne[0]) == 5.0

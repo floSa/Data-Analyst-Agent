@@ -78,6 +78,37 @@ _COLONNE_INTROUVABLE = re.compile(
 )
 
 
+# Les erreurs d'un calcul de durée écrit pour une autre base : `julianday` (SQLite) et
+# `DATEDIFF` (SQL Server, MySQL) n'existent pas ici, et Postgres refuse EXTRACT sur des jours.
+# Relevé en rejouant les essais épuisés : la même erreur revenait jusqu'à six fois, parce
+# qu'elle dit ce qui n'existe pas, jamais ce qui existe.
+_DUREE_REFUSEE = re.compile(
+    r"julianday|datediff|date_diff|timestampdiff|extract\(|\bINTERVAL\b"
+    r"|type \"day\"|integer to date|window function|\"OVER\"",
+    re.IGNORECASE,
+)
+_JOURS = {
+    "postgresql": "`fin::date - debut::date`",
+    "duckdb": "`date_diff('day', debut, fin)`",
+}
+# LAG reste seul dans la sous-requête, sans conversion : écrit `LAG(d::date) OVER`, le conseil
+# était recopié `LAG(d)::date OVER`, que Postgres refuse, et la boucle recommençait.
+_ECART = {"postgresql": "d::date - avant::date", "duckdb": "date_diff('day', avant, d)"}
+
+
+def aide_sur_les_durees(erreur: str, dialecte: str) -> str:
+    """Comment cette base compte des jours, si l'erreur vient d'un calcul de durée ("" sinon)."""
+    if dialecte not in _JOURS or not _DUREE_REFUSEE.search(erreur):
+        return ""
+    return (
+        f"DURÉES DANS CETTE BASE — le nombre entier de jours entre deux dates s'écrit "
+        f"{_JOURS[dialecte]}. L'écart moyen entre deux lignes successives : "
+        f"`WITH e AS (SELECT d, LAG(d) OVER (ORDER BY d) AS avant FROM t) "
+        f"SELECT AVG({_ECART[dialecte]}) FROM e`. Pour des lignes successives d'un MÊME client "
+        f"(machine, produit…), ajoute-le à la fenêtre : `OVER (PARTITION BY client ORDER BY d)`."
+    )
+
+
 def signature(sql: str) -> str:
     """Ce qui fait que deux requêtes sont LA MÊME : le texte, aux blancs près.
 
