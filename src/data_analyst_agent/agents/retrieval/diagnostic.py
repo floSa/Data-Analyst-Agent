@@ -94,10 +94,15 @@ _JOURS = {
 # LAG reste seul dans la sous-requête, sans conversion : écrit `LAG(d::date) OVER`, le conseil
 # était recopié `LAG(d)::date OVER`, que Postgres refuse, et la boucle recommençait.
 _ECART = {"postgresql": "d::date - avant::date", "duckdb": "date_diff('day', avant, d)"}
+# Sans elle, le modèle comptait des jours entiers puis multipliait par 1 440 pour des minutes.
+_SECONDES = {
+    "postgresql": "EXTRACT(EPOCH FROM fin::timestamp - debut::timestamp)",
+    "duckdb": "date_diff('second', debut, fin)",
+}
 
 
 def aide_sur_les_durees(erreur: str, dialecte: str) -> str:
-    """Comment cette base compte des jours, si l'erreur vient d'un calcul de durée ("" sinon)."""
+    """Comment cette base compte des jours ou des minutes, après un calcul de durée refusé."""
     if dialecte not in _JOURS or not _DUREE_REFUSEE.search(erreur):
         return ""
     return (
@@ -105,7 +110,9 @@ def aide_sur_les_durees(erreur: str, dialecte: str) -> str:
         f"{_JOURS[dialecte]}. L'écart moyen entre deux lignes successives : "
         f"`WITH e AS (SELECT d, LAG(d) OVER (ORDER BY d) AS avant FROM t) "
         f"SELECT AVG({_ECART[dialecte]}) FROM e`. Pour des lignes successives d'un MÊME client "
-        f"(machine, produit…), ajoute-le à la fenêtre : `OVER (PARTITION BY client ORDER BY d)`."
+        f"(machine, produit…), ajoute-le à la fenêtre : `OVER (PARTITION BY client ORDER BY d)`. "
+        f"En minutes ou en heures, ne passe pas par les jours : `{_SECONDES[dialecte]} / 60.0` "
+        f"compte des minutes, et `/ 3600.0` des heures."
     )
 
 
