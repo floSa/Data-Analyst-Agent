@@ -935,7 +935,7 @@ tort. Les essais ont fait corriger trois erreurs : « tous » pris pour la ville
 
 **Limites connues.** Un nom absent écrit sans majuscule (« la presse hydraulique ») n'est pas vu.
 Une source qui n'a que des codes répond « introuvable », même quand le nom existe dans une autre.
-La recherche ajoute au plus 0,2 seconde par question sur les sources d'essai. Une colonne de plus
+Une colonne de plus
 de 5 000 libellés n'est pas lue, et plus aucun nom n'est alors déclaré introuvable.
 
 **Mesure prévue.** **A** est la version livrée (`e46771e`, même code que `fe473fb`), **N** la
@@ -1019,3 +1019,21 @@ retrouvé en entier. Sur les 240 questions, seul le texte de celle-ci change. **
 
 Les 54 questions ont servi : en écrire d'autres pour un prochain essai.
 Relevé : [noms-cites-2026-12-26.csv](mesures/noms-cites-2026-12-26.csv).
+
+## Noms cités : temps ajouté à chaque question (26 décembre 2026)
+
+Temps de la seule recherche des noms, 8 questions par source, sans modèle.
+
+| Source | Médiane | Maximum |
+|---|---|---|
+| les dix sources d'essai | 0,001 à 0,052 s | 0,057 s |
+| table d'un million de lignes, fichier DuckDB | 0,066 s | 0,106 s |
+| table d'un million de lignes, Postgres | 0,475 s | **0,585 s** |
+| la même, libellés gardés en mémoire | 0,009 s | 0,466 s (première lecture) |
+
+Au-delà d'une demi-seconde, les libellés sont gardés **60 secondes** en mémoire. Pour Postgres
+seulement : un fichier se relit assez vite, et le tableau d'une conversation ne doit jamais servir
+à une autre. La clé est l'adresse de la base et son schéma. Avant de dire un nom introuvable, la
+base est toujours relue : un client ajouté à l'instant est trouvé, et la question paie alors la
+lecture complète. Sur les 240 questions, le texte donné au modèle est identique avec et sans
+mémoire.

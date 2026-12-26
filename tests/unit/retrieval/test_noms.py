@@ -7,9 +7,11 @@ import pytest
 from pydantic_ai.messages import ModelResponse, TextPart, ToolCallPart
 from pydantic_ai.models.function import FunctionModel
 
+from data_analyst_agent.agents.retrieval import noms
 from data_analyst_agent.agents.retrieval.agent import run_retrieval
 from data_analyst_agent.agents.retrieval.catalog import DuckDBSource, open_source
 from data_analyst_agent.agents.retrieval.noms import relier
+from data_analyst_agent.agents.retrieval.sql import PostgresAdapter
 from data_analyst_agent.config import Settings
 
 CLIENTS = [
@@ -171,3 +173,72 @@ def test_introuvable_sans_requete_est_une_reponse_fondee(adapter):
 def test_une_colonne_trop_longue_n_autorise_pas_a_dire_introuvable(adapter, monkeypatch):
     monkeypatch.setattr("data_analyst_agent.agents.retrieval.noms.MAX_LIBELLES", 5)
     assert lier("Combien Vélos du Soleil nous a-t-il rapporté ?", adapter).noms == ()
+
+
+class Compteur:
+    """Un adaptateur qui se laisse garder en mémoire, et compte les lectures de libellés."""
+
+    dialect = "duckdb"
+
+    def __init__(self, source, base: str):
+        self.source, self.cle_de_memoire, self.lectures = source, base, 0
+        self.ajout: list[list] = []
+
+    def schema(self):
+        return self.source.schema()
+
+    def run(self, requete, max_rows=200):
+        resultat = self.source.run(requete, max_rows)
+        if requete.startswith('SELECT "raison_sociale", count'):
+            self.lectures += 1
+            resultat.rows += self.ajout
+        return resultat
+
+
+@pytest.fixture
+def horloge(monkeypatch):
+    instant = [1000.0]
+    monkeypatch.setattr(noms.time, "monotonic", lambda: instant[0])
+    monkeypatch.setattr(noms, "_memoire", {})
+    return instant
+
+
+QUESTION = "Combien Cycles de la Rade nous a-t-il rapporté ?"
+
+
+def test_les_libelles_sont_gardes_puis_relus(adapter, horloge):
+    source = Compteur(adapter, "base-a")
+    premiers = lier(QUESTION, source)
+    assert lier(QUESTION, source) == premiers == lier(QUESTION, adapter)
+    assert source.lectures == 1
+    horloge[0] += noms.MEMOIRE_S
+    assert lier(QUESTION, source) == premiers
+    assert source.lectures == 2
+    assert len(noms._memoire) == 1
+
+
+def test_une_base_ne_sert_jamais_a_une_autre(adapter, horloge):
+    a, b = Compteur(adapter, "base-a"), Compteur(adapter, "base-b")
+    a.ajout = [["Cycles Secrets", 1]]
+    assert lier("Combien de commandes pour Cycles Secrets ?", a).noms[0].candidats
+    assert not lier("Combien de commandes pour Cycles Secrets ?", b).noms[0].candidats
+    assert b.lectures == 1
+
+
+def test_un_nom_ajoute_depuis_n_est_pas_dit_introuvable(adapter, horloge):
+    source = Compteur(adapter, "base-a")
+    lier(QUESTION, source)
+    source.ajout = [["Vélos du Soleil", 1]]
+    (nom,) = lier("Combien Vélos du Soleil nous a-t-il rapporté ?", source).noms
+    assert [c.valeur for c in nom.candidats] == ["Vélos du Soleil"]
+    assert source.lectures == 2
+
+
+def test_un_fichier_n_est_pas_garde(adapter, horloge):
+    lier(QUESTION, adapter)
+    assert noms._memoire == {}
+
+
+def test_la_cle_de_postgres_masque_le_mot_de_passe():
+    source = PostgresAdapter.from_dsn("postgresql+pg8000://lecteur:secret@hote:5432/ventes")
+    assert source.cle_de_memoire == "postgresql+pg8000://lecteur:***@hote:5432/ventes"

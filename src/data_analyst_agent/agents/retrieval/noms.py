@@ -17,6 +17,7 @@ ordinaire.
 from __future__ import annotations
 
 import re
+import time
 import unicodedata
 from collections import Counter
 from dataclasses import dataclass, field
@@ -27,6 +28,9 @@ from data_analyst_agent.agents.retrieval.sql import DatabaseAdapter, QueryError,
 # Au-delà, une colonne n'est pas lue, et plus aucun nom n'est déclaré absent.
 MAX_LIBELLES = 5_000
 MAX_CANDIDATS = 3
+# Lire les libellés prend une demi-seconde sur une table d'un million de lignes. On les garde donc
+# un instant : assez pour une conversation, trop peu pour servir longtemps un nom effacé.
+MEMOIRE_S = 60.0
 _RESSEMBLANCE = 0.85
 _COUVERTURE = 2 / 3
 
@@ -135,11 +139,55 @@ class _Libelle:
     unique: bool  # le libellé désigne UNE ligne de sa table
 
 
+_Lecture = tuple[list[_Libelle], set[str], bool]
+_memoire: dict[tuple[str, str], tuple[float, _Lecture]] = {}
+
+
 def relier(
     question: str, schema: SchemaInfo, adapter: DatabaseAdapter, dictionnaire: str = ""
 ) -> Liens:
     """Les noms que la question cite, avec ce que la source en sait."""
-    libelles, vocabulaire, complet = _lire_les_libelles(schema, adapter)
+    lecture, de_memoire = _libelles_en_memoire(schema, adapter)
+    liens = _relier(question, schema, adapter, dictionnaire, lecture)
+    if de_memoire and any(not nom.candidats for nom in liens.noms):
+        # Un client ajouté à l'instant n'est pas « introuvable » : relire avant de l'affirmer.
+        lecture, _ = _libelles_en_memoire(schema, adapter, relire=True)
+        liens = _relier(question, schema, adapter, dictionnaire, lecture)
+    return liens
+
+
+def _libelles_en_memoire(
+    schema: SchemaInfo, adapter: DatabaseAdapter, *, relire: bool = False
+) -> tuple[_Lecture, bool]:
+    """Les libellés, et « viennent-ils de la mémoire ? ».
+
+    Seul un adaptateur qui sait désigner sa base est gardé (Postgres). Un fichier se relit en un
+    dixième de seconde, et un tableau de conversation ne doit jamais servir à une autre.
+    """
+    base = getattr(adapter, "cle_de_memoire", None)
+    if base is None:
+        return _lire_les_libelles(schema, adapter), False
+    cle = (base, schema.to_prompt())
+    maintenant = time.monotonic()
+    garde = _memoire.get(cle)
+    if garde is not None and not relire and maintenant - garde[0] < MEMOIRE_S:
+        return garde[1], True
+    lecture = _lire_les_libelles(schema, adapter)
+    for ancienne, (quand, _) in list(_memoire.items()):
+        if maintenant - quand >= MEMOIRE_S:
+            _memoire.pop(ancienne, None)
+    _memoire[cle] = (maintenant, lecture)
+    return lecture, False
+
+
+def _relier(
+    question: str,
+    schema: SchemaInfo,
+    adapter: DatabaseAdapter,
+    dictionnaire: str,
+    lecture: _Lecture,
+) -> Liens:
+    libelles, vocabulaire, complet = lecture
     mots = [
         (m.group(), m.start(), m.end())
         for m in re.finditer(r"[^\W_]+", unicodedata.normalize("NFC", question))
@@ -172,9 +220,7 @@ def _est_connu(mot: str, connus: set[str]) -> bool:
     return len(mot) < 3 or mot in connus or bool(get_close_matches(mot, connus, 1, _RESSEMBLANCE))
 
 
-def _lire_les_libelles(
-    schema: SchemaInfo, adapter: DatabaseAdapter
-) -> tuple[list[_Libelle], set[str], bool]:
+def _lire_les_libelles(schema: SchemaInfo, adapter: DatabaseAdapter) -> _Lecture:
     """Les libellés de la source, tous ses mots, et « tout a-t-il été lu ? »."""
     libelles: list[_Libelle] = []
     vocabulaire: set[str] = set()
