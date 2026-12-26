@@ -866,3 +866,40 @@ en entier dans les deux versions ; à moins de 2 passages ciblés et 1 témoin, 
 est partagée avec deux autres travaux et un passage prend une vingtaine de minutes. La limite
 passe de 25 minutes à 14 h 15. Les questions et la règle ne changent pas. **Les délais relevés
 ne sont pas exploitables.**
+
+## Code inventé : résultats (26 décembre 2026)
+
+**La correction est retirée du code : la condition 1 n'est pas tenue.** Mesure terminée à
+13 h 54, aucun passage manquant, aucune erreur de connexion. **Les délais relevés ne sont pas
+exploitables** : la carte graphique était partagée.
+
+| Questions (réponses par version) | A justes | A fausses | A ne sait pas | H justes | H fausses | H ne sait pas |
+|---|---|---|---|---|---|---|
+| 20 ciblées (60) | 43 | 12 | 5 | 44 | 8 | 8 |
+| dont catalogue métier (48) | 33 | 12 | 3 | 34 | 8 | 6 |
+| dont catalogue de démonstration (12) | 10 | 0 | 2 | 10 | 0 | 2 |
+| 12 témoins (12) | 11 | 1 | 0 | 11 | 1 | 0 |
+
+| Condition | Mesuré | Tenue |
+|---|---|---|
+| 1. fausses : −10 points au moins, borne haute sous 0 | −6,7 points, de −16,7 à +0,0 | **non** |
+| 2. les justes ne baissent pas | +1,7 point, de −8,3 à +11,7 | oui |
+| 3. témoins : au plus 1 juste perdue, aucun avertissement ajouté | 11 contre 11, aucun | oui |
+
+**Ce que la correction répare.** `origami-fabriques` : A invente `VEL-07` et répond 461 trois fois
+sur trois ; H dit deux fois que la source ne le permet pas, et n'aboutit pas la troisième.
+
+**Ce qu'elle ne voit pas.** Les 8 fausses restantes n'ont pas de code inventé :
+
+- `ca-ciclables`, `ca-soleil` : le nom n'est pas retrouvé, la requête ne filtre plus dessus, et le
+  total de tous les clients est servi sous le nom demandé ;
+- `ca-braquet` : un nom de client est pris pour un produit.
+
+**Essai ajouté après la décision, hors règle.** `ca-rade`, la question d'origine, n'était pas dans
+les 32. Posée ensuite 4 fois à chaque version : A **1 juste, 3 fausses** (`CLI-15`) ; H
+**4 justes**, filtrées sur la raison sociale. La correction a été conçue sur cette question : ce
+résultat ne prouve rien pour les autres, et ne change pas la décision.
+
+**Pour la reprendre** : `git cherry-pick 786b59d`. Piste plus large : contrôler qu'une requête qui
+calcule un chiffre pour un nom cité filtre bien sur ce nom. Les 32 questions ont servi : en écrire
+d'autres. Relevé : [code-invente-2026-12-26.csv](mesures/code-invente-2026-12-26.csv).
