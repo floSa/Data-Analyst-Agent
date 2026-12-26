@@ -218,3 +218,17 @@ def test_postgres_recoit_sa_propre_ecriture(erreur):
 def test_les_autres_erreurs_ne_parlent_pas_de_durees():
     assert aide_sur_les_durees('column "marge" does not exist', "postgresql") == ""
     assert aide_sur_les_durees("julianday does not exist", "mysql") == ""
+
+
+def test_le_conseil_garde_le_decoupage_par_client(base):
+    """Sans lui, l'écart se calcule entre deux clients différents : 4 jours au lieu de 10."""
+    morceaux = aide_sur_les_durees("julianday does not exist", "duckdb").split("`")
+    par_client = morceaux[3].replace("OVER (ORDER BY d)", morceaux[5])
+    assert "PARTITION BY client" in par_client
+    valeurs = "('a', DATE '2025-01-01'), ('b', DATE '2025-01-03'), ('a', DATE '2025-01-11')"
+    valeurs += ", ('b', DATE '2025-01-13')"
+    resultat = {}
+    for nom, requete in (("mêlé", morceaux[3]), ("par client", par_client)):
+        sql = requete.replace("FROM t)", f"FROM (VALUES {valeurs}) t(client, d))")
+        resultat[nom] = base.run(sql, max_rows=5).rows
+    assert resultat == {"mêlé": [[4.0]], "par client": [[10.0]]}

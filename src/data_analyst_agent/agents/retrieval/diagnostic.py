@@ -104,7 +104,8 @@ def aide_sur_les_durees(erreur: str, dialecte: str) -> str:
         f"DURÉES DANS CETTE BASE — le nombre entier de jours entre deux dates s'écrit "
         f"{_JOURS[dialecte]}. L'écart moyen entre deux lignes successives : "
         f"`WITH e AS (SELECT d, LAG(d) OVER (ORDER BY d) AS avant FROM t) "
-        f"SELECT AVG({_ECART[dialecte]}) FROM e`."
+        f"SELECT AVG({_ECART[dialecte]}) FROM e`. Pour des lignes successives d'un MÊME client "
+        f"(machine, produit…), ajoute-le à la fenêtre : `OVER (PARTITION BY client ORDER BY d)`."
     )
 
 
