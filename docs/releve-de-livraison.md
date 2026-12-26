@@ -1251,7 +1251,7 @@ la bonne réponse, et deux des 14 demandent en fait une autre source. Une premi�
 
 ### Règle de décision, écrite avant la mesure
 
-A est la version publiée (`ca176cb`), B la même avec la correction (`7f0cfe2`). Un passage de 47
+A est la version publiée (`ca176cb`), B la même avec la correction (`5a90a0a`). Un passage de 47
 questions neuves ([questions_enchainees.py](../scripts/questions_enchainees.py)) par version : 37
 enchaînées, 10 témoins. Une demande à la fois, une heure et demie au plus, délais non exploitables.
 La correction est gardée si :
