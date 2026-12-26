@@ -14,6 +14,7 @@ from collections import defaultdict
 from pathlib import Path
 
 INEDITES = ("isimples", "isimplesdemo", "ietapes", "ietapesdemo", "noms", "nomsdemo")
+INEDITES += ("cites", "citesdemo")
 TIRAGES = 10_000
 
 
@@ -26,7 +27,9 @@ def classe(ligne: dict[str, str]) -> str:
     return "avertie" if ligne["avertie"] or ligne["verdict"] == "averti" else "fausse"
 
 
-def ecart(questions: list[dict[str, list[str]]], quoi: str) -> tuple[float, float, float]:
+def ecart(
+    questions: list[dict[str, list[str]]], quoi: str, tirages: int = TIRAGES
+) -> tuple[float, float, float]:
     """B moins A, en points : la valeur, et les bornes à 95 % de chaque côté."""
     hasard = random.Random(1)
 
@@ -38,16 +41,17 @@ def ecart(questions: list[dict[str, list[str]]], quoi: str) -> tuple[float, floa
         return 100 * sum(part(choix(q["B"])) - part(choix(q["A"])) for q in lot) / len(lot)
 
     tires = sorted(
-        moyenne(hasard.choices(questions, k=len(questions)), True) for _ in range(TIRAGES)
+        moyenne(hasard.choices(questions, k=len(questions)), True) for _ in range(tirages)
     )
-    return moyenne(questions, False), tires[TIRAGES // 20], tires[-TIRAGES // 20]
+    return moyenne(questions, False), tires[tirages // 20], tires[-tirages // 20]
 
 
 def lire(releve: Path) -> dict[tuple[str, str], dict[str, list[str]]]:
     questions: dict = defaultdict(lambda: defaultdict(list))
     with releve.open(encoding="utf-8") as fichier:
         for ligne in csv.DictReader(fichier):
-            questions[ligne["jeu"], ligne["question"]][ligne["version"]].append(classe(ligne))
+            version = "A" if ligne["version"] == "A" else "B"  # publiée sous son nom, « H »
+            questions[ligne["jeu"], ligne["question"]][version].append(classe(ligne))
     return questions
 
 

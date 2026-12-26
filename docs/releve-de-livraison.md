@@ -903,3 +903,74 @@ résultat ne prouve rien pour les autres, et ne change pas la décision.
 **Pour la reprendre** : `git cherry-pick 786b59d`. Piste plus large : contrôler qu'une requête qui
 calcule un chiffre pour un nom cité filtre bien sur ce nom. Les 32 questions ont servi : en écrire
 d'autres. Relevé : [code-invente-2026-12-26.csv](mesures/code-invente-2026-12-26.csv).
+
+## Noms cités : cause et règle de décision (26 décembre 2026)
+
+**Le défaut**, plus large que le code inventé : la requête calcule un chiffre sans porter sur le
+nom que la question cite. Rejoué sur les 1 242 requêtes déjà relevées, il explique 29 réponses
+fausses : `ca-rade` (10), `ca-ciclables` et `ca-soleil` (6 chacune), `ca-braquet` (4),
+`origami-fabriques` (3).
+
+**Les deux pistes comparées, sans modèle.**
+
+| Piste | Ce qu'elle apporte | Ce qui lui manque |
+|---|---|---|
+| Chercher le nom **avant** la requête et le donner au modèle | la colonne, la valeur exacte et les identifiants, ou « introuvable » : ce que le schéma ne montre pas | rien n'oblige le modèle à s'en servir |
+| Contrôler **après** | voit 29 de ces fausses ; en manque une de `ca-braquet`, qui listait des produits sans rien calculer | sans la recherche, il ne sait pas quoi proposer à la place |
+
+La seconde a besoin de la première. Les deux sont donc dans la version mesurée, **N**
+([noms.py](../src/data_analyst_agent/agents/retrieval/noms.py)) :
+
+1. chaque nom est cherché dans les colonnes de libellés, accents, casse et petites fautes
+   ignorés. Un nom présent dans deux tables est donné avec les deux. **Seule la valeur trouvée est
+   montrée au modèle, jamais la liste** ;
+2. une réponse chiffrée dont la dernière requête ignore ce nom est refusée une fois. Si le modèle
+   insiste, elle porte un avertissement. S'il répond « introuvable », le total déjà calculé n'est
+   plus affiché.
+
+**Faux positifs.** Sur ces mêmes requêtes, aucune réponse juste n'est refusée, sauf une fois un
+code deviné au bon endroit (`casques-en-stock`). Sur 186 questions, 29 reçoivent un nom, aucun à
+tort. Les essais ont fait corriger trois erreurs : « tous » pris pour la ville de Tours,
+« Le Dérailleur, à Grenoble » qui exigeait aussi la ville, « 1re classe » filtrée par son niveau.
+
+**Limites connues.** Un nom absent écrit sans majuscule (« la presse hydraulique ») n'est pas vu.
+Une source qui n'a que des codes répond « introuvable », même quand le nom existe dans une autre.
+La recherche ajoute au plus 0,2 seconde par question sur les sources d'essai. Une colonne de plus
+de 5 000 libellés n'est pas lue, et plus aucun nom n'est alors déclaré introuvable.
+
+**Mesure prévue.** **A** est la version livrée (`e46771e`, même code que `fe473fb`), **N** la
+correction (`df6bec6`). 54 questions neuves
+([questions_noms_cites.py](../scripts/questions_noms_cites.py)) : 40 qui citent un nom, en
+2 passages, et 14 témoins, en 1 passage. En alternance, une demande à la fois. La recherche des
+noms n'a pas été essayée sur ces questions.
+
+**N est gardée si :**
+
+1. *Critère principal.* Sur les 40 questions, les fausses et sûres d'elles baissent d'au moins
+   10 points, et la borne haute à 95 % de l'écart est sous 0 ;
+2. sur les 40, les justes ne baissent pas ;
+3. sur les 14 témoins, N perd au plus 1 réponse juste, et n'ajoute aucun avertissement.
+
+Sinon, N est retirée du code. **Si N est gardée**, le contrôle d'après n'y reste que s'il a servi :
+il a refusé au moins une réponse, et ses refus finissent plus souvent en « juste » ou « ne sait
+pas » qu'en « fausse » ou « avertie ». Le journal note chaque refus. Tant qu'il n'en fait aucun, N
+se comporte comme la recherche seule : c'est elle qu'on garderait.
+
+**La règle est-elle atteignable ?** Calcul fait avant la mesure
+([puissance_noms_cites.py](../scripts/puissance_noms_cites.py)). Chaque question tire sa façon de
+répondre parmi celles déjà relevées sur A, ce qui donne environ 30 % de fausses.
+
+| Part des fautes évitée par N | Écart moyen attendu | Chances que la condition 1 soit tenue, 2 passages |
+|---|---|---|
+| 0 % | +1,4 point | 0 % |
+| 30 % | −7,9 | 32 % |
+| 50 % | −14,2 | 80 % |
+| 70 % | −20,2 | 96 % |
+| 90 % | −26,2 | 100 % |
+
+Le calcul compte 2 % de réponses abîmées par N. Un troisième passage n'y change presque rien :
+c'est le nombre de questions qui compte. Il suppose que A se trompe autant que sur les questions
+déjà posées, et cette part vient de 20 questions seulement. **Si A donne moins de 15 % de fausses,
+la mesure est dite « non concluante »** : N est retirée, sans conclure qu'elle est inutile.
+
+Règle écrite avant toute question posée au modèle.

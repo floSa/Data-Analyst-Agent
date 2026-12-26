@@ -62,6 +62,15 @@ JEUX = {
             ("temoinsdemo", "temoins-demo"),
         )
     },
+    **{
+        jeu: ["questions_noms_cites.py", "--jeu", nom]
+        for jeu, nom in (
+            ("cites", "cites"),
+            ("citesdemo", "cites-demo"),
+            ("tcites", "temoins-cites"),
+            ("tcitesdemo", "temoins-cites-demo"),
+        )
+    },
     "ndemo": [*NOUVELLES, "nouvelles-demo"],
 }
 
