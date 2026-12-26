@@ -1195,3 +1195,22 @@ cinq réponses fausses, trois de A et deux de B, sont rangées dans « ne sait p
 tournure négative (« aucune figure », « ne contient pas l'unité »). Relues à la main, les fausses
 sont donc 11 pour A et 15 pour B. Pour rejuger :
 `uv run python scripts/rejuger_durees.py docs/mesures/durees-2026-12-26.jsonl`.
+
+## Durées en heures et en minutes (26 décembre 2026)
+
+Le conseil donne en plus l'écriture en heures ou en minutes, selon l'unité que la question nomme.
+Relevé partiel, arrêté avant la fin pour libérer la carte : `docs/mesures/minutes-2026-12-26.jsonl`.
+
+| Réponses justes | Les 2 cas fautifs | Questions neuves |
+|---|---:|---:|
+| Version publiée | 4/8 | 18/20 |
+| Rédaction 1 (minutes en exemple, heures en note) | 8/8 | 17/20 |
+| Rédaction 2 (les deux en entier) | 8/8 | 13/15 |
+| **Retenue** (l'unité demandée seule) | **6/6** | **12/14** |
+
+- Le défaut visé (des jours entiers multipliés par 1 440) ne revient plus sur les deux cas.
+- **Aucun gain n'est montré sur les questions neuves**, que la version publiée réussit déjà.
+- Deux fausses avec la version retenue, toutes deux sur l'écart entre sessions successives
+  (Postgres) : des minutes annoncées comme des heures, et `EXTRACT(MINUTE …)`, qui ne rend que les
+  minutes de l'horloge.
+- Non mesuré avec la version retenue : les questions neuves sur DuckDB, `heures-client`, `heures-t2`.

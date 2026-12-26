@@ -76,6 +76,7 @@ JEUX = {
         for jeu, nom in (
             ("durees", "durees"),
             ("dureesdemo", "durees-demo"),
+            ("minutesdemo", "minutes-demo"),
             ("tdurees", "temoins-durees"),
             ("tdureesdemo", "temoins-durees-demo"),
         )
