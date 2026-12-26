@@ -1242,7 +1242,7 @@ au modèle ; de 30 à 200 ms, seulement si la question nomme une année.
 - Le premier essai notait à tort 10 réponses justes (« l'ancienneté au 31 décembre 2025 ») : un jour
   précis n'est plus lu comme une période. Le zéro est donc obtenu après correction sur ces mêmes
   réponses ; seules des questions neuves diront s'il tient.
-- Non rejoué : 924 réponses dont la requête n'est pas gardée, et 115 servies sans SQL.
+- Non rejoué : 924 réponses dont la question n'est pas dans les jeux relus, et 115 servies sans SQL.
 - La note ne corrige pas la phrase du modèle : « 0 € en 2024 » reste écrit, avec la note dessous.
 
 ### Périodes : règle de décision, écrite avant la mesure
