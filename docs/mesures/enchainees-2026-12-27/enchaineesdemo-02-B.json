@@ -1,0 +1,40 @@
+[
+ {
+  "question": "cause-puis-part",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "La cause d'incident réseau la plus rare est **coupure secteur** avec 52 incidents sur 240, soit environ **21,7 %**.\n\n4 lignes retournées — voir le tableau ci-dessous.\n\nCe qu'en dit le dictionnaire de `telemetrie` :\n> `cause` : Libellé libre : `coupure secteur`, `défaut modem`, `surchauffe`, `mise à jour logicielle`.",
+  "tableaux": [
+   "{\"columns\": [\"cause\", \"nb_incidents\", \"part_pourcent\"], \"rows\": [[\"coupure secteur\", 52, 21.666666666666668], [\"défaut modem\", 61, 25.416666666666668], [\"surchauffe\", 62, 25.833333333333332], [\"mise à jour logicielle\", 65, 27.083333333333332]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : agent système écarté (incident bbfa1444) — passe au planificateur",
+   "plan : analyze sur telemetrie — passe par le SQL : deux calculs enchaînés",
+   "retrieval : WITH etape_2 AS (\nSELECT cause, COUNT(*) as nb_incidents\nFROM incidents_reseau\nGROUP BY cause\nORDER BY nb_incidents ASC\n)\nSELECT \n    cause, \n    nb_incidents,\n    100.0 * nb_incidents / (SELECT COUNT(*) FROM incidents_reseau) as part_pourcent\nFROM etape_2",
+   "synthesize : phrase du modèle, puis tableau"
+  ],
+  "appels_llm": 14,
+  "duree_ms": 42196
+ },
+ {
+  "question": "periode-puis-rang",
+  "tirage": 1,
+  "verdict": "faux",
+  "phrase_seule": false,
+  "pourquoi": "« \\b4 ?(e|eme|ieme|nd|nde)\\b|quatrieme|ran » absent",
+  "reponse": "La période **2025-09** compte le plus de factures impayées (31 factures) et se trouve au **rang 1** en montant hors taxes totalisé.\n\n12 lignes retournées — voir le tableau ci-dessous.\n\nCe qu'en dit le dictionnaire de `facturation` :\n> `periode` : Mois facturé, `AAAA-MM`.\n> Ces relations **ne sont pas déclarées** : un classeur ne porte ni clé primaire ni clé étrangère. `lignes_facture.facture_id` désigne bien `factures.facture_id`, mais c'est le dictionnaire qui le dit, pas le schéma. C'est exactement ce que la base DuckDB `telemetrie`, elle, sait déclarer.\n> Feuille `factures` — 1 200 lignes",
+  "tableaux": [
+   "{\"columns\": [\"periode\", \"rang_montant_ht\"], \"rows\": [[\"2025-09\", 1], [\"2025-04\", 2], [\"2025-10\", 3], [\"2025-02\", 4], [\"2025-03\", 5], [\"2025-12\", 6], [\"2025-06\", 7], [\"2025-08\", 8], [\"2025-07\", 9], [\"2025-05\", 10], [\"2025-11\", 11], [\"2025-01\", 12]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : agent système écarté (incident c78b4776) — passe au planificateur",
+   "plan : query sur facturation",
+   "retrieval : SELECT periode, RANK() OVER (ORDER BY SUM(montant_ht_eur) DESC) as rang_montant_ht\nFROM factures\nWHERE statut_paiement = 'impayee'\nGROUP BY periode",
+   "synthesize : phrase du modèle, puis tableau"
+  ],
+  "appels_llm": 13,
+  "duree_ms": 41157
+ }
+]

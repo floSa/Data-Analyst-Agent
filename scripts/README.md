@@ -16,6 +16,8 @@ commandes — un script renommé casse des phrases ailleurs.
 | Script | Ce qu'il fait |
 |---|---|
 | [`manage_users.py`](manage_users.py) | créer, lister, désactiver, réactiver un compte, réinitialiser un mot de passe — le **seul** moyen d'ouvrir un compte. |
+| [`brouillon_dictionnaire.py`](brouillon_dictionnaire.py) | propose le dictionnaire d'une source et les questions à poser, sans rien écraser ([donner-le-sens-d-une-base.md](../docs/donner-le-sens-d-une-base.md)). |
+| [`couverture_dictionnaires.py`](couverture_dictionnaires.py) | liste les tables et colonnes qu'un dictionnaire ne décrit pas, et ceux que le plafond coupe. |
 | [`migrate_workspace_owner.py`](migrate_workspace_owner.py) | range sous un propriétaire les conversations d'une installation antérieure au cloisonnement ; à blanc par défaut. |
 | [`seed_titanic_postgres.py`](seed_titanic_postgres.py) | crée la base Postgres `titanic` du catalogue livré — deux tables jointes par clé étrangère. |
 
@@ -79,6 +81,7 @@ la [dernière section du relevé](../docs/releve-de-livraison.md#qwen35-4b-le-24
 | [`questions_enchainees.py`](questions_enchainees.py) | 37 questions dont le second calcul dépend du premier, et 10 témoins ; [`mesure_enchainees.py`](mesure_enchainees.py) les pose avec reprise, applique la règle et calcule la taille | les deux catalogues, choisis par le script | pas encore mesuré | — |
 | [`questions_rapporte.py`](questions_rapporte.py) | « combien X nous a-t-il rapporté ? » et ses voisines (28), noms demandés à une source qui n'a que des codes (45), et 14 témoins ; [`mesure_par_paquets.py`](mesure_par_paquets.py) les pose avec reprise et applique la règle | les deux catalogues, choisis par le script | « rapporté » : non concluant, retiré ; codes seuls : 5 fausses sur 39, puis 0, gardé | Qwen3.5-4B, 26 décembre 2026, 1 tirage |
 | [`questions_durees.py`](questions_durees.py) | 48 questions de durée ou d'écart entre deux dates, moitié Postgres, moitié DuckDB, et 21 témoins ; [`puissance_durees.py`](puissance_durees.py) calcule la taille, [`rejuger_durees.py`](rejuger_durees.py) rejuge un relevé gardé | les deux catalogues, choisis par `mesure_ab.py` | avec le conseil sur les durées : **80/96** (67/96 sans), **21/21** témoins | Qwen3.5-4B, 26 décembre 2026, 2 tirages et 1 |
+| [`questions_periodes.py`](questions_periodes.py) | 44 questions qui nomment une période : 20 absentes de la source, 4 en partie, 20 couvertes ; [`mesurer_periodes.sh`](mesurer_periodes.sh) lance tout et applique la règle, [`rejouer_periodes.py`](rejouer_periodes.py) relit sans modèle des réponses gardées | les deux catalogues | pas encore mesuré | écrit le 26 décembre 2026 |
 | [`mesure_croisement_de_sources.py`](mesure_croisement_de_sources.py) | une question qui porte sur **deux** sources reçoit-elle une réponse fondée ? | `sources/metier/catalogue.yaml` | **13/17** | après le retrait, 1 tirage |
 | [`mesure_sources_nommees.py`](mesure_sources_nommees.py) | ce que rend une question qui **nomme** ses sources — et ce qu'elle rend en trop | `sources/metier/catalogue.yaml` | **20/20** par tirage | après le retrait, 3 tirages |
 | [`mesure_fils_de_prediction.py`](mesure_fils_de_prediction.py) | quatorze fils où ce qu'un tour laisse derrière lui change le suivant | `sources/metier/catalogue.yaml` | **13/14** | mesure du matin, 1 tirage |

@@ -77,7 +77,7 @@ Règles, tableaux complets et essais écartés : [relevé de livraison](docs/rel
 
 - **Des réponses fausses restent plausibles.** Vérifier un chiffre avant de décider avec.
 - **« Combien ce client nous a-t-il rapporté ? »** reçoit parfois une description des sources au lieu d'un montant.
-- **Les questions en plusieurs étapes** sont irrégulières : 8 justes sur 45 sur un premier jeu, 80 sur 96 sur un autre. Mieux vaut poser les étapes une par une.
+- **Les questions en plusieurs étapes** se trompent encore souvent : 24 justes sur 37 questions neuves, contre 13 avant la correction du 27 décembre, et 11 fausses. Pour un chiffre important, poser les étapes une par une.
 - **Une conversation liée à une source** ne consulte pas toujours une autre source quand il le faudrait.
 - **Pas d'export** des tableaux et des graphiques, et pas d'ajout de source depuis l'interface.
 
@@ -119,7 +119,7 @@ Les tests : `uv run pytest`. Ils se passent de modèle ; ceux qui demandent Dock
 | Pour | Lire |
 |---|---|
 | Utiliser l'agent | [Guide utilisateur](docs/GUIDE-UTILISATEUR.md), [démonstration](docs/DEMONSTRATION.md) |
-| Brancher ses données | [Ajouter une source](docs/AJOUTER-UNE-SOURCE.md), [rédiger un dictionnaire](docs/rediger-un-dictionnaire-de-source.md) |
+| Brancher ses données | [Ajouter une source](docs/AJOUTER-UNE-SOURCE.md), [donner le sens d'une base](docs/donner-le-sens-d-une-base.md), [rédiger un dictionnaire](docs/rediger-un-dictionnaire-de-source.md) |
 | Installer et exploiter | [Installation](docs/INSTALLATION.md), [exploitation](docs/EXPLOITATION.md), [moteur](docs/MOTEUR.md) |
 | Comprendre et modifier | [Architecture](docs/ARCHITECTURE.md), [développement](docs/DEVELOPPEMENT.md), [dette technique](docs/axes-amelioration.md) |
 | Juger la qualité | [Livraison](docs/LIVRAISON.md), [relevé de livraison](docs/releve-de-livraison.md), [campagnes de mesure](scripts/README.md) |

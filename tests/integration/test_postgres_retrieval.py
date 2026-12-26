@@ -110,3 +110,14 @@ def test_l_ecriture_des_durees_conseillee_marche_sur_postgres(adapter: PostgresA
     valeurs = "(VALUES (DATE '2025-01-05'), (DATE '2025-01-02'), (DATE '2025-01-12')) AS t(d))"
     ligne = adapter.run(requete.replace("FROM t)", f"FROM {valeurs}"), max_rows=5).rows[0]
     assert float(ligne[0]) == 5.0
+
+
+@pytest.mark.parametrize("genre", ["TIMESTAMP", "DATE"])
+def test_l_ecriture_des_minutes_conseillee_marche_sur_postgres(adapter: PostgresAdapter, genre):
+    aide = aide_sur_les_durees("datediff", "postgresql", "Combien de minutes ?")
+    ecriture = next(m for m in aide.split("`") if m.endswith("/ 60.0"))
+    bornes = f"{genre} '2025-07-01 08:00:00' AS debut, {genre} '2025-07-02 12:30:00' AS fin"
+    minutes = float(
+        adapter.run(f"SELECT {ecriture} FROM (SELECT {bornes}) t", max_rows=5).rows[0][0]
+    )
+    assert minutes == (1710.0 if genre == "TIMESTAMP" else 1440.0)

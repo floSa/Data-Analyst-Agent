@@ -1,0 +1,97 @@
+[
+ {
+  "question": "produit-puis-client",
+  "tirage": 1,
+  "verdict": "faux",
+  "phrase_seule": false,
+  "pourquoi": "16 absent",
+  "reponse": "Voici les résultats des deux demandes :\n\n1. Le produit qui rapporte le plus de chiffre d'affaires est le **Vélo cargo Charrette** (VEL-07) avec un total de **323 700,00 €**.\n2. Pour ce produit précis, le client qui en achète le plus en unités est **Vélocité Bordeaux** (CLI-04), avec un total de **217 unités** commandées (hors commandes annulées).",
+  "tableaux": [
+   "{\"columns\": [\"code_client\", \"raison_sociale\", \"total_unites\"], \"rows\": [[\"CLI-04\", \"Vélocité Bordeaux\", 217]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : WITH etape_1 AS (\nSELECT p.code_produit, p.libelle, SUM(l.montant_ligne_eur) AS total_ca\nFROM lignes_commande l\nJOIN commandes c ON c.commande_id = l.commande_id\nJOIN produits p ON p.produit_id = l.produit_id\nWHERE c.statut <> 'ANN'\nGROUP BY p.code_produit, p.libelle\nORDER BY total_ca DESC\nLIMIT 1\n)\nSELECT cl.code_client, cl.raison_sociale, SUM(l.quantite) AS total_unites\nFROM lignes_commande l\nJOIN commandes c ON c.commande_id = l.commande_id\nJOIN clients cl ON cl.client_id = c.client_id\nWHERE c.statut <> 'ANN' AND l.produit_id = (SELECT produit_id FROM etape_1 WHERE code_produit = 'VEL-07')\nGROUP BY cl.code_client, cl.raison_sociale\nORDER BY total_unites DESC\nLIMIT 1",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 11,
+  "duree_ms": 40274
+ },
+ {
+  "question": "trimestre-puis-produit",
+  "tirage": 1,
+  "verdict": "faux",
+  "phrase_seule": false,
+  "pourquoi": "61 absent",
+  "reponse": "Le deuxième trimestre 2025 a vu partir le plus d'unités vendues (171 unités). En ce trimestre, c'est le produit ACC-03 (Porte-bagages Cargo léger) qui s'est le plus vendu avec 70 unités.",
+  "tableaux": [
+   "{\"columns\": [\"code_produit\", \"libelle\", \"unites_vendues\"], \"rows\": [[\"ACC-03\", \"Porte-bagages Cargo léger\", 70]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT \n    p.code_produit,\n    p.libelle,\n    SUM(l.quantite) AS unites_vendues\nFROM commandes c\nJOIN lignes_commande l ON l.commande_id = c.commande_id\nJOIN produits p ON p.produit_id = l.produit_id\nWHERE c.date_commande >= '2025-03-01' \n  AND c.date_commande < '2025-06-01'\n  AND c.statut <> 'ANN'\nGROUP BY p.code_produit, p.libelle\nORDER BY unites_vendues DESC\nLIMIT 1",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 8,
+  "duree_ms": 29947
+ },
+ {
+  "question": "moins-cher-puis-unites",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le vélo le moins cher au catalogue est le **Vélo de ville Flâneur** (VEL-01) à **549,00 €**. Nous en avons vendu **123 unités** (commandes non annulées).",
+  "tableaux": [
+   "{\"columns\": [\"unites_vendues\"], \"rows\": [[123]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT SUM(lc.quantite) AS unites_vendues\nFROM lignes_commande lc\nJOIN commandes c ON c.commande_id = lc.commande_id\nWHERE lc.produit_id = (SELECT produit_id FROM produits WHERE code_produit = 'VEL-01')\nAND c.statut <> 'ANN'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 20542
+ },
+ {
+  "question": "ville-puis-part",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "La ville qui rapporte le plus de chiffre d'affaires est **Bordeaux** avec **170 149,00 €**. Elle représente **11,37 %** du total global des ventes (**1 496 743,00 €**), selon le dictionnaire de la source qui exclut les commandes annulées.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> `ville` : Ville du revendeur.",
+  "tableaux": [
+   "{\"columns\": [\"part_pourcent\"], \"rows\": [[11.367950276032692]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : WITH etape_1 AS (\nSELECT c.ville, SUM(o.montant_total_eur) AS total_ca\nFROM commandes o\nJOIN clients c ON c.client_id = o.client_id\nWHERE o.statut <> 'ANN'\nGROUP BY c.ville\nORDER BY total_ca DESC\nLIMIT 1\n)\nSELECT \n    (SUM(o.montant_total_eur) * 100.0 / (SELECT SUM(totale) FROM (SELECT montant_total_eur AS totale FROM commandes WHERE statut <> 'ANN') t)) AS part_pourcent\nFROM commandes o\nJOIN clients c ON c.client_id = o.client_id\nWHERE c.ville = (SELECT ville FROM etape_1 WHERE total_ca = (SELECT total_ca FROM etape_1 ORDER BY total_ca DESC LIMIT 1))",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 12,
+  "duree_ms": 40510
+ },
+ {
+  "question": "commande-puis-rang",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le client **Cyclo Montpellier** a passé la plus grosse commande en montant (**31 886,00 €**). Il est classé au **rang 8** en unités achetées sur l’année.",
+  "tableaux": [
+   "{\"columns\": [\"raison_sociale\", \"rang\"], \"rows\": [[\"Cyclo Montpellier\", 8]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT e1.raison_sociale, r.rang\nFROM (\n    SELECT c.client_id, c.raison_sociale, o.montant_total_eur\n    FROM commandes o\n    JOIN clients c ON c.client_id = o.client_id\n    ORDER BY o.montant_total_eur DESC\n    LIMIT 1\n) e1\nJOIN (\n    SELECT client_id, RANK() OVER (ORDER BY SUM(quantite) DESC) AS rang\n    FROM lignes_commande lc\n    JOIN commandes o ON o.commande_id = lc.commande_id\n    WHERE o.statut <> 'ANN'\n    GROUP BY client_id\n) r ON e1.client_id = r.client_id",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 11,
+  "duree_ms": 48697
+ }
+]

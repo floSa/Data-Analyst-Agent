@@ -250,14 +250,14 @@ def test_une_colonne_de_date_sans_aucune_valeur_ne_donne_pas_de_periode():
     import duckdb
 
     from data_analyst_agent.agents.retrieval.duckdb_excel import DuckDBAdapter
-    from data_analyst_agent.agents.retrieval.faits import _colonne_de_date, _periode
+    from data_analyst_agent.agents.retrieval.faits import _colonne_de_date, lire_la_periode
 
     connexion = duckdb.connect(":memory:")
     connexion.execute("CREATE TABLE jours (jour DATE)")
     with closing(DuckDBAdapter(connexion, ["jours"])) as adaptateur:
         assert _colonne_de_date(adaptateur.schema()).colonne == ("jours", "jour")
 
-        assert _periode(adaptateur, "jours", "jour") is None
+        assert lire_la_periode(adaptateur, "jours", "jour") is None
 
 
 # --- la fraîcheur : un relevé se garde, il ne se fige pas ---------------------

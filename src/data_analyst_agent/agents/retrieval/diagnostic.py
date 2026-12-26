@@ -94,18 +94,35 @@ _JOURS = {
 # LAG reste seul dans la sous-requête, sans conversion : écrit `LAG(d::date) OVER`, le conseil
 # était recopié `LAG(d)::date OVER`, que Postgres refuse, et la boucle recommençait.
 _ECART = {"postgresql": "d::date - avant::date", "duckdb": "date_diff('day', avant, d)"}
+# Sans elle, le modèle comptait des jours entiers puis multipliait par 1 440 pour des minutes.
+# On ne montre que l'unité demandée. Les deux ensemble ont coïncidé avec des minutes rendues pour
+# des heures, mais l'erreur est revenue une fois sans elles : c'est une précaution, pas un remède.
+_SECONDES = {
+    "postgresql": "EXTRACT(EPOCH FROM fin::timestamp - debut::timestamp)",
+    "duckdb": "date_diff('second', debut, fin)",
+}
+_UNITES = {"heure": "/ 3600.0", "minute": "/ 60.0"}
 
 
-def aide_sur_les_durees(erreur: str, dialecte: str) -> str:
-    """Comment cette base compte des jours, si l'erreur vient d'un calcul de durée ("" sinon)."""
+def aide_sur_les_durees(erreur: str, dialecte: str, question: str = "") -> str:
+    """Comment cette base compte des jours, après un calcul de durée refusé.
+
+    Et des heures ou des minutes, si ``question`` en parle.
+    """
     if dialecte not in _JOURS or not _DUREE_REFUSEE.search(erreur):
         return ""
+    fines = "".join(
+        f" En {unite}s, sans passer par les jours : `{_SECONDES[dialecte]} {diviseur}`."
+        for unite, diviseur in _UNITES.items()
+        if re.search(rf"\b{unite}s?\b", question, re.IGNORECASE)
+    )
     return (
         f"DURÉES DANS CETTE BASE — le nombre entier de jours entre deux dates s'écrit "
         f"{_JOURS[dialecte]}. L'écart moyen entre deux lignes successives : "
         f"`WITH e AS (SELECT d, LAG(d) OVER (ORDER BY d) AS avant FROM t) "
         f"SELECT AVG({_ECART[dialecte]}) FROM e`. Pour des lignes successives d'un MÊME client "
         f"(machine, produit…), ajoute-le à la fenêtre : `OVER (PARTITION BY client ORDER BY d)`."
+        f"{fines}"
     )
 
 

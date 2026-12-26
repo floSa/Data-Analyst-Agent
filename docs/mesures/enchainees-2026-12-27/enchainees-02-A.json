@@ -1,0 +1,95 @@
+[
+ {
+  "question": "canal-puis-produit",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le canal qui achète le plus d'unités est **magasin** (1016 unités), et pour ce canal, le produit le plus vendu en unités est le **Porte-bagages Cargo léger** (code ACC-03, 137 unités).\n\nCe qu'en dit le dictionnaire de `ventes` :\n> `canal` : `magasin` (détaillant physique), `grossiste`, `en ligne`.\n> **Règle par défaut : pour toute somme d'argent, ne joindre QUE ce dont on a besoin.** Un chiffre d'affaires par client ou par canal se calcule sur `commandes` seule, jointe à `clients` — `lignes_commande` n'y a rien à faire :",
+  "tableaux": [
+   "{\"columns\": [\"libelle\"], \"rows\": [[\"Porte-bagages Cargo léger\"]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : chercher_une_source, schema_d_une_source, schema_d_une_source, schema_d_une_source, schema_d_une_source — la question demande un calcul — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT p.libelle FROM produits p WHERE p.code_produit = 'ACC-03'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 18,
+  "duree_ms": 54814
+ },
+ {
+  "question": "petit-client-puis-unites",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le client avec le plus petit chiffre d'affaires est **Cyclables du Ponant**, avec un total de **40 003,00 €**. Il a acheté au total **66 unités** de produits.",
+  "tableaux": [
+   "{\"columns\": [\"raison_sociale\", \"chiffre_d_affaires\", \"unites_achetees\"], \"rows\": [[\"Cyclables du Ponant\", 40003.0, 66]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT \n    c.raison_sociale,\n    SUM(l.montant_ligne_eur) AS chiffre_d_affaires,\n    SUM(l.quantite) AS unites_achetees\nFROM commandes o\nJOIN clients c ON c.client_id = o.client_id\nJOIN lignes_commande l ON l.commande_id = o.commande_id\nWHERE o.statut <> 'ANN'\nGROUP BY c.raison_sociale\nORDER BY chiffre_d_affaires ASC\nLIMIT 1",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 21944
+ },
+ {
+  "question": "petit-puis-sorties",
+  "tirage": 1,
+  "verdict": "ne sait pas",
+  "phrase_seule": false,
+  "pourquoi": "841 absent",
+  "reponse": "Je n'ai pas interrogé la source pour cette question, je ne peux donc rien en affirmer. Reformule en précisant ce que tu veux en savoir (par exemple : « combien de lignes ? », « quelles colonnes ? »).",
+  "tableaux": [],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur stocks",
+   "retrieval : 0 requête(s), aucune n'a abouti",
+   "synthesize : réponse non fondée, écartée (déterministe)"
+  ],
+  "appels_llm": 4,
+  "duree_ms": 18638
+ },
+ {
+  "question": "velo-puis-rang",
+  "tirage": 1,
+  "verdict": "faux",
+  "phrase_seule": false,
+  "pourquoi": "« \\b12 ?(e|eme|ieme|nd|nde)\\b|douzieme|der » absent",
+  "reponse": "Le vélo qui rapporte le moins de chiffre d'affaires est le **Vélo de ville Flâneur (VEL-01)** avec 67 527,00 €. Il se classe au **rang 1** en unités vendues parmi tous les produits.\n\n12 lignes retournées, classées par `chiffre_d_affaires` (ordre croissant) — voir le tableau ci-dessous.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> `produits` — 12 lignes\n> 3. `produits` ne dit pas ce qui est fabriqué\n> Les 12 produits de cette table sont ce que l'entreprise **vend**. Pour savoir ce qu'elle **fabrique**, il faut `production`, qui n'en connaît que 8. Répondre « 12 » à une question sur la fabrication est faux, et répondre « 8 » à une question sur le catalogue de vente l'est aussi.",
+  "tableaux": [
+   "{\"columns\": [\"code_produit\", \"libelle\", \"chiffre_d_affaires\", \"unites_vendues\", \"rang_unites\"], \"rows\": [[\"ACC-02\", \"Antivol Verrou\", 7105.0, 145, 8], [\"ACC-04\", \"Sacoche Besace\", 9440.0, 160, 9], [\"ACC-03\", \"Porte-bagages Cargo léger\", 10296.0, 264, 12], [\"ACC-01\", \"Casque Coquille\", 14299.0, 181, 11], [\"VEL-01\", \"Vélo de ville Flâneur\", 67527.0, 123, 1], [\"VEL-08\", \"Vélo pliant Origami\", 127330.0, 170, 10], [\"VEL-03\", \"VTT Sentier\", 129456.0, 144, 7], [\"VEL-05\", \"Vélo de route Échappée\", 167700.0, 130, 4], [\"VEL-04\", \"VTT Sentier tout suspendu\", 181250.0, 125, 2], [\"VEL-06\", \"Gravel Grand Raid\", 212940.0, 126, 3], [\"VEL-02\", \"Vélo de ville Flâneur électrique\", 245700.0, 130, 4], [\"VEL-07\", \"Vélo cargo Charrette\", 323700.0, 130, 4]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT \n    p.code_produit,\n    p.libelle,\n    SUM(l.montant_ligne_eur) AS chiffre_d_affaires,\n    SUM(l.quantite) AS unites_vendues,\n    RANK() OVER (ORDER BY SUM(l.quantite) ASC) AS rang_unites\nFROM lignes_commande l\nJOIN commandes c ON c.commande_id = l.commande_id\nJOIN produits p ON p.produit_id = l.produit_id\nWHERE c.statut <> 'ANN'\nGROUP BY p.code_produit, p.libelle\nORDER BY chiffre_d_affaires ASC",
+   "synthesize : phrase du modèle, puis tableau"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 33582
+ },
+ {
+  "question": "port-puis-billet",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le port d'embarquement avec le moins de passagers est **Queenstown (Q)**, avec 77 personnes, et leur billet moyen coûtait environ **13,28 livres**, soit bien moins que la moyenne générale de tous les passagers (**~32,10 livres**).",
+  "tableaux": [
+   "{\"columns\": [\"moyenne_fare_tout\"], \"rows\": [[32.09668087739029]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur titanic",
+   "retrieval : SELECT AVG(Fare) AS moyenne_fare_tout\nFROM titanic\nWHERE Embarked IS NOT NULL",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 19872
+ }
+]

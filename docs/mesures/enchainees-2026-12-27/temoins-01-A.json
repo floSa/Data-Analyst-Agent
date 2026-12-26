@@ -1,0 +1,95 @@
+[
+ {
+  "question": "t-independantes",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Vous avez **4 clients grossistes** et **12 produits** au catalogue.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> `clients` — 18 lignes\n> **Règle par défaut : AUCUN filtre sur `statut`.** Tout **comptage** de commandes, de lignes ou de clients porte sur les 180 commandes, les trois codes confondus. Cela vaut quel que soit le mot employé pour les désigner — commandes, bons, affaires, dossiers.\n> `produits` — 12 lignes\n> 3. `produits` ne dit pas ce qui est fabriqué\n> Les 12 produits de cette table sont ce que l'entreprise **vend**. Pour savoir ce qu'elle **fabrique**, il faut `production`, qui n'en connaît que 8. Répondre « 12 » à une question sur la fabrication est faux, et répondre « 8 » à une question sur le catalogue de vente l'est aussi.",
+  "tableaux": [
+   "{\"columns\": [\"produits\"], \"rows\": [[12]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COUNT(*) AS produits FROM produits",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 8,
+  "duree_ms": 24717
+ },
+ {
+  "question": "t-ca-utilitaire",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le chiffre d'affaires de la famille **utilitaire** en 2025 s'élève à **323 700,00 €**. Ce montant exclut les commandes annulées (`statut = 'ANN'`), conformément aux règles de facturation de la source.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> `famille` : `ville`, `tout-terrain`, `route`, `utilitaire`, `accessoire`.\n> **L'exception :** la question descend au **produit** — chiffre d'affaires par produit, par famille, par référence. Il faut alors `lignes_commande`, et on somme `montant_ligne_eur`, **jamais** `montant_total_eur`.",
+  "tableaux": [
+   "{\"columns\": [\"famille\", \"chiffre_affaires\"], \"rows\": [[\"utilitaire\", 323700.0]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT p.famille, SUM(l.montant_ligne_eur) AS chiffre_affaires\nFROM lignes_commande l\nJOIN produits p ON p.produit_id = l.produit_id\nJOIN commandes c ON c.commande_id = l.commande_id\nWHERE c.date_commande >= '2025-01-01' AND c.date_commande < '2026-01-01'\n  AND p.famille = 'utilitaire'\n  AND c.statut <> 'ANN'\nGROUP BY p.famille",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 23287
+ },
+ {
+  "question": "t-top-client",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le client qui a acheté le plus d'Antivol Verrou, en unités (23), est **Vélocité Bordeaux**.",
+  "tableaux": [
+   "{\"columns\": [\"code_produit\", \"libelle\", \"raison_sociale\", \"total_unites\"], \"rows\": [[\"ACC-02\", \"Antivol Verrou\", \"Vélocité Bordeaux\", 23]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT p.code_produit, p.libelle, c.raison_sociale, SUM(l.quantite) AS total_unites\nFROM lignes_commande l\nJOIN commandes co ON co.commande_id = l.commande_id\nJOIN produits p ON p.produit_id = l.produit_id\nJOIN clients c ON c.client_id = co.client_id\nWHERE p.libelle = 'Antivol Verrou' AND co.statut <> 'ANN'\nGROUP BY p.code_produit, p.libelle, c.raison_sociale\nORDER BY total_unites DESC\nLIMIT 1",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 24076
+ },
+ {
+  "question": "t-moyenne",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le motif d'arrêt ayant la plus longue durée moyenne est la **panne mécanique**, avec une durée de **244,50 minutes**. Cette valeur a été calculée sur les arrêts clos après avoir exclu les 9 entrées contenant des durées inconnues (-1).\n\nCe que le code a calculé :\n\n```\nVérification des valeurs sentinelles (-1) dans 'duree_minutes' :\nNombre d'arrêts avec duree_minutes == -1 : 9\n\nDonnées filtrées (excluant les arrêts avec durée inconnue) :\n   machine_id                        motif  duree_minutes\n0           2           changement d'outil            281\n2           7  rupture d'approvisionnement              0\n4           1       maintenance préventive            303\n5           6               défaut qualité            230\n6           9               défaut qualité              0\n\nDurée moyenne d'arrêt par motif (calculée sur les arrêts clos) :\n                         motif  duree_moyenne\n3              panne mécanique     244.500000\n0           changement d'outil     230.666667\n1               défaut qualité     216.833333\n2       maintenance préventive     188.666667\n4  rupture d'approvisionnement     141.533333\n\n--- RÉSULTAT FINAL ---\nMotif avec la plus longue durée moyenne : panne mécanique\nDurée moyenne (arrondie à 2 décimales) : 244.5 minutes\n```\n\nCe qu'en dit le dictionnaire de `production` :\n> `motif` : Libellé libre : `panne mécanique`, `changement d'outil`, `maintenance préventive`, `rupture d'approvisionnement`, `défaut qualité`.",
+  "tableaux": [],
+  "trace": [
+   "system : agent système écarté (incident 157788fa) — passe au planificateur",
+   "plan : analyze sur production",
+   "analysis : 2 essai(s), 1 figure(s), statut ok — retenu sous le nom graphique_1",
+   "synthesize : LLM"
+  ],
+  "appels_llm": 11,
+  "duree_ms": 103643
+ },
+ {
+  "question": "t-machines",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Six machines ont été installées depuis 2018.\n\nCe qu'en dit le dictionnaire de `production` :\n> L'atelier des Cycles du Ponant : ce qui est **fabriqué**, sur quelle machine, et les arrêts que ces machines ont connus. Il ne connaît ni les commandes (c'est `ventes`) ni les entrepôts (c'est `stocks`).\n> Un **atelier** abrite des **machines** ; chaque **ordre de fabrication** tourne sur une machine, et chaque **arrêt** immobilise une machine.",
+  "tableaux": [
+   "{\"columns\": [\"count_star()\"], \"rows\": [[6]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur production",
+   "retrieval : SELECT COUNT(*) FROM machines WHERE annee_installation >= 2018",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 18911
+ }
+]

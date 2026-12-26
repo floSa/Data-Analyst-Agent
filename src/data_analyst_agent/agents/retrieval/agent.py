@@ -50,6 +50,7 @@ from data_analyst_agent.agents.retrieval.etapes import (
 )
 from data_analyst_agent.agents.retrieval.etapes import consigne as consigne_des_etapes
 from data_analyst_agent.agents.retrieval.noms import Liens, relier
+from data_analyst_agent.agents.retrieval.periodes import periode_non_couverte
 from data_analyst_agent.agents.retrieval.renommage import grandeur_renommee
 from data_analyst_agent.agents.retrieval.sql import (
     DatabaseAdapter,
@@ -322,7 +323,7 @@ def _retour_d_erreur(deps: RetrievalDeps, query: str, erreur: str) -> str:
         relations = colonnes_exposees(query, deps.adapter.schema())
         if relations:
             faits.append(pour_le_modele(relations))
-    if aide := aide_sur_les_durees(erreur, deps.adapter.dialect):
+    if aide := aide_sur_les_durees(erreur, deps.adapter.dialect, deps.question):
         faits.append(aide)
     return "\n".join([f"ERREUR SQL : {erreur}", *faits, "Corrige la requête et réessaie."])
 
@@ -535,6 +536,9 @@ def run_retrieval(
         deps.avertissement = "\n\n".join(m for m in (avis, deps.avertissement) if m)
     elif introuvable:
         resume, result, deps.avertissement = introuvable, None, ""
+    if not introuvable or garder:
+        absente = periode_non_couverte(question, adapter, [q.sql for q in deps.executed if q.ok])
+        deps.avertissement = "\n\n".join(m for m in (deps.avertissement, absente) if m)
     return RetrievalResult(
         summary=resume,
         sql=sql,

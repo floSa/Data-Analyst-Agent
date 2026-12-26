@@ -1,0 +1,38 @@
+[
+ {
+  "question": "cause-puis-part",
+  "tirage": 1,
+  "verdict": "ne sait pas",
+  "phrase_seule": false,
+  "pourquoi": "21.67 absent",
+  "reponse": "L'analyse n'a pas abouti : le code produit n'a pas pu s'exécuter après 3 tentative(s). Reformule ou précise ta demande (le détail technique est dans la trace).\n\nCe qu'en dit le dictionnaire de `telemetrie` :\n> `cause` : Libellé libre : `coupure secteur`, `défaut modem`, `surchauffe`, `mise à jour logicielle`.\n\nDonnées tronquées : releves_puissance coupée(s) à 10000 lignes (réglage DAA_ANALYSIS_TABLE_MAX_ROWS) — tout agrégat qui porte sur elles (somme, moyenne, comptage) décrit cet échantillon, pas la table entière.",
+  "tableaux": [],
+  "trace": [
+   "system : agent système écarté (incident b5406f11) — passe au planificateur",
+   "plan : analyze sur telemetrie",
+   "analysis : 3 essai(s), 0 figure(s), statut error — ^",
+   "synthesize : LLM"
+  ],
+  "appels_llm": 11,
+  "duree_ms": 72623
+ },
+ {
+  "question": "periode-puis-rang",
+  "tirage": 1,
+  "verdict": "faux",
+  "phrase_seule": false,
+  "pourquoi": "« \\b4 ?(e|eme|ieme|nd|nde)\\b|quatrieme|ran » absent",
+  "reponse": "12 lignes retournées, classées par `nb_factures_impayees` puis `montant_ht_total` (ordre décroissant) — voir le tableau ci-dessous.\n\nCe qu'en dit le dictionnaire de `facturation` :\n> `periode` : Mois facturé, `AAAA-MM`.\n> Ces relations **ne sont pas déclarées** : un classeur ne porte ni clé primaire ni clé étrangère. `lignes_facture.facture_id` désigne bien `factures.facture_id`, mais c'est le dictionnaire qui le dit, pas le schéma. C'est exactement ce que la base DuckDB `telemetrie`, elle, sait déclarer.\n> Feuille `factures` — 1 200 lignes",
+  "tableaux": [
+   "{\"columns\": [\"periode\", \"nb_factures_impayees\", \"montant_ht_total\"], \"rows\": [[\"2025-09\", 31, 16115.980000000001], [\"2025-02\", 23, 10000.06], [\"2025-08\", 22, 9067.689999999999], [\"2025-04\", 21, 10424.77], [\"2025-10\", 20, 10261.619999999997], [\"2025-03\", 20, 9965.119999999999], [\"2025-12\", 20, 9831.58], [\"2025-05\", 19, 8108.36], [\"2025-07\", 18, 8669.09], [\"2025-01\", 18, 6518.11], [\"2025-06\", 17, 9583.019999999999], [\"2025-11\", 16, 8108.070000000001]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : agent système écarté (incident c16679ab) — passe au planificateur",
+   "plan : query sur facturation",
+   "retrieval : SELECT\n    f.periode,\n    COUNT(*) AS nb_factures_impayees,\n    SUM(f.montant_ht_eur) AS montant_ht_total\nFROM factures f\nWHERE f.statut_paiement = 'impayee'\nGROUP BY f.periode\nORDER BY nb_factures_impayees DESC, montant_ht_total DESC",
+   "synthesize : résumé déterministe (multi-lignes)"
+  ],
+  "appels_llm": 10,
+  "duree_ms": 56114
+ }
+]

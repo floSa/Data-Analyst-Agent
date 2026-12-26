@@ -1,0 +1,97 @@
+[
+ {
+  "question": "cause-puis-bornes",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "La cause d'incident réseau la plus fréquente est « mise à jour logicielle » avec 65 incidents, selon le dictionnaire de la source. Elle a touché 58 bornes différentes.\n\nCe qu'en dit le dictionnaire de `telemetrie` :\n> `cause` : Libellé libre : `coupure secteur`, `défaut modem`, `surchauffe`, `mise à jour logicielle`.",
+  "tableaux": [
+   "{\"columns\": [\"nb_bornes\"], \"rows\": [[58]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : agent système écarté (incident b22bda32) — passe au planificateur",
+   "plan : analyze sur telemetrie — passe par le SQL : deux calculs enchaînés",
+   "retrieval : WITH etape_1 AS (\nSELECT cause, COUNT(*) as nb_incidents\nFROM incidents_reseau\nGROUP BY cause\nORDER BY nb_incidents DESC\nLIMIT 1\n)\nSELECT COUNT(DISTINCT borne_id) as nb_bornes\nFROM incidents_reseau\nWHERE cause = (SELECT cause FROM etape_1)",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 12,
+  "duree_ms": 38211
+ },
+ {
+  "question": "chaude-puis-incidents",
+  "tirage": 1,
+  "verdict": "faux",
+  "phrase_seule": false,
+  "pourquoi": "« brn-0119 » absent",
+  "reponse": "La borne ayant relevé la température la plus haute est la **borne 119** (56,8 °C), et elle a connu **2 incidents réseau**.",
+  "tableaux": [
+   "{\"columns\": [\"nb_incidents\"], \"rows\": [[2]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : chercher_une_source, schema_d_une_source, schema_d_une_source, schema_d_une_source, schema_d_une_source — la question demande un calcul — passe au planificateur",
+   "plan : query sur telemetrie",
+   "retrieval : WITH etape_1 AS (\nSELECT borne_id, MAX(temperature_c) AS temp_max\nFROM releves_puissance\nGROUP BY borne_id\nORDER BY temp_max DESC\nLIMIT 1\n)\nSELECT COUNT(*) AS nb_incidents\nFROM incidents_reseau\nWHERE borne_id = (SELECT borne_id FROM etape_1)",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 13,
+  "duree_ms": 36590
+ },
+ {
+  "question": "technicien-puis-stations",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le technicien **TECH-07** a réalisé le plus grand nombre d'interventions (**60**), et il est passé sur **50 stations différentes**.\n\nCe qu'en dit le dictionnaire de `interventions` :\n> La main courante de la maintenance : un signalement par ligne, 900 lignes sur l'année 2025. Saisie par les techniciens, avec ce que ça implique — elle désigne les stations comme on les lit sur le terrain, et laisse des cases vides.\n> `technicien` : Matricule anonymisé, `TECH-nn`.\n> 108 lignes sur 900 portent `-1`, soit environ 12,0 %. Le technicien n'a pas relevé la durée ; le fichier ne sait pas représenter une absence autrement.",
+  "tableaux": [
+   "{\"columns\": [\"nb_stations_diff\"], \"rows\": [[50]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : chercher_une_source, schema_d_une_source, schema_d_une_source, schema_d_une_source — la question demande un calcul — passe au planificateur",
+   "plan : query sur interventions",
+   "retrieval : WITH etape_1 AS (\nSELECT technicien, COUNT(*) as nb_interventions\nFROM interventions\nGROUP BY technicien\nORDER BY nb_interventions DESC\nLIMIT 1\n)\nSELECT COUNT(DISTINCT station_libelle) as nb_stations_diff\nFROM interventions\nWHERE technicien = (SELECT technicien FROM etape_1)",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 12,
+  "duree_ms": 37405
+ },
+ {
+  "question": "client-puis-impayees",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le client **CLI-0532** a le plus gros montant hors taxes facturé sur l'année (**3 597,61 €**) et dispose de **3 factures impayées**.\n\nCe qu'en dit le dictionnaire de `facturation` :\n> Ces relations **ne sont pas déclarées** : un classeur ne porte ni clé primaire ni clé étrangère. `lignes_facture.facture_id` désigne bien `factures.facture_id`, mais c'est le dictionnaire qui le dit, pas le schéma. C'est exactement ce que la base DuckDB `telemetrie`, elle, sait déclarer.\n> Feuille `factures` — 1 200 lignes",
+  "tableaux": [
+   "{\"columns\": [\"nb_factures_impayees\"], \"rows\": [[3]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur facturation",
+   "retrieval : WITH etape_1 AS (\nSELECT code_client, SUM(montant_ht_eur) AS total_montant_ht\nFROM factures\nWHERE date_emission >= '2025-01-01' AND date_emission < '2026-01-01'\nGROUP BY code_client\nORDER BY total_montant_ht DESC\nLIMIT 1\n)\nSELECT COUNT(*) AS nb_factures_impayees\nFROM factures\nWHERE code_client = (SELECT code_client FROM etape_1)\n  AND statut_paiement = 'impayee'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 8,
+  "duree_ms": 27635
+ },
+ {
+  "question": "tarif-puis-part",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le code tarif **BASE** porte le plus de lignes de facture (1 256 lignes) et représente **26,26 %** du montant hors taxes total des lignes.",
+  "tableaux": [
+   "{\"columns\": [\"code_tarif\", \"somme_ht_ligne\", \"part_pourcent\"], \"rows\": [[\"BASE\", 167444.23999999996, 26.260443080433173]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur facturation",
+   "retrieval : SELECT \n    l.code_tarif,\n    SUM(l.montant_ht_eur) as somme_ht_ligne,\n    100.0 * SUM(l.montant_ht_eur) / (SELECT SUM(montant_ht_eur) FROM lignes_facture) as part_pourcent\nFROM lignes_facture l\nGROUP BY l.code_tarif\nORDER BY somme_ht_ligne DESC\nLIMIT 1",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 24511
+ }
+]

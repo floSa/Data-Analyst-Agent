@@ -255,6 +255,9 @@ Chaque somme est jugée dans sa portée : requête principale, sous-requête, `W
 
 Une réponse fondée sur une requête encore fautive est renvoyée **une** fois au modèle ; s'il insiste, elle est servie avec l'avertissement.
 
+**Période absente (`periodes.py`).**
+Quand la question nomme une période avec son année, les bornes des colonnes de date lues par la requête sont relevées dans la base. Si la période n'y est pas, ou en partie seulement, la réponse se termine par « À noter : « 2024 » n'est pas dans ces données, qui vont du … au … ». Le modèle n'est pas prévenu et sa réponse ne change pas. Le contrôle se tait dès qu'une des colonnes couvre la période, et pour un jour précis. Il ne lit ni une période sans année, ni les calculs en Python.
+
 **Grandeur absente (`renommage.py`).**
 Un alias du SQL reprend un mot de la question que ni le schéma ni le dictionnaire ne connaissent : le modèle est prévenu une fois, et la réponse indique avec quelle colonne le chiffre est calculé. Le contrôle ne refuse rien : « panier moyen » n'est pas un nom de colonne et se calcule. Il ne voit ni un alias neutre (`c.ville` pour « par région »), ni le code Python d'une analyse.
 
