@@ -95,8 +95,8 @@ _JOURS = {
 # était recopié `LAG(d)::date OVER`, que Postgres refuse, et la boucle recommençait.
 _ECART = {"postgresql": "d::date - avant::date", "duckdb": "date_diff('day', avant, d)"}
 # Sans elle, le modèle comptait des jours entiers puis multipliait par 1 440 pour des minutes.
-# On ne montre que l'unité demandée : avec les deux sous les yeux, il a recopié « / 60.0 » pour des
-# heures (124,1 « heures » au lieu de 2,07), deux fois et sous deux rédactions du conseil.
+# On ne montre que l'unité demandée. Les deux ensemble ont coïncidé avec des minutes rendues pour des
+# heures, mais l'erreur est revenue une fois sans elles : c'est une précaution, pas un remède.
 _SECONDES = {
     "postgresql": "EXTRACT(EPOCH FROM fin::timestamp - debut::timestamp)",
     "duckdb": "date_diff('second', debut, fin)",
