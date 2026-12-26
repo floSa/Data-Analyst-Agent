@@ -545,7 +545,7 @@ c'est la partie qu'on ne retrouve pas dans un diff.
   sur le fichier embarqué.
 - **Statut** : Ouvert.
 
-### Aucun fichier `LICENSE`
+### Fichier `LICENSE` (fait le 26 décembre 2026)
 
 - **Où** : racine du dépôt
 - **Problème** : le README annonce MIT pour le code applicatif, et
@@ -596,7 +596,7 @@ c'est la partie qu'on ne retrouve pas dans un diff.
 | — | Un artefact désigné et jamais produit ne se disait pas | **Corrigé** | Était : une figure neuve rendue en silence sur « remontre-moi le camembert que tu avais fait ». L'absence est avouée en tête de réponse, et le tour continue |
 | — | Correspondance déclarée jamais relue contre la source | **Corrigé** | Était : une colonne déclarée inexistante était silencieusement réparée par l'agent SQL (4 tirages sur 4), ou rendait une erreur qui accusait les données. Refusée avant la requête, 2 appels au lieu de 5 |
 | P1 | Migration des conversations réelles jamais exécutée | Ouvert | Les fils existants restent hors de l'arborescence par utilisateur |
-| P1 | Aucun fichier `LICENSE` | Ouvert | L'annonce MIT du README est sans portée |
+| P1 | Aucun fichier `LICENSE` | Fait le 26/12/2026 | `LICENSE` MIT ajouté |
 | P2 | argon2 non plafonné face au pool de threads | Ouvert | Une rafale de connexions réserve ~2,5 Gio |
 | P2 | `resolve()` réécrit les sessions à chaque requête | Ouvert | Contention d'écriture quand la charge monte |
 | P2 | `list()` en O(n) sur tous les fils | Ouvert | Latence croissante de l'écran d'accueil |

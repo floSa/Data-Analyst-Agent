@@ -127,4 +127,4 @@ Les tests : `uv run pytest`. Ils se passent de modèle ; ceux qui demandent Dock
 
 ## Licence
 
-Le dépôt n'a pas encore de fichier `LICENSE` : aucun droit de réutilisation n'est donc accordé. Les composants utilisés sont sous licences MIT, BSD ou Apache-2.0 ([liste](docs/ARCHITECTURE.md#9-licences--composants)). Les poids du modèle suivent la licence de leur éditeur.
+Projet sous licence [MIT](LICENSE). Les composants utilisés sont sous licences MIT, BSD ou Apache-2.0 ([liste](docs/ARCHITECTURE.md#9-licences--composants)). Les poids du modèle suivent la licence de leur éditeur.
