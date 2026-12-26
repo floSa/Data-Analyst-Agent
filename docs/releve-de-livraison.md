@@ -1195,3 +1195,80 @@ cinq réponses fausses, trois de A et deux de B, sont rangées dans « ne sait p
 tournure négative (« aucune figure », « ne contient pas l'unité »). Relues à la main, les fausses
 sont donc 11 pour A et 15 pour B. Pour rejuger :
 `uv run python scripts/rejuger_durees.py docs/mesures/durees-2026-12-26.jsonl`.
+
+## Questions enchaînées : cause des échecs (26 décembre 2026)
+
+**Les deux jeux ne mesurent pas la même chose.** Le jeu « 45 » est fait de 15 questions posées 3 fois
+([mesure_questions_en_etapes.py](../scripts/mesure_questions_en_etapes.py)), le jeu « 96 » de 24
+questions posées 4 fois (`inedites-etapes`). L'écart vient surtout des questions :
+
+- 3 des 15 demandent une seconde source, hors de portée d'une conversation liée. 1 demande de
+  comparer une prédiction au réel. 6 autres demandent une part, un rang ou une comparaison à
+  l'ensemble, contre 2 des 24 ;
+- 7 des 24 portent sur une période absente, où il suffit de le dire : 28 réponses sur 96 ;
+- 3 des 15 se lisaient de deux façons et sont **reformulées** : « de peu », et « s'arrête le plus »
+  (en nombre ou en durée ?), deux fois. Leurs prochains résultats ne se comparent plus aux anciens.
+
+**Rejeu sur la version publiée : 0 juste sur 5 réponses, arrêté à la cinquième question** pour laisser
+la carte à une autre mesure. Ce n'est pas un nouveau score du jeu. Les réponses étaient les mêmes que
+le 25 décembre pour trois questions sur cinq. Le classement ci-dessous s'appuie donc sur les relevés
+gardés : version filtre seul du 25 décembre pour 87 réponses, version adoptée le 26 pour 96. Seule la
+dernière requête de chaque réponse y est conservée. Classement fait à la main.
+
+| Étape fautive | Échecs sur 71 | Exemple |
+|---|---:|---|
+| Découpage : une seule requête pour deux calculs | 15 | « GROUP BY client, produit LIMIT 1 » rend le plus gros couple, pas le meilleur client |
+| Première étape fausse | 11 | les ventes d'un trimestre prises pour celles d'un semestre |
+| Grandeur ou période absente, plafond atteint au lieu de le dire | 10 | la marge, l'année 2024 |
+| Dernière étape oubliée | 9 | « quelle part ? » reçoit une somme, « quel rang ? » une liste |
+| Seconde source nécessaire | 9 | fabriqué dans `production`, vendu dans `ventes` |
+| Analyse en Python en panne ou fausse | 9 | le planificateur choisit du code pour deux calculs simples |
+| Premier résultat perdu en route | 5 | le bon entrepôt, puis le produit le plus sorti de tous |
+| Autres (aucune requête, plafond, calcul de tête) | 3 | |
+
+## Questions enchaînées : correction préparée, pas encore mesurée
+
+**Ce que fait le code** (`agents/retrieval/etapes.py`), quand une demande dépend de la précédente :
+
+1. la question est découpée dans ses propres mots, sans appel au modèle ;
+2. le résultat de chaque requête réussie devient une table, `etape_1`, que la suivante peut lire :
+   la base le recalcule, rien n'est recopié ;
+3. avant de servir, le code vérifie que la part ou le rang demandé est calculé, que deux classements
+   n'ont pas été mêlés, et que le premier résultat a été repris. Sinon il renvoie la réponse une fois ;
+4. la question passe par le SQL même si le planificateur voulait du Python, sauf graphique ou test.
+
+Une question simple reçoit le même texte qu'avant. Le découpage en requêtes séparées, essayé le
+25 décembre, avait échoué parce que « quelle part ? », posée seule, perdait son total : ici le modèle
+garde la question entière.
+
+**Vérifié sans modèle.** Rejoué sur les 183 réponses gardées, le contrôle en renvoie 14 des 37 fausses
+et 5 des 112 justes (un aller-retour de plus). C'est approché : le premier résultat est remplacé par
+la bonne réponse, et deux des 14 demandent en fait une autre source. Une première version renvoyait
+49 justes sur 112 : elle a été corrigée.
+**L'effet sur les réponses est inconnu** tant que la mesure n'a pas eu lieu.
+
+**Ce que la correction ne vise pas** : première étape fausse, grandeur absente, seconde source.
+
+### Règle de décision, écrite avant la mesure
+
+A est la version publiée (`ca176cb`), B la même avec la correction (`7f0cfe2`). Un passage de 47
+questions neuves ([questions_enchainees.py](../scripts/questions_enchainees.py)) par version : 37
+enchaînées, 10 témoins. Une demande à la fois, une heure et demie au plus, délais non exploitables.
+La correction est gardée si :
+
+1. sur les questions enchaînées, les justes gagnent au moins 10 points et la borne basse à 95 %
+   de l'écart est au-dessus de 0 ;
+2. leurs réponses fausses n'augmentent pas ;
+3. au plus 1 témoin juste est perdu.
+
+Il faut au moins 30 questions enchaînées posées aux deux versions ; sinon on reprend la mesure sans
+rien décider. Une réponse perdue par une panne du service est reposée. Si une condition échoue, la
+correction est retirée. Ni les questions ni la règle ne changent après le départ.
+
+**Chances de tenir les conditions 1 et 2**, avec 60 % de justes au départ et 5 % de justes abîmées :
+
+| Part des échecs réparée | 0 % | 20 % | 30 % | 40 % | 50 % | 60 % | 70 % |
+|---|---|---|---|---|---|---|---|
+| Règle tenue | 0 % | 16 % | 35 % | 58 % | 70 % | 86 % | 89 % |
+
+Un gain de moins de 15 points environ risque donc de ne pas être vu.

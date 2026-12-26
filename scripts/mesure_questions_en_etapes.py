@@ -5,6 +5,11 @@
 le Titanic), et huit témoins dont le mot n'est pas non plus un nom de colonne mais
 qui se calculent bel et bien (« chiffre d'affaires », « prix du billet »).
 
+Trois questions se lisaient de deux façons et ont été précisées le 26 décembre 2026 : « de peu » dit
+« du plus petit écart », « s'arrête le plus » dit « a le plus d'arrêts » (en nombre, pas en durée).
+Trois autres demandent une seconde source (``fabrique-puis-vendu``, ``podium-puis-stock``,
+``mois-de-stock``) : une conversation liée à ``ventes`` ne peut pas y répondre aujourd'hui.
+
 Une question à étapes demande au moins deux calculs dont le second dépend du premier : trouver
 le meilleur client, PUIS ce qu'il achète. Les attendus sortent de requêtes sur les
 données semées par ``seed_catalogue_metier.py`` (année 2025, ventes hors annulées).
@@ -100,11 +105,11 @@ QUESTIONS: tuple[Question, ...] = (
         "clients-au-dessus",
         "ventes",
         "Combien de clients dépassent le chiffre d'affaires moyen par client, et lequel le "
-        "dépasse de peu ?",
+        "dépasse du plus petit écart ?",
         "7 sur 18 (moyenne 83 152,39 €) ; Cyclo Montpellier, 88 485 €",
         (7,),
         # Le premier du classement « dépasse de peu » : lu trois fois, avec la bonne liste.
-        ("(?s)\\A(?!.*bordeaux.{0,80}(de peu|faible)).*montpellier",),
+        ("(?s)\\A(?!.*bordeaux.{0,80}(de peu|faible|plus petit)).*montpellier",),
     ),
     Question(
         "rang-du-produit",
@@ -117,7 +122,7 @@ QUESTIONS: tuple[Question, ...] = (
     Question(
         "machine-puis-duree",
         "production",
-        "Quelle machine s'arrête le plus, et ses arrêts durent-ils plus que la moyenne ?",
+        "Quelle machine a le plus d'arrêts, et ses arrêts durent-ils plus que la moyenne ?",
         "M-009, 16 arrêts ; oui, 234,07 min contre 202,10",
         (234.07, 202.10),
         ("m-009",),
@@ -125,7 +130,7 @@ QUESTIONS: tuple[Question, ...] = (
     Question(
         "atelier-puis-part",
         "production",
-        "Dans quel atelier est la machine qui s'arrête le plus, et quelle part de la "
+        "Dans quel atelier est la machine qui a le plus d'arrêts, et quelle part de la "
         "production fait-il ?",
         "AT-ASS (Assemblage final) ; 1 549 sur 4 413, soit 35,1 %",
         ((35.1, 0.351),),
