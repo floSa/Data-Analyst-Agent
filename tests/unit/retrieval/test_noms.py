@@ -1,4 +1,4 @@
-"""Un nom cité dans la question : retrouvé avant la requête, exigé dans celle qui calcule."""
+"""Un nom cité dans la question est retrouvé dans la source avant la requête."""
 
 from pathlib import Path
 
@@ -129,75 +129,7 @@ def test_deux_lignes_du_meme_nom_sont_toutes_proposees(tmp_path: Path):
     liens = lier("Combien nous doit Vélo Nord ?", source)
     assert {c.table for c in liens.noms[0].candidats} == {"clients", "fournisseurs"}
     assert "choisis d'après la question" in liens.pour_le_modele()
-    assert liens.defaut("SELECT sum(id) FROM fournisseurs WHERE nom = 'Vélo Nord'", []) is None
     source.close()
-
-
-TOTAL = "SELECT sum(montant) FROM commandes"
-RADE = "Combien Cycles de la Rade nous a-t-il rapporté ?"
-
-
-@pytest.mark.parametrize(
-    ("question", "sql"),
-    [
-        (RADE, TOTAL),
-        (RADE, f"{TOTAL} JOIN clients USING (client_id) WHERE code_client = 'CLI-15'"),
-        (
-            RADE,
-            f"{TOTAL} JOIN clients USING (client_id) WHERE raison_sociale <> 'Cycles de la Rade'",
-        ),
-        (RADE, f"{TOTAL} JOIN clients USING (client_id) WHERE raison_sociale LIKE '%'"),
-        # Le bon mot, dans la mauvaise table.
-        (
-            "Combien Grand Braquet nous a-t-il rapporté ?",
-            "SELECT count(*) FROM produits WHERE libelle = 'Gravel Grand Raid'",
-        ),
-        ("Combien Vélos du Soleil nous a-t-il rapporté ?", TOTAL),
-        ("Combien de commandes à Quimper ?", "SELECT count(*) FROM commandes"),
-    ],
-)
-def test_un_calcul_qui_ignore_le_nom_est_vu(question: str, sql: str, adapter):
-    assert lier(question, adapter).defaut(sql, [[1]]) is not None
-
-
-@pytest.mark.parametrize(
-    ("question", "sql"),
-    [
-        (
-            RADE,
-            f"{TOTAL} JOIN clients USING (client_id) WHERE raison_sociale = 'Cycles de la Rade'",
-        ),
-        (
-            RADE,
-            f"{TOTAL} JOIN clients c USING (client_id) WHERE lower(c.raison_sociale) LIKE '%rade%'",
-        ),
-        (RADE, f"{TOTAL} JOIN clients USING (client_id) WHERE code_client IN ('CLI-01')"),
-        (RADE, f"{TOTAL} WHERE client_id = 1"),
-        (
-            RADE,
-            f"{TOTAL} WHERE client_id = (SELECT client_id FROM clients WHERE client_id = 1)",
-        ),
-        # Lire n'est pas calculer.
-        (RADE, "SELECT raison_sociale FROM clients"),
-        # Chercher un nom absent : le zéro répond.
-        (
-            "Combien Vélos du Soleil nous a-t-il rapporté ?",
-            f"{TOTAL} JOIN clients USING (client_id) WHERE raison_sociale ILIKE '%soleil%'",
-        ),
-        # La ville précise le client, elle ne s'ajoute pas au filtre.
-        ("Combien de commandes Le Dérailleur, à Grenoble ?", f"{TOTAL} WHERE client_id = 4"),
-        ("Combien de commandes au canal magasin ?", TOTAL),
-        (RADE, "ceci n'est pas du SQL ("),
-    ],
-)
-def test_faux_positifs(question: str, sql: str, adapter):
-    assert lier(question, adapter).defaut(sql, [[1]]) is None
-
-
-def test_un_classement_qui_affiche_le_nom_n_est_pas_fautif(adapter):
-    sql = "SELECT raison_sociale, sum(montant) FROM clients NATURAL JOIN commandes GROUP BY 1"
-    liens = lier("Quel est le rang de Cycles de la Rade ?", adapter)
-    assert liens.defaut(sql, adapter.run(sql).rows) is None
 
 
 def repondre(question: str, etapes: list, adapter):
@@ -221,30 +153,12 @@ def repondre(question: str, etapes: list, adapter):
     return sortie, recus
 
 
-def test_la_requete_corrigee_sert_le_bon_chiffre(adapter):
-    sortie, recus = repondre(
-        RADE, [TOTAL, "13 600 €.", f"{TOTAL} WHERE client_id = 1", "100 €."], adapter
-    )
-    assert "client_id = 1" in recus[0]
-    assert "ne filtre pas dessus" in recus[2]
+def test_le_modele_recoit_le_nom_avant_d_ecrire_sa_requete(adapter):
+    requete = "SELECT sum(montant) FROM commandes WHERE client_id = 1"
+    question = "Combien Cycles de la Rade nous a-t-il rapporté ?"
+    sortie, recus = repondre(question, [requete, "100 €."], adapter)
+    assert "client_id = 1, code_client = 'CLI-01'" in recus[0]
     assert sortie.result.rows == [[100]]
-    assert sortie.avertissement == ""
-
-
-def test_s_il_insiste_l_avertissement_accompagne_le_chiffre(adapter):
-    sortie, _ = repondre(RADE, [TOTAL, "13 600 €.", "13 600 €, vraiment."], adapter)
-    assert "ne filtre pas sur « Cycles de la Rade »" in sortie.avertissement
-
-
-def test_un_nom_introuvable_ne_garde_pas_le_total(adapter):
-    question = "Combien Vélos du Soleil nous a-t-il rapporté ?"
-    sortie, _ = repondre(question, [TOTAL, "13 600 €.", "Ce nom est introuvable."], adapter)
-    assert sortie.result is None
-    assert sortie.avertissement == ""
-    assert sortie.grounded
-
-    sortie, _ = repondre(question, [TOTAL, "13 600 €.", "13 600 €."], adapter)
-    assert "« Vélos du Soleil » est introuvable" in sortie.avertissement
 
 
 def test_introuvable_sans_requete_est_une_reponse_fondee(adapter):

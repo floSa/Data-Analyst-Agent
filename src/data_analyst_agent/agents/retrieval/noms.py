@@ -5,13 +5,10 @@ les clients, et « combien Grand Braquet nous a-t-il rapporté ? » celui d'un p
 voisin. Le schéma montré au modèle ne liste pas une colonne de plus de quinze valeurs : il ne
 sait ni où chercher un nom, ni s'il existe.
 
-Deux temps, sans appel au modèle :
-
-- ``relier`` cherche chaque nom dans les colonnes de libellés, accents, casse et petites fautes
-  ignorés. Le modèle reçoit la colonne, la valeur exacte et les identifiants de la ligne, ou
-  l'information que le nom n'existe pas. **Seule la valeur trouvée est montrée, jamais la
-  liste** : une colonne de libellés peut porter des noms de personnes.
-- ``Liens.defaut`` vérifie que la requête qui calcule le chiffre porte sur ce nom.
+``relier`` cherche chaque nom dans les colonnes de libellés, sans appel au modèle, accents, casse
+et petites fautes ignorés. Le modèle reçoit la colonne, la valeur exacte et les identifiants de la
+ligne, ou l'information que le nom n'existe pas. **Seule la valeur trouvée est montrée, jamais la
+liste** : une colonne de libellés peut porter des noms de personnes.
 
 Un nom écrit sans majuscule et absent de la source n'est pas vu : rien ne le distingue d'un mot
 ordinaire.
@@ -22,12 +19,8 @@ from __future__ import annotations
 import re
 import unicodedata
 from collections import Counter
-from collections.abc import Iterator, Sequence
 from dataclasses import dataclass, field
 from difflib import SequenceMatcher, get_close_matches
-
-import sqlglot
-from sqlglot import exp
 
 from data_analyst_agent.agents.retrieval.sql import DatabaseAdapter, QueryError, SchemaInfo
 
@@ -84,8 +77,6 @@ class Candidat:
     valeur: str
     # Les identifiants de la ligne. Vide quand le libellé se répète dans la table.
     identifiants: tuple[tuple[str, object], ...] = ()
-    # Les colonnes, de cette table et des autres, où l'un de ces identifiants peut se filtrer.
-    cles: tuple[tuple[str, object], ...] = ()
 
     def en_clair(self) -> str:
         texte = f"`{self.table}.{self.colonne}` = {_litteral(self.valeur)}"
@@ -105,11 +96,6 @@ class Nom:
     texte: str
     candidats: tuple[Candidat, ...] = ()
     exact: bool = False
-    # Une ville, un type : la valeur se répète, elle précise un autre nom plus qu'elle ne désigne.
-    precise: bool = False
-    # Sans majuscule, un mot seul ou une valeur que le schéma montre déjà (« 1re classe ») peut
-    # se dire autrement dans le SQL : on informe, on ne contrôle pas.
-    controle: bool = True
 
     def pour_le_modele(self) -> str:
         if not self.candidats:
@@ -127,37 +113,6 @@ class Nom:
 
 
 @dataclass(frozen=True)
-class DefautDeNom:
-    """Une requête qui calcule sans porter sur un nom que la question cite."""
-
-    nom: Nom
-
-    def pour_le_modele(self) -> str:
-        if not self.nom.candidats:
-            return (
-                f"« {self.nom.texte} » est introuvable dans cette source, et ta requête calcule "
-                "un chiffre qui ne porte pas sur lui. Réponds que ce nom est introuvable, sans "
-                "donner de chiffre."
-            )
-        ou = " ou ".join(c.en_clair() for c in self.nom.candidats)
-        return (
-            f"La question porte sur « {self.nom.texte} », et ta dernière requête ne filtre pas "
-            f"dessus. Dans la source : {ou}. Rappelle run_sql avec ce filtre, puis réponds."
-        )
-
-    def pour_l_utilisateur(self) -> str:
-        if not self.nom.candidats:
-            return (
-                f"Avertissement sur ce calcul : « {self.nom.texte} » est introuvable dans cette "
-                "source. Le résultat ne porte pas sur ce nom."
-            )
-        return (
-            f"Avertissement sur ce calcul : la requête ne filtre pas sur « {self.nom.texte} ». "
-            "Le résultat peut porter sur autre chose que ce qui est demandé."
-        )
-
-
-@dataclass(frozen=True)
 class Liens:
     noms: tuple[Nom, ...] = field(default=())
 
@@ -166,65 +121,6 @@ class Liens:
             return ""
         lignes = "\n".join(nom.pour_le_modele() for nom in self.noms)
         return f"\n\nNoms de la question, cherchés dans la source :\n{lignes}"
-
-    def defaut(self, sql: str, lignes: Sequence[Sequence[object]]) -> DefautDeNom | None:
-        """Le premier nom que cette requête de calcul ignore, sinon ``None``.
-
-        Une requête sans agrégat ne calcule rien : elle n'est pas jugée. Un nom que le résultat
-        affiche n'est pas ignoré non plus, un classement par client le porte sans le filtrer.
-        """
-        if not any(nom.controle for nom in self.noms):
-            return None
-        try:
-            arbre = sqlglot.parse_one(sql)
-        except sqlglot.errors.SqlglotError:
-            return None
-        if not arbre.find(exp.AggFunc):
-            return None
-        filtres = list(_filtres(arbre))
-        affiches = {_plat(v) for ligne in lignes for v in ligne if isinstance(v, str)}
-        ignores = [
-            nom
-            for nom in self.noms
-            if not any(_porte_sur(nom, *f) for f in filtres)
-            and not any(_plat(c.valeur) in affiches for c in nom.candidats)
-        ]
-        # « Le Dérailleur, à Grenoble » : filtrer sur le client suffit.
-        un_seul_suffit = any(n not in ignores and n.candidats and not n.precise for n in self.noms)
-        for nom in ignores:
-            if nom.controle and not (nom.precise and un_seul_suffit):
-                return DefautDeNom(nom)
-        return None
-
-
-def _filtres(arbre: exp.Expression) -> Iterator[tuple[str, str]]:
-    """Chaque (colonne, littéral) comparé par ``=``, ``IN`` ou ``LIKE``, négations exclues."""
-    for noeud in arbre.find_all(exp.EQ, exp.In, exp.Like, exp.ILike):
-        if noeud.find_ancestor(exp.Not):
-            continue
-        colonne = noeud.find(exp.Column)
-        if colonne is None:
-            continue
-        valeurs = noeud.expressions if isinstance(noeud, exp.In) else [noeud]
-        for valeur in valeurs:
-            for litteral in valeur.find_all(exp.Literal):
-                yield colonne.name.lower(), litteral.this
-
-
-def _porte_sur(nom: Nom, colonne: str, valeur: str) -> bool:
-    mots = _utiles(valeur)
-    if not nom.candidats:
-        # Chercher un nom absent est légitime : le vide ou le zéro obtenu répond.
-        return any(_proches(a, b) for a in mots for b in _utiles(nom.texte))
-    for candidat in nom.candidats:
-        if colonne == candidat.colonne.lower():
-            # ``LIKE '%Braquet%'`` suffit, ``LIKE '%'`` non.
-            cherche = "".join(mots)
-            if cherche and cherche in "".join(_utiles(candidat.valeur)):
-                return True
-        if any(colonne == c.lower() and valeur == str(v) for c, v in candidat.cles):
-            return True
-    return False
 
 
 # --- la recherche ----------------------------------------------------------------
@@ -237,7 +133,6 @@ class _Libelle:
     valeur: str
     mots: tuple[str, ...]
     unique: bool  # le libellé désigne UNE ligne de sa table
-    montre: bool  # le schéma donné au modèle liste déjà cette valeur
 
 
 def relier(
@@ -267,12 +162,6 @@ def relier(
             texte=question[mots[debut][1] : mots[fin][2]],
             candidats=tuple(_candidat(li, schema, adapter) for li in choisis[:MAX_CANDIDATS]),
             exact=exact,
-            precise=not any(li.unique for li in choisis),
-            controle=len(choisis) <= MAX_CANDIDATS
-            and (
-                any(m[0][0].isupper() for m in mots[debut : fin + 1])
-                or (fin > debut and not any(li.montre for li in choisis))
-            ),
         )
         for debut, fin, exact, choisis in trouves
     ]
@@ -314,7 +203,7 @@ def _lire_les_libelles(
             if colonne.values and not unique:
                 continue
             libelles += [
-                _Libelle(table.name, colonne.name, valeur, utiles, unique, bool(colonne.values))
+                _Libelle(table.name, colonne.name, valeur, utiles, unique)
                 for valeur in valeurs
                 if not _est_un_code(valeur)
                 and (utiles := tuple(_utiles(valeur)))
@@ -436,17 +325,12 @@ def _candidat(libelle: _Libelle, schema: SchemaInfo, adapter: DatabaseAdapter) -
     if not lu.rows:
         return simple
     ligne = dict(zip(lu.columns, lu.rows[0], strict=True))
-    cles = _colonnes_uniques(table.name, ligne, adapter)
     identifiants = tuple(
         (c, v)
-        for c, v in cles
+        for c, v in _colonnes_uniques(table.name, ligne, adapter)
         if c in table.primary_key or (isinstance(v, str) and c.lower().startswith("code"))
     )
-    for autre in schema.tables:
-        for lien in autre.foreign_keys:
-            if lien.ref_table == table.name and lien.ref_column in ligne:
-                cles.append((lien.column, ligne[lien.ref_column]))
-    return Candidat(libelle.table, libelle.colonne, libelle.valeur, identifiants, tuple(cles))
+    return Candidat(libelle.table, libelle.colonne, libelle.valeur, identifiants)
 
 
 def _colonnes_uniques(
