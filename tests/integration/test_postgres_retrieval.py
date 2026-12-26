@@ -114,7 +114,7 @@ def test_l_ecriture_des_durees_conseillee_marche_sur_postgres(adapter: PostgresA
 
 @pytest.mark.parametrize("genre", ["TIMESTAMP", "DATE"])
 def test_l_ecriture_des_minutes_conseillee_marche_sur_postgres(adapter: PostgresAdapter, genre):
-    aide = aide_sur_les_durees("datediff", "postgresql")
+    aide = aide_sur_les_durees("datediff", "postgresql", "Combien de minutes ?")
     ecriture = next(m for m in aide.split("`") if m.endswith("/ 60.0"))
     bornes = f"{genre} '2025-07-01 08:00:00' AS debut, {genre} '2025-07-02 12:30:00' AS fin"
     minutes = float(

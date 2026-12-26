@@ -95,26 +95,33 @@ _JOURS = {
 # était recopié `LAG(d)::date OVER`, que Postgres refuse, et la boucle recommençait.
 _ECART = {"postgresql": "d::date - avant::date", "duckdb": "date_diff('day', avant, d)"}
 # Sans elle, le modèle comptait des jours entiers puis multipliait par 1 440 pour des minutes.
-# Les deux écritures sont données en entier : avec « / 60.0 » seule en exemple et 3600 en note, il
-# a recopié « / 60.0 » pour des heures (124,1 « heures » au lieu de 2,07).
+# On ne montre que l'unité demandée : avec les deux sous les yeux, il a recopié « / 60.0 » pour des
+# heures (124,1 « heures » au lieu de 2,07), deux fois et sous deux rédactions du conseil.
 _SECONDES = {
     "postgresql": "EXTRACT(EPOCH FROM fin::timestamp - debut::timestamp)",
     "duckdb": "date_diff('second', debut, fin)",
 }
+_UNITES = {"heure": "/ 3600.0", "minute": "/ 60.0"}
 
 
-def aide_sur_les_durees(erreur: str, dialecte: str) -> str:
-    """Comment cette base compte des jours ou des minutes, après un calcul de durée refusé."""
+def aide_sur_les_durees(erreur: str, dialecte: str, question: str = "") -> str:
+    """Comment cette base compte des jours, après un calcul de durée refusé.
+
+    Et des heures ou des minutes, si ``question`` en parle.
+    """
     if dialecte not in _JOURS or not _DUREE_REFUSEE.search(erreur):
         return ""
+    fines = "".join(
+        f" En {unite}s, sans passer par les jours : `{_SECONDES[dialecte]} {diviseur}`."
+        for unite, diviseur in _UNITES.items()
+        if re.search(rf"\b{unite}s?\b", question, re.IGNORECASE)
+    )
     return (
         f"DURÉES DANS CETTE BASE — le nombre entier de jours entre deux dates s'écrit "
         f"{_JOURS[dialecte]}. L'écart moyen entre deux lignes successives : "
         f"`WITH e AS (SELECT d, LAG(d) OVER (ORDER BY d) AS avant FROM t) "
         f"SELECT AVG({_ECART[dialecte]}) FROM e`. Pour des lignes successives d'un MÊME client "
-        f"(machine, produit…), ajoute-le à la fenêtre : `OVER (PARTITION BY client ORDER BY d)`. "
-        f"Sans passer par les jours : en HEURES, `{_SECONDES[dialecte]} / 3600.0` ; "
-        f"en MINUTES, `{_SECONDES[dialecte]} / 60.0`."
+        f"(machine, produit…), ajoute-le à la fenêtre : `OVER (PARTITION BY client ORDER BY d)`.{fines}"
     )
 
 

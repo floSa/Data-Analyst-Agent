@@ -234,11 +234,22 @@ def test_le_conseil_garde_le_decoupage_par_client(base):
     assert resultat == {"mêlé": [[4.0]], "par client": [[10.0]]}
 
 
-@pytest.mark.parametrize(("diviseur", "attendu"), [("/ 60.0", 270.0), ("/ 3600.0", 4.5)])
-def test_des_minutes_ne_se_comptent_pas_en_jours_entiers(base, diviseur, attendu):
+@pytest.mark.parametrize(("unite", "attendu"), [("minutes", 270.0), ("heures", 4.5)])
+def test_des_minutes_ne_se_comptent_pas_en_jours_entiers(base, unite, attendu):
     """Quatre heures et demie dans la même journée : zéro jour, mais 270 minutes."""
-    aide = aide_sur_les_durees("julianday does not exist", "duckdb")
-    ecriture = next(m for m in aide.split("`") if m.endswith(diviseur))
+    aide = aide_sur_les_durees("julianday does not exist", "duckdb", f"Combien de {unite} ?")
+    (ecriture,) = (m for m in aide.split("`") if m.startswith("date_diff('second'"))
     debut, fin = "TIMESTAMP '2025-07-01 08:00:00'", "TIMESTAMP '2025-07-01 12:30:00'"
     sql = f"SELECT {ecriture} FROM (SELECT {debut} AS debut, {fin} AS fin)"
     assert base.run(sql, max_rows=5).rows == [[attendu]]
+
+
+def test_une_question_en_jours_ne_recoit_ni_heures_ni_minutes():
+    aide = aide_sur_les_durees("julianday does not exist", "duckdb", "Combien de jours ?")
+    assert aide == aide_sur_les_durees("julianday does not exist", "duckdb")
+    assert "second" not in aide
+
+
+def test_l_agent_transmet_la_question_au_conseil(base):
+    deps = RetrievalDeps(adapter=base, question="Combien d'heures dure un arrêt ?")
+    assert "/ 3600.0" in _retour_d_erreur(deps, "SELECT 1", "julianday does not exist")

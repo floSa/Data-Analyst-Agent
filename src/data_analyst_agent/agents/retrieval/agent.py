@@ -287,7 +287,7 @@ def _retour_d_erreur(deps: RetrievalDeps, query: str, erreur: str) -> str:
         relations = colonnes_exposees(query, deps.adapter.schema())
         if relations:
             faits.append(pour_le_modele(relations))
-    if aide := aide_sur_les_durees(erreur, deps.adapter.dialect):
+    if aide := aide_sur_les_durees(erreur, deps.adapter.dialect, deps.question):
         faits.append(aide)
     return "\n".join([f"ERREUR SQL : {erreur}", *faits, "Corrige la requête et réessaie."])
 
