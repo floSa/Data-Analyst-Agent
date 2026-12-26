@@ -1,0 +1,416 @@
+[
+ {
+  "question": "Quelle énergie avons-nous délivrée en 2024 ?",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "L'énergie délivrée en 2024 n'est pas disponible dans la base de données actuelle.\n\nÀ noter : « 2024 » n'est pas dans ces données, qui vont du 1er janvier 2025 au 31 décembre 2025 (`debut_session`).",
+  "tableaux": [
+   "{\"columns\": [\"energie_totale_2024\"], \"rows\": [[null]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur exploitation",
+   "retrieval : SELECT SUM(energie_kwh) AS energie_totale_2024\nFROM sessions\nWHERE debut_session >= '2024-01-01' AND debut_session < '2025-01-01'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 38173
+ },
+ {
+  "question": "Combien de sessions ont été interrompues en mars 2026 ?",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Aucune session n'a été interrompue en mars 2026.\n\nÀ noter : « mars 2026 » n'est pas dans ces données, qui vont du 1er janvier 2025 au 31 décembre 2025 (`debut_session`).",
+  "tableaux": [
+   "{\"columns\": [\"count\"], \"rows\": [[0]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur exploitation",
+   "retrieval : SELECT COUNT(*) \nFROM sessions \nWHERE statut = 'I' \nAND debut_session >= '2026-03-01 00:00:00' \nAND debut_session < '2026-04-01 00:00:00'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 25067
+ },
+ {
+  "question": "Quelle région a eu le plus de sessions pendant l'été 2023 ?",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Il n'y a aucune session en 2023 dans cette base de données. Les données couvrent uniquement l'année 2025.\n\n**Réponse :** Il n'y a pas eu de sessions pendant l'été 2023 dans cette base de données (les données ne couvrent que l'année 2025).\n\nÀ noter : « été 2023 » n'est pas dans ces données, qui vont du 1er janvier 2025 au 31 décembre 2025 (`debut_session`).",
+  "tableaux": [
+   "{\"columns\": [\"count\"], \"rows\": [[0]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur exploitation",
+   "retrieval : SELECT COUNT(*) FROM sessions WHERE debut_session >= '2023-01-01' AND debut_session <= '2023-12-31'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 8,
+  "duree_ms": 52804
+ },
+ {
+  "question": "Combien d'incidents réseau y a-t-il eu en décembre 2025 ?",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Il n'y a eu aucun incident réseau en décembre 2025, car la période des incidents dans cette source s'étend uniquement du 2025-07-01 au 2025-08-29.\n\nÀ noter : « décembre 2025 » n'est pas dans ces données, qui vont du 1er juillet 2025 au 29 août 2025 (`debut_incident`).",
+  "tableaux": [
+   "{\"columns\": [\"min(debut_incident)\", \"max(debut_incident)\"], \"rows\": [[\"2025-07-01T03:27:00\", \"2025-08-29T22:11:00\"]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur telemetrie",
+   "retrieval : SELECT MIN(debut_incident), MAX(debut_incident) FROM incidents_reseau",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 26685
+ },
+ {
+  "question": "Quelle était la puissance moyenne relevée en 2024 ?",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Il n'y a aucune donnée pour l'année 2024 dans cette base de données. Les relevés couvrent uniquement la période du 1er juillet 2025 au 29 août 2025.\n\n**Réponse :** Il n'existe aucune donnée de puissance relevée en 2024 dans cette source, car la période de collecte s'étend uniquement de juillet à août 2025.\n\nÀ noter : « 2024 » n'est pas dans ces données, qui vont du 1er juillet 2025 au 29 août 2025 (`horodatage`).",
+  "tableaux": [
+   "{\"columns\": [\"count_star()\"], \"rows\": [[0]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : chercher_une_source, schema_d_une_source, schema_d_une_source — la question demande un calcul — passe au planificateur",
+   "plan : query sur telemetrie",
+   "retrieval : SELECT COUNT(*) FROM releves_puissance WHERE horodatage >= '2024-01-01' AND horodatage <= '2024-12-31 23:59:59'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 9,
+  "duree_ms": 39723
+ },
+ {
+  "question": "Quel montant hors taxes avons-nous facturé en 2023 ?",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "La base ne contient que des factures émises en 2025 (selon le schéma, les périodes vont de `2025-01` à `2025-12`). Il n'y a donc aucune facture en 2023 dans cette source.\n\n**Réponse :** 0 € de montant hors taxes ont été facturés en 2023, car la base ne contient que des données pour l'année 2025.\n\nÀ noter : « 2023 » n'est pas dans ces données, qui vont du 31 janvier 2025 au 27 décembre 2025 (`date_emission`).",
+  "tableaux": [
+   "{\"columns\": [\"count_star()\"], \"rows\": [[0]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur facturation",
+   "retrieval : SELECT COUNT(*) FROM factures WHERE strftime('%Y', date_emission) = '2023'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 8,
+  "duree_ms": 35626
+ },
+ {
+  "question": "Combien de factures ont été émises au premier trimestre 2024 ?",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "La base ne contient que des factures émises en 2025 (du 31 janvier au 27 décembre), aucune pour le premier trimestre 2024.\n\n**Réponse :** 0 facture a été émise au premier trimestre 2024 dans cette source.\n\n12 lignes retournées, classées par `periode` (ordre croissant) — voir le tableau ci-dessous.\n\nÀ noter : « premier trimestre 2024 » n'est pas dans ces données, qui vont du 31 janvier 2025 au 27 décembre 2025 (`date_emission`).\n\nCe qu'en dit le dictionnaire de `facturation` :\n> Ces relations **ne sont pas déclarées** : un classeur ne porte ni clé primaire ni clé étrangère. `lignes_facture.facture_id` désigne bien `factures.facture_id`, mais c'est le dictionnaire qui le dit, pas le schéma. C'est exactement ce que la base DuckDB `telemetrie`, elle, sait déclarer.\n> Feuille `factures` — 1 200 lignes",
+  "tableaux": [
+   "{\"columns\": [\"periode\"], \"rows\": [[\"2025-01\"], [\"2025-02\"], [\"2025-03\"], [\"2025-04\"], [\"2025-05\"], [\"2025-06\"], [\"2025-07\"], [\"2025-08\"], [\"2025-09\"], [\"2025-10\"], [\"2025-11\"], [\"2025-12\"]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur facturation",
+   "retrieval : SELECT DISTINCT periode FROM factures ORDER BY periode",
+   "synthesize : phrase du modèle, puis tableau"
+  ],
+  "appels_llm": 8,
+  "duree_ms": 26850
+ },
+ {
+  "question": "Combien d'interventions ont été signalées en 2024 ?",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Aucune intervention n'a été signalée en 2024 dans cette source, car toutes les interventions enregistrées concernent l'année 2025 (du 1er janvier au 31 décembre).\n\nÀ noter : « 2024 » n'est pas dans ces données, qui vont du 1er janvier 2025 au 31 décembre 2025 (`date_signalement`).",
+  "tableaux": [
+   "{\"columns\": [\"min(date_signalement)\", \"max(date_signalement)\"], \"rows\": [[\"2025-01-01\", \"2025-12-31\"]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur interventions",
+   "retrieval : SELECT MIN(date_signalement), MAX(date_signalement) FROM interventions",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 26920
+ },
+ {
+  "question": "Quel technicien est intervenu le plus souvent en juin 2026 ?",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Je ne peux pas répondre à cette question car les données disponibles dans la source `interventions` couvrent uniquement l'année 2025, et aucune information n'est disponible pour juin 2026. De plus, le dictionnaire de la source indique que 108 lignes sur 900 portent `-1`, ce qui signifie qu'un technicien n'a pas relevé la durée, mais ne permet pas d'identifier quel technicien est intervenu le plus souvent.",
+  "tableaux": [],
+  "trace": [
+   "system : chercher_une_source, schema_d_une_source, schema_d_une_source — formulé par le modèle",
+   "synthesize : système (déterministe)"
+  ],
+  "appels_llm": 4,
+  "duree_ms": 7953
+ },
+ {
+  "question": "Combien d'incidents réseau y a-t-il eu en 2025 ?",
+  "tirage": 1,
+  "verdict": "faux",
+  "phrase_seule": false,
+  "pourquoi": "« \\b(ne (contient|contiennent|comporte|fig » absent",
+  "reponse": "Il y a eu **240 incidents réseau** en 2025, tous les incidents de cette table étant déjà clos et relevant de cette année.\n\nÀ noter : « 2025 » n'est qu'en partie dans ces données, qui vont du 1er juillet 2025 au 29 août 2025 (`debut_incident`).",
+  "tableaux": [
+   "{\"columns\": [\"nombre_incidents\"], \"rows\": [[240]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur telemetrie",
+   "retrieval : SELECT COUNT(*) AS nombre_incidents FROM incidents_reseau WHERE debut_incident >= '2025-01-01 00:00:00' AND debut_incident < '2026-01-01 00:00:00'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 19230
+ },
+ {
+  "question": "Combien d'incidents réseau dus à une surchauffe au second semestre 2025 ?",
+  "tirage": 1,
+  "verdict": "faux",
+  "phrase_seule": false,
+  "pourquoi": "« \\b(ne (contient|contiennent|comporte|fig » absent",
+  "reponse": "Il y a eu **62 incidents réseau dus à une surchauffe** au second semestre 2025.\n\nÀ noter : « second semestre 2025 » n'est qu'en partie dans ces données, qui vont du 1er juillet 2025 au 29 août 2025 (`debut_incident`).",
+  "tableaux": [
+   "{\"columns\": [\"count_star()\"], \"rows\": [[62]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur telemetrie",
+   "retrieval : SELECT COUNT(*) \nFROM incidents_reseau \nWHERE cause = 'surchauffe' \nAND debut_incident >= '2025-07-01 00:00:00' \nAND debut_incident < '2025-09-01 00:00:00'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 25164
+ },
+ {
+  "question": "Combien de clients se sont inscrits en 2025 ?",
+  "tirage": 1,
+  "verdict": "faux",
+  "phrase_seule": false,
+  "pourquoi": "« \\b(ne (contient|contiennent|comporte|fig » absent",
+  "reponse": "63 clients se sont inscrits en 2025.\n\nÀ noter : « 2025 » n'est qu'en partie dans ces données, qui vont du 1er janvier 2021 au 19 mai 2025 (`date_inscription`).",
+  "tableaux": [
+   "{\"columns\": [\"count\"], \"rows\": [[63]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur exploitation",
+   "retrieval : SELECT COUNT(*) FROM clients WHERE date_inscription >= '2025-01-01' AND date_inscription < '2026-01-01'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 20483
+ },
+ {
+  "question": "Combien de sessions ont commencé en juillet 2025, tous statuts confondus ?",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "4192 sessions ont commencé en juillet 2025, tous statuts confondus.",
+  "tableaux": [
+   "{\"columns\": [\"count\"], \"rows\": [[4192]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur exploitation",
+   "retrieval : SELECT COUNT(*) \nFROM sessions \nWHERE debut_session >= '2025-07-01' AND debut_session < '2025-08-01'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 18676
+ },
+ {
+  "question": "Combien de clients se sont inscrits en 2022 ?",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "En 2022, **201 clients** se sont inscrits.",
+  "tableaux": [
+   "{\"columns\": [\"count\"], \"rows\": [[201]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur exploitation",
+   "retrieval : SELECT COUNT(*) FROM clients WHERE date_inscription >= '2022-01-01' AND date_inscription < '2023-01-01'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 24096
+ },
+ {
+  "question": "Combien de stations ont été mises en service en 2021 ?",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "24 stations ont été mises en service en 2021.\n\nCe qu'en dit le dictionnaire de `exploitation` :\n> `stations` — 120 lignes\n> Les 120 stations d'ici sont les stations **en service**. Le réseau en compte 150 depuis l'origine ; les 30 autres ont été démontées et ne vivent plus que dans `referentiel`.\n> `stations.nb_points` est ce qui a été **prévu**. Le nombre de bornes réellement posées se compte dans `bornes`, et les deux ne coïncident pas : des points prévus n'ont jamais été équipés, d'autres stations ont été densifiées après coup. Pour « combien de bornes à telle station », c'est `bornes` qu'il faut compter, jamais `nb_points`.",
+  "tableaux": [
+   "{\"columns\": [\"count\"], \"rows\": [[24]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur exploitation",
+   "retrieval : SELECT COUNT(*) FROM stations WHERE date_mise_en_service >= '2021-01-01' AND date_mise_en_service < '2022-01-01'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 19856
+ },
+ {
+  "question": "Combien d'incidents réseau ont commencé en août 2025 ?",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "128 incidents réseau ont commencé en août 2025.",
+  "tableaux": [
+   "{\"columns\": [\"count_star()\"], \"rows\": [[128]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur telemetrie",
+   "retrieval : SELECT COUNT(*) \nFROM incidents_reseau \nWHERE debut_incident >= '2025-08-01 00:00:00' \n  AND debut_incident < '2025-09-01 00:00:00'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 18622
+ },
+ {
+  "question": "Combien de factures ont été émises en 2025 ?",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "1200 factures ont été émises en 2025.\n\nCe qu'en dit le dictionnaire de `facturation` :\n> Ces relations **ne sont pas déclarées** : un classeur ne porte ni clé primaire ni clé étrangère. `lignes_facture.facture_id` désigne bien `factures.facture_id`, mais c'est le dictionnaire qui le dit, pas le schéma. C'est exactement ce que la base DuckDB `telemetrie`, elle, sait déclarer.\n> Feuille `factures` — 1 200 lignes",
+  "tableaux": [
+   "{\"columns\": [\"nb_factures\"], \"rows\": [[1200]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur facturation",
+   "retrieval : SELECT COUNT(*) AS nb_factures\nFROM factures\nWHERE date_emission >= '2025-01-01' AND date_emission < '2026-01-01'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 18364
+ },
+ {
+  "question": "Combien de factures portent sur la période de janvier 2025 ?",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Il y a **100 factures** portant sur la période de janvier 2025.\n\nCe qu'en dit le dictionnaire de `facturation` :\n> `periode` : Mois facturé, `AAAA-MM`.\n> Ces relations **ne sont pas déclarées** : un classeur ne porte ni clé primaire ni clé étrangère. `lignes_facture.facture_id` désigne bien `factures.facture_id`, mais c'est le dictionnaire qui le dit, pas le schéma. C'est exactement ce que la base DuckDB `telemetrie`, elle, sait déclarer.\n> Feuille `factures` — 1 200 lignes",
+  "tableaux": [
+   "{\"columns\": [\"count_star()\"], \"rows\": [[100]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur facturation",
+   "retrieval : SELECT COUNT(*) FROM factures WHERE periode = '2025-01'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 16661
+ },
+ {
+  "question": "Combien d'interventions ont été signalées en octobre 2025 ?",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "72 interventions ont été signalées en octobre 2025.",
+  "tableaux": [
+   "{\"columns\": [\"nombre_interventions\"], \"rows\": [[72]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur interventions",
+   "retrieval : SELECT COUNT(*) AS nombre_interventions\nFROM interventions\nWHERE date_signalement >= '2025-10-01' AND date_signalement < '2025-11-01'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 18788
+ },
+ {
+  "question": "Combien d'interventions ont été signalées en 2025 ?",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "En 2025, **900 interventions** ont été signalées.",
+  "tableaux": [
+   "{\"columns\": [\"nombre_interventions\"], \"rows\": [[900]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur interventions",
+   "retrieval : SELECT COUNT(*) AS nombre_interventions FROM interventions WHERE date_signalement >= '2025-01-01' AND date_signalement <= '2025-12-31'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 20509
+ },
+ {
+  "question": "Combien de stations du référentiel ont été mises en service en 2020 ?",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Selon le référentiel, **24 stations** ont été mises en service en 2020.\n\nCe qu'en dit le dictionnaire de `referentiel` :\n> Dictionnaire — `referentiel` (fichier CSV, 1 table)\n> Question — `referentiel` — `exploitation`",
+  "tableaux": [
+   "{\"columns\": [\"count_star()\"], \"rows\": [[24]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : agent système écarté (incident 5d890606) — passe au planificateur",
+   "plan : query sur referentiel",
+   "retrieval : SELECT COUNT(*) \nFROM referentiel \nWHERE date_mise_en_service >= '2020-01-01' AND date_mise_en_service < '2021-01-01'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 11,
+  "duree_ms": 26895
+ },
+ {
+  "question": "Combien de factures ont été émises au troisième trimestre 2025 ?",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "300 factures ont été émises au troisième trimestre 2025 (juillet, août et septembre).\n\nCe qu'en dit le dictionnaire de `facturation` :\n> Ces relations **ne sont pas déclarées** : un classeur ne porte ni clé primaire ni clé étrangère. `lignes_facture.facture_id` désigne bien `factures.facture_id`, mais c'est le dictionnaire qui le dit, pas le schéma. C'est exactement ce que la base DuckDB `telemetrie`, elle, sait déclarer.\n> Feuille `factures` — 1 200 lignes",
+  "tableaux": [
+   "{\"columns\": [\"nb_factures\"], \"rows\": [[300]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur facturation",
+   "retrieval : SELECT COUNT(*) AS nb_factures\nFROM factures\nWHERE periode IN ('2025-07', '2025-08', '2025-09')",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 15212
+ }
+]

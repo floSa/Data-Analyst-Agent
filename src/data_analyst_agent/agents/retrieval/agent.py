@@ -42,6 +42,7 @@ from data_analyst_agent.agents.retrieval.diagnostic import (
     signature,
 )
 from data_analyst_agent.agents.retrieval.noms import Liens, relier
+from data_analyst_agent.agents.retrieval.periodes import periode_non_couverte
 from data_analyst_agent.agents.retrieval.renommage import grandeur_renommee
 from data_analyst_agent.agents.retrieval.sql import (
     DatabaseAdapter,
@@ -495,6 +496,9 @@ def run_retrieval(
         deps.avertissement = "\n\n".join(m for m in (avis, deps.avertissement) if m)
     elif introuvable:
         resume, result, deps.avertissement = introuvable, None, ""
+    if not introuvable or garder:
+        absente = periode_non_couverte(question, adapter, [q.sql for q in deps.executed if q.ok])
+        deps.avertissement = "\n\n".join(m for m in (deps.avertissement, absente) if m)
     return RetrievalResult(
         summary=resume,
         sql=sql,
