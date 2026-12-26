@@ -1038,3 +1038,79 @@ seulement : un fichier se relit assez vite, et le tableau d'une conversation ne 
 base est toujours relue : un client ajouté à l'instant est trouvé, et la question paie alors la
 lecture complète. Sur les 240 questions, le texte donné au modèle est identique avec et sans
 mémoire.
+
+## Durées : règle de décision (26 décembre 2026, 21 h)
+
+Écrite **avant** toute question posée. Quand un calcul de durée échoue, l'erreur est suivie de
+l'écriture qui marche dans la base (`aide_sur_les_durees`). Le conseil n'agit qu'après une erreur.
+
+**Ce qui est comparé.** A est `8b5ac5b`, la version publiée. B est A plus ce conseil, rien d'autre.
+Mêmes sources, application entière, versions en alternance, quatre demandes à la fois.
+
+| Questions (`scripts/questions_durees.py`) | Jeux de `mesure_ab.py` | Questions | Passages | Réponses par version |
+|---|---|---:|---:|---:|
+| Durées, la moitié sur Postgres, l'autre sur DuckDB | `durees`, `dureesdemo` | 48 | 2 | 96 |
+| Témoins, hors durées, une question inédite sur deux | `tdurees`, `tdureesdemo` | 21 | 1 | 21 |
+
+Les 48 questions sont neuves et disent ce qui serait ambigu : sort des commandes annulées, bornes,
+arrondi. Onze demandent un découpage par client, machine, produit ou région.
+
+**Taille.** `scripts/puissance_durees.py` : avec deux passages, la règle est tenue 84 fois sur 100
+si le conseil rend justes 45 % des réponses ratées (16 points), 54 fois sur 100 pour 30 %
+(10 points), et 2 fois sur 100 s'il ne sert à rien. Un gain de 5 points ne se verrait pas.
+
+**Le conseil est retenu si les trois conditions tiennent.** Écart apparié et tirage à deux étages de
+`decision_filtre.py`, bornes à 95 % de chaque côté ; « fausse » veut dire sans avertissement.
+
+1. **Durées, justes** : la borne basse de l'écart est au-dessus de 0.
+2. **Durées, fausses** : la borne basse de l'écart n'est pas au-dessus de 0 (pas de hausse prouvée),
+   et les fausses n'augmentent pas plus que les justes.
+3. **Témoins, justes** : la borne haute de l'écart n'est pas sous 0.
+
+**Sinon.** Si 2 ou 3 échoue, le conseil est écarté. Si seule la 1 échoue, rien n'est tranché.
+
+**Pannes.** Une réponse perdue par une panne du service est écartée des deux côtés, pour le même
+passage. Les temps de réponse ne sont pas interprétés. Durée visée : une heure au plus. Si la mesure
+s'arrête en route, seuls les couples complets comptent, et la règle ne s'applique qu'une fois les
+deux passages finis.
+
+## Durées : résultats (26 décembre 2026)
+
+De 21 h à 21 h 45, 234 réponses, aucune panne. Relevé complet :
+[durees-2026-12-26.jsonl](mesures/durees-2026-12-26.jsonl).
+
+**Les trois conditions tiennent : le conseil est retenu.**
+
+| Condition | Mesuré | Tenue |
+|---|---|---|
+| 1. Durées, justes : la hausse dépasse le hasard | +13,5 points, de +4,2 à +22,9 | oui |
+| 2. Durées, fausses : pas de hausse prouvée, et moindre que celle des justes | +5,2 points, de -2,1 à +13,5 | oui |
+| 3. Témoins, justes : pas de perte | 21 sur 21 des deux côtés | oui |
+
+| Réponses (juge corrigé, voir plus bas) | A justes | B justes | A fausses | B fausses | A ne sait pas | B ne sait pas |
+|---|---:|---:|---:|---:|---:|---:|
+| Postgres (48) | 27 | 39 | 3 | 8 | 18 | 1 |
+| DuckDB (48) | 40 | 41 | 5 | 5 | 3 | 2 |
+| **Durées (96)** | **67** | **80** | **8** | **13** | **21** | **3** |
+| dont découpage par client, machine… (22) | 10 | 16 | 3 | 4 | 9 | 2 |
+
+- **Le gain est entier sur Postgres.** Sur DuckDB, rien ne change.
+- **Le revers.** La limite des dix allers-retours passe de 18 réponses à 1. L'agent répond donc là
+  où il renonçait, et se trompe parfois : cinq fausses de plus, toutes sur Postgres. La hausse n'est
+  pas prouvée, mais sa borne basse sur Postgres seul est à 0 : à surveiller.
+- **Le découpage par client.** Aucune réponse de B ne l'oublie dans son SQL. Une l'oublie en passant
+  par le calcul en Python, où le conseil n'intervient pas (`moyenne-meme-machine`, 7,9 jours). Les
+  quatre fausses de B sur 22 ont d'autres causes : annulées écartées alors que la question les
+  demande (`grossistes`, deux fois), mauvaise colonne de découpage (`region-trou`), arrêts sans
+  durée écartés (`moyenne-meme-machine`). Avant la mesure, sur les questions à découper où le
+  conseil est apparu, le modèle a découpé 3 fois sur 3 sans la phrase `PARTITION BY`, 5 fois sur 5
+  avec : elle est une précaution, son utilité n'est pas démontrée.
+
+**Le juge a été corrigé après lecture des réponses**, de la même façon pour A et B : le piège
+« 2,03 » se déclenchait sur un simple « 2 », et « 9 heures 57 minutes » n'était pas lu comme
+597 minutes. Six verdicts changent, trois de chaque côté : les écarts et la décision sont les
+mêmes avec le juge d'origine (justes 64 et 77, fausses 11 et 16). Un défaut reste, non corrigé :
+cinq réponses fausses, trois de A et deux de B, sont rangées dans « ne sait pas » à cause d'une
+tournure négative (« aucune figure », « ne contient pas l'unité »). Relues à la main, les fausses
+sont donc 11 pour A et 15 pour B. Pour rejuger :
+`uv run python scripts/rejuger_durees.py docs/mesures/durees-2026-12-26.jsonl`.
