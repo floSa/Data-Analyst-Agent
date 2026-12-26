@@ -1,104 +1,130 @@
 # data-analyst-agent
 
-![Python](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)
-![uv](https://img.shields.io/badge/uv-package_manager-DE5FE9?logo=uv&logoColor=white)
+Un agent qui répond en français à des questions sur vos données.
+Il écrit le SQL ou le Python nécessaire, l'exécute, et rend un chiffre, un tableau ou un graphique.
+Tout s'exécute sur votre machine, avec un modèle de langage que vous hébergez.
+
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![LangGraph](https://img.shields.io/badge/LangGraph-1.2-1C3C3C)
 ![pydantic-ai](https://img.shields.io/badge/pydantic--ai-2.22-E92063?logo=pydantic&logoColor=white)
 ![FastAPI](https://img.shields.io/badge/FastAPI-0.141-009688?logo=fastapi&logoColor=white)
 ![DuckDB](https://img.shields.io/badge/DuckDB-1.5-FFF000?logo=duckdb&logoColor=black)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-source-4169E1?logo=postgresql&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-sandbox-2496ED?logo=docker&logoColor=white)
 
-Un agent d'analyse de données, on-premise.
-On lui branche ses sources, on lui pose des questions en français, il y répond
-avec ses chiffres, ses tableaux et ses graphiques.
-Rien ne sort de la machine.
+<img src="docs/captures/08-graphique.png" alt="Une demande de graphique par canal de vente, et la réponse de l'agent" width="520">
+
+Données fictives. La démonstration complète tient en [treize questions](docs/DEMONSTRATION.md).
 
 ## Ce qu'il fait
 
-- **Interroge** une source : il écrit le SQL, jointures comprises, et l'exécute en lecture seule.
-- **Analyse et trace** : il écrit du Python et l'exécute dans un bac à sable isolé du réseau.
-- **Prédit** : il appelle un modèle de machine learning déclaré, et réclame ce qui lui manque.
-- **Croise** deux sources reliées par une clé commune.
-- **Explique** ce que veut dire une donnée, à partir du dictionnaire de la source.
-- **Vérifie** ses propres chiffres : une somme multipliée par une jointure ou privée de son filtre est corrigée ou signalée.
+- **Interroger** une source Postgres, DuckDB, CSV ou Excel, en lecture seule.
+- **Analyser et tracer** : statistiques et graphiques en Python.
+- **Croiser** deux sources qui partagent une clé.
+- **Expliquer** une donnée, à partir du dictionnaire écrit pour la source.
+- **Prédire** avec un modèle de machine learning déclaré, en réclamant les valeurs qui manquent.
 
-## Technologies
-
-- Python 3.12, uv
-- LangGraph et pydantic-ai : l'orchestration et les agents
-- FastAPI : l'API et la page de chat
-- Postgres, DuckDB, CSV, Excel : les sources
-- sqlglot : la relecture du SQL produit
-- Docker : le bac à sable d'exécution
-- **Le service LLM central (LLM-Service)** : API compatible OpenAI avec appel d'outils, `http://127.0.0.1:8080/v1` (ou `http://llm-central:8080/v1` sur le réseau Docker `llm-net`), modèle `chat`, clé propre de l'application (jamais la clé maîtresse de LLM-Service), écrite dans `DAA_LLM_API_KEY` du `.env` par `~/mes_projets/Projet-IA/LLM-Service/scripts/cle.sh creer data-analyst-agent --dans <dépôt>/.env --noms DAA_LLM_BASE_URL,DAA_LLM_API_KEY --hote` (procédure : `LLM-Service/docs/brancher-une-application.md`). Fenêtre : 16 384 tokens par requête (prompt + réponse). Tout autre LLM compatible OpenAI convient, par simple changement d'URL
-
-## Comment il fonctionne
+## Comment il est construit
 
 ```mermaid
 flowchart TD
-    U["Utilisateur"] --> API["API et page de chat"]
-    API --> SYS
-    subgraph AG["Agents, animés par le LLM on-premise"]
-        SYS["Agent système<br/>sources, capacités, mémoire du fil"] --> PLAN["Planificateur<br/>quelle capacité, quelle source"]
-        PLAN --> RET["Récupération<br/>SQL"]
-        PLAN --> ANA["Analyse<br/>Python et graphiques"]
-        PLAN --> INF["Prédiction<br/>modèle ML"]
-    end
-    RET --> SRC[("Sources<br/>Postgres, DuckDB, CSV, Excel")]
+    U["Question"] --> SYS["Agent système<br/>répond si la question porte<br/>sur les sources ou sur l'agent"]
+    SYS --> RAP["Rappel<br/>reprend un résultat<br/>déjà produit"]
+    RAP --> PLAN["Planificateur<br/>choisit la capacité et la source"]
+    PLAN --> SQL["Récupération<br/>écrit le SQL, contrôlé avant réponse"]
+    PLAN --> ANA["Analyse<br/>écrit du Python"]
+    PLAN --> INF["Prédiction<br/>appelle un modèle déclaré"]
+    SQL --> SRC[("Sources<br/>lecture seule")]
     ANA --> BAC["Bac à sable Docker<br/>sans réseau"]
-    BAC --> SRC
-    INF --> REG[("Registre des modèles")]
-    RET --> CTL["Contrôles des chiffres"]
-    ANA --> CTL
-    CTL --> REP["Réponse<br/>texte, tableau, graphique"]
+    SQL --> REP["Réponse"]
+    ANA --> REP
     INF --> REP
-    SYS --> REP
-    REP --> API
+    SYS -.-> REP
+    RAP -.-> REP
 ```
+
+Les choix qui comptent :
+
+- **Le modèle propose, le code vérifie.** Le SQL est relu avant exécution. Une somme gonflée par une jointure, ou privée du filtre que la source impose, est corrigée ou signalée.
+- **Le code Python du modèle est isolé** : un conteneur sans réseau, des données montées en lecture seule.
+- **Le sens des données est écrit à côté des données**, dans un dictionnaire par source, pas dans le code.
+- **Le modèle de langage est remplaçable** : tout passe par un serveur compatible OpenAI, avec appel d'outils.
+- **Une correction n'est gardée que si une mesure la soutient.** La règle de décision est écrite avant l'essai, et plusieurs idées ont été retirées ainsi.
+
+Le détail : [architecture](docs/ARCHITECTURE.md) et [parcours d'une question](docs/parcours-de-l-agent.md).
+
+## Ce qui a été mesuré
+
+Résultats du 26 décembre 2026, avec Qwen3.5-4B. Chaque question est posée plusieurs fois, avant et après la correction. Un programme compare la réponse à la valeur attendue.
+
+| Essai | Réponses | Justes, avant → après | Fausses, avant → après |
+|---|---:|---:|---:|
+| Questions qui citent un nom (client, produit…) | 80 | 48 → **71** | 16 → **7** |
+| Calculs de durée | 96 | 67 → **80** | 8 → **13** |
+| Filtre oublié : questions métier | 96 | 85 → **93** | 4 → 2 |
+| Filtre oublié : questions jamais posées | 268 | 234 → 242 | 20 → 18 |
+
+Le reste des réponses : « je ne sais pas », ou un chiffre accompagné d'un avertissement.
+
+Comment les lire :
+
+- **Noms cités.** L'agent cherche le nom dans la source avant d'écrire sa requête. La baisse des réponses fausses passe de peu le seuil fixé d'avance.
+- **Durées.** Le gain vient entièrement de Postgres ; rien ne change sur DuckDB. L'agent renonce moins souvent, mais se trompe un peu plus : cette hausse n'est pas prouvée, elle est à surveiller. Une relecture à la main compte 11 puis 15 réponses fausses, au lieu de 8 puis 13.
+- **Questions jamais posées.** L'écart de 8 réponses peut venir du hasard. L'essai montre que la correction n'abîme rien, pas qu'elle améliore.
+- Toutes les données sont fictives. La carte graphique était partagée : aucun temps de réponse n'est publié.
+
+Règles, tableaux complets et essais écartés : [relevé de livraison](docs/releve-de-livraison.md).
+
+## Ce qui ne marche pas encore
+
+- **Des réponses fausses restent plausibles.** Vérifier un chiffre avant de décider avec.
+- **« Combien ce client nous a-t-il rapporté ? »** reçoit parfois une description des sources au lieu d'un montant.
+- **Les questions en plusieurs étapes** sont irrégulières : 8 justes sur 45 sur un premier jeu, 80 sur 96 sur un autre. Mieux vaut poser les étapes une par une.
+- **Une conversation liée à une source** ne consulte pas toujours une autre source quand il le faudrait.
+- **Pas d'export** des tableaux et des graphiques, et pas d'ajout de source depuis l'interface.
+
+La liste complète et la suite prévue : [livraison, §3 et §4](docs/LIVRAISON.md#3-les-limites-connues).
+
+## Lancer sur un poste
+
+Il faut [uv](https://docs.astral.sh/uv/), Docker, et un serveur de modèle compatible OpenAI avec appel d'outils.
+
+Créer un fichier `.env` à la racine :
+
+```bash
+DAA_LLM_BASE_URL=http://127.0.0.1:8080/v1
+DAA_LLM_MODEL=nom-du-modele-servi
+DAA_LLM_API_KEY=votre-cle
+# seulement en HTTP local
+DAA_SESSION_COOKIE_SECURE=false
+```
+
+Puis :
+
+```bash
+uv sync
+docker build -t data-analyst-agent-sandbox:0.1 src/data_analyst_agent/sandbox/image/
+uv run python scripts/manage_users.py create alice
+uv run uvicorn data_analyst_agent.api.app:app
+```
+
+Ouvrir `http://localhost:8000`, se connecter, et demander : « Combien de fleurs par espèce dans iris ? » Réponse attendue : 50 pour chacune des trois.
+
+La source `iris` est un fichier livré. La source `titanic` demande un Postgres ([développement](docs/DEVELOPPEMENT.md)), comme les ventes de la capture ([sources métier](docs/sources-metier.md)).
+
+Pour une installation en service, avec HTTPS et sauvegardes : [installation](docs/INSTALLATION.md).
+
+Les tests : `uv run pytest`. Ils se passent de modèle ; ceux qui demandent Docker sont ignorés s'il est absent.
 
 ## Documentation
 
-- [Livraison](docs/LIVRAISON.md)
-- [Démonstration](docs/DEMONSTRATION.md)
-- [Guide utilisateur](docs/GUIDE-UTILISATEUR.md)
-- [Ajouter une source](docs/AJOUTER-UNE-SOURCE.md)
-- [Rédiger un dictionnaire de source](docs/rediger-un-dictionnaire-de-source.md)
-- [Installation](docs/INSTALLATION.md)
-- [Exploitation](docs/EXPLOITATION.md)
-- [Développement](docs/DEVELOPPEMENT.md)
-- [Architecture](docs/ARCHITECTURE.md)
-- [Moteur](docs/MOTEUR.md)
-- [Relevé de livraison](docs/releve-de-livraison.md)
-- [Campagnes de mesure](scripts/README.md)
-- [Historique](docs/historique/README.md)
+| Pour | Lire |
+|---|---|
+| Utiliser l'agent | [Guide utilisateur](docs/GUIDE-UTILISATEUR.md), [démonstration](docs/DEMONSTRATION.md) |
+| Brancher ses données | [Ajouter une source](docs/AJOUTER-UNE-SOURCE.md), [rédiger un dictionnaire](docs/rediger-un-dictionnaire-de-source.md) |
+| Installer et exploiter | [Installation](docs/INSTALLATION.md), [exploitation](docs/EXPLOITATION.md), [moteur](docs/MOTEUR.md) |
+| Comprendre et modifier | [Architecture](docs/ARCHITECTURE.md), [développement](docs/DEVELOPPEMENT.md), [dette technique](docs/axes-amelioration.md) |
+| Juger la qualité | [Livraison](docs/LIVRAISON.md), [relevé de livraison](docs/releve-de-livraison.md), [campagnes de mesure](scripts/README.md) |
+| Connaître l'histoire du projet | [Historique](docs/historique/README.md) |
 
-## Structure
+## Licence
 
-```
-src/data_analyst_agent/
-├── orchestrator/   le graphe, le plan, la mémoire des conversations
-├── agents/         récupération, analyse, prédiction
-├── auth/           comptes, sessions
-├── prompts/        les prompts système
-├── sandbox/        le bac à sable et son image
-└── api/            l'API et la page de chat
-deploy/             l'installation en service
-docs/               la documentation
-sources/            les catalogues de sources livrés
-models/             les modèles de prédiction et leur registre
-scripts/            comptes, semis des sources, campagnes de mesure
-tests/              la suite de tests
-```
-
-## Licences
-
-**Composants logiciels sous licences 100 % permissives** (MIT / Apache-2.0 / BSD) —
-le tableau composant par composant est dans
-[ARCHITECTURE §9](docs/ARCHITECTURE.md#9-licences--composants). Les **poids du
-modèle** relèvent, eux, de la licence de son éditeur, qui n'est pas lisible depuis
-l'application et doit être relue à chaque changement de modèle servi.
-
-Le code applicatif est annoncé MIT, **mais aucun fichier `LICENSE` n'est présent**
-et `pyproject.toml` ne déclare rien : l'annonce est sans portée juridique en l'état
-(cf. [axes-amelioration](docs/axes-amelioration.md)).
+Le dépôt n'a pas encore de fichier `LICENSE` : aucun droit de réutilisation n'est donc accordé. Les composants utilisés sont sous licences MIT, BSD ou Apache-2.0 ([liste](docs/ARCHITECTURE.md#9-licences--composants)). Les poids du modèle suivent la licence de leur éditeur.
