@@ -121,7 +121,8 @@ def aide_sur_les_durees(erreur: str, dialecte: str, question: str = "") -> str:
         f"{_JOURS[dialecte]}. L'écart moyen entre deux lignes successives : "
         f"`WITH e AS (SELECT d, LAG(d) OVER (ORDER BY d) AS avant FROM t) "
         f"SELECT AVG({_ECART[dialecte]}) FROM e`. Pour des lignes successives d'un MÊME client "
-        f"(machine, produit…), ajoute-le à la fenêtre : `OVER (PARTITION BY client ORDER BY d)`.{fines}"
+        f"(machine, produit…), ajoute-le à la fenêtre : `OVER (PARTITION BY client ORDER BY d)`."
+        f"{fines}"
     )
 
 
