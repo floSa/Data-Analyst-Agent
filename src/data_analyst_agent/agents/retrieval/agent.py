@@ -518,6 +518,8 @@ def run_retrieval(
             model=model or build_model(settings),
             deps=deps,
             usage_limits=UsageLimits(request_limit=settings.retrieval_request_limit),
+            # Deux renvois possibles : un calcul faux, puis une demande laissée de côté.
+            retries={"output": 2 if demandes else 1},
         ).output
     except UsageLimitExceeded:
         if deps.last_success is None and not liens.introuvable():

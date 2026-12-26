@@ -180,6 +180,17 @@ def test_le_calcul_qui_perd_l_etape_est_refuse_une_fois(adapter):
     assert sortie.result.rows == [["A", 60]]
 
 
+def test_un_calcul_faux_puis_une_etape_perdue_sont_renvoyes_chacun_une_fois(adapter):
+    """Deux renvois dans le même tour : le second ne doit pas faire échouer la réponse."""
+    multipliee = (
+        "SELECT s.produit, sum(s.quantite) AS total FROM sorties s JOIN sorties p "
+        "ON p.produit = s.produit GROUP BY s.produit ORDER BY total DESC LIMIT 1"
+    )
+    etapes = [PAR_ENTREPOT, multipliee, "B.", PARTOUT, "B.", DANS_L_ENTREPOT, "A."]
+    sortie, _ = repondre(ENTREPOT, etapes, adapter)
+    assert sortie.summary == "A."
+
+
 def test_un_modele_qui_insiste_est_servi(adapter):
     sortie, _ = repondre(ENTREPOT, [PAR_ENTREPOT, PARTOUT, "B.", "Toujours B."], adapter)
     assert sortie.summary == "Toujours B."
