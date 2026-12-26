@@ -40,7 +40,7 @@ from data_analyst_agent.agents.retrieval.diagnostic import (
     pour_le_modele,
     signature,
 )
-from data_analyst_agent.agents.retrieval.noms import relier
+from data_analyst_agent.agents.retrieval.noms import Liens, relier
 from data_analyst_agent.agents.retrieval.renommage import grandeur_renommee
 from data_analyst_agent.agents.retrieval.sql import (
     DatabaseAdapter,
@@ -394,8 +394,8 @@ def _schema_lisible(schema: SchemaInfo, table_name: str) -> str:
     )
 
 
-# Ces questions attendent un chiffre : une liste n'y répond jamais. « Pour Julie, la liste des codes »
-# cite aussi un nom que la source ignore, et sa liste est la bonne réponse.
+# Ces questions attendent un chiffre : une liste n'y répond jamais. « Pour Julie, la liste des
+# codes » cite aussi un nom que la source ignore, et sa liste est la bonne réponse.
 _UN_CHIFFRE = re.compile(
     r"\b(combien|nombre|quantité|montant|total|somme|moyenne?|chiffre)\b", re.IGNORECASE
 )
@@ -407,6 +407,20 @@ def _calcule(sql: str) -> bool:
         return sqlglot.parse_one(sql).find(exp.AggFunc) is not None
     except sqlglot.errors.SqlglotError:
         return True
+
+
+def nom_introuvable(
+    question: str, liens: Liens, sql: str | None, result: QueryResult | None
+) -> tuple[str, bool]:
+    """La phrase à dire quand la source ignore le nom demandé ("" sinon), et « garder le tableau ? ».
+
+    Une ligne : la phrase du modèle répond déjà. Plusieurs : c'est le tableau qui serait montré, et
+    il ne porte pas sur le nom (la liste des codes de la source, le plus souvent).
+    """
+    lignes = result.row_count if result is not None else 0
+    if lignes == 1 or (lignes > 1 and not _UN_CHIFFRE.search(question)):
+        return "", True
+    return liens.introuvable(), lignes > 1 and _calcule(sql or "")
 
 
 def run_retrieval(
@@ -468,19 +482,12 @@ def run_retrieval(
             m for m in (AVERTISSEMENT_DE_LA_LIMITE, deps.avertissement) if m
         )
     sql, result = deps.last_success if deps.last_success else (None, None)
-    introuvable = liens.introuvable()
-    lignes = result.row_count if result is not None else 0
-    # Une ligne : la phrase du modèle répond. Plusieurs : c'est le tableau qui serait montré, et il
-    # ne porte pas sur le nom (la liste des codes de la source, le plus souvent).
-    if introuvable and lignes == 0:
+    introuvable, garder = nom_introuvable(question, liens, sql, result)
+    if introuvable and garder:
+        avis = f"Avertissement sur ce calcul : {introuvable}"
+        deps.avertissement = "\n\n".join(m for m in (avis, deps.avertissement) if m)
+    elif introuvable:
         resume, result, deps.avertissement = introuvable, None, ""
-    elif introuvable and lignes > 1 and _UN_CHIFFRE.search(question):
-        if _calcule(sql):
-            deps.avertissement = "\n\n".join(
-                m for m in (f"Avertissement sur ce calcul : {introuvable}", deps.avertissement) if m
-            )
-        else:
-            resume, result, deps.avertissement = introuvable, None, ""
     return RetrievalResult(
         summary=resume,
         sql=sql,
