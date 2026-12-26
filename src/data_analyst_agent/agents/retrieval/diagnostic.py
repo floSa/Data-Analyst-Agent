@@ -95,6 +95,8 @@ _JOURS = {
 # était recopié `LAG(d)::date OVER`, que Postgres refuse, et la boucle recommençait.
 _ECART = {"postgresql": "d::date - avant::date", "duckdb": "date_diff('day', avant, d)"}
 # Sans elle, le modèle comptait des jours entiers puis multipliait par 1 440 pour des minutes.
+# Les deux écritures sont données en entier : avec « / 60.0 » seule en exemple et 3600 en note, il
+# a recopié « / 60.0 » pour des heures (124,1 « heures » au lieu de 2,07).
 _SECONDES = {
     "postgresql": "EXTRACT(EPOCH FROM fin::timestamp - debut::timestamp)",
     "duckdb": "date_diff('second', debut, fin)",
@@ -111,8 +113,8 @@ def aide_sur_les_durees(erreur: str, dialecte: str) -> str:
         f"`WITH e AS (SELECT d, LAG(d) OVER (ORDER BY d) AS avant FROM t) "
         f"SELECT AVG({_ECART[dialecte]}) FROM e`. Pour des lignes successives d'un MÊME client "
         f"(machine, produit…), ajoute-le à la fenêtre : `OVER (PARTITION BY client ORDER BY d)`. "
-        f"En minutes ou en heures, ne passe pas par les jours : `{_SECONDES[dialecte]} / 60.0` "
-        f"compte des minutes, et `/ 3600.0` des heures."
+        f"Sans passer par les jours : en HEURES, `{_SECONDES[dialecte]} / 3600.0` ; "
+        f"en MINUTES, `{_SECONDES[dialecte]} / 60.0`."
     )
 
 

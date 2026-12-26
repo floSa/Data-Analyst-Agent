@@ -234,10 +234,11 @@ def test_le_conseil_garde_le_decoupage_par_client(base):
     assert resultat == {"mêlé": [[4.0]], "par client": [[10.0]]}
 
 
-def test_des_minutes_ne_se_comptent_pas_en_jours_entiers(base):
+@pytest.mark.parametrize(("diviseur", "attendu"), [("/ 60.0", 270.0), ("/ 3600.0", 4.5)])
+def test_des_minutes_ne_se_comptent_pas_en_jours_entiers(base, diviseur, attendu):
     """Quatre heures et demie dans la même journée : zéro jour, mais 270 minutes."""
     aide = aide_sur_les_durees("julianday does not exist", "duckdb")
-    ecriture = next(m for m in aide.split("`") if m.endswith("/ 60.0"))
+    ecriture = next(m for m in aide.split("`") if m.endswith(diviseur))
     debut, fin = "TIMESTAMP '2025-07-01 08:00:00'", "TIMESTAMP '2025-07-01 12:30:00'"
     sql = f"SELECT {ecriture} FROM (SELECT {debut} AS debut, {fin} AS fin)"
-    assert base.run(sql, max_rows=5).rows == [[270.0]]
+    assert base.run(sql, max_rows=5).rows == [[attendu]]
