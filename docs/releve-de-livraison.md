@@ -1038,3 +1038,13 @@ seulement : un fichier se relit assez vite, et le tableau d'une conversation ne 
 base est toujours relue : un client ajouté à l'instant est trouvé, et la question paie alors la
 lecture complète. Sur les 240 questions, le texte donné au modèle est identique avec et sans
 mémoire.
+
+## « Combien X nous a-t-il rapporté ? » : correction préparée, non mesurée (26 décembre 2026)
+
+« Nous a rapporté » est pris pour une question sur les sources : l'agent en donne une description
+fidèle, que rien n'écarte. L'aiguillage existant (calcul ou description, un appel, un mot) n'était
+demandé que pour une description écartée. Il l'est aussi, désormais, quand la question cite un nom
+absent du catalogue. Coût : un appel de plus, seulement sur ces tours-là. Sur 722 phrases tirées des
+scripts, tests et documents, 80 remplissent la condition avec le catalogue métier, presque toutes
+des calculs. **Aucun appel au modèle n'a été fait : l'effet reste à mesurer, sur des questions
+neuves et avec une règle écrite avant.**

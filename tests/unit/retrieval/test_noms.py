@@ -10,7 +10,7 @@ from pydantic_ai.models.function import FunctionModel
 from data_analyst_agent.agents.retrieval import noms
 from data_analyst_agent.agents.retrieval.agent import run_retrieval
 from data_analyst_agent.agents.retrieval.catalog import DuckDBSource, open_source
-from data_analyst_agent.agents.retrieval.noms import relier
+from data_analyst_agent.agents.retrieval.noms import cite_un_nom, relier
 from data_analyst_agent.agents.retrieval.sql import PostgresAdapter
 from data_analyst_agent.config import Settings
 
@@ -242,3 +242,18 @@ def test_un_fichier_n_est_pas_garde(adapter, horloge):
 def test_la_cle_de_postgres_masque_le_mot_de_passe():
     source = PostgresAdapter.from_dsn("postgresql+pg8000://lecteur:secret@hote:5432/ventes")
     assert source.cle_de_memoire == "postgresql+pg8000://lecteur:***@hote:5432/ventes"
+
+
+@pytest.mark.parametrize(
+    ("question", "attendu"),
+    [
+        ("Combien Le Guidon Nantais nous a-t-il rapporté ?", True),
+        ("Combien Cyclomarket nous a-t-il rapporté ?", True),
+        ("C'est quoi la source Ventes ?", False),
+        ("Que contient le Titanic, en Septembre ?", False),
+        ("Quelles données as-tu ?", False),
+        ("Le CA TTC, ça veut dire quoi ?", False),
+    ],
+)
+def test_un_nom_etranger_au_catalogue(question: str, attendu: bool):
+    assert cite_un_nom(question, "ventes : les commandes. titanic : les passagers.") is attendu
