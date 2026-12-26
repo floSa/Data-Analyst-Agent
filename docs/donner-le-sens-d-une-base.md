@@ -1,6 +1,6 @@
 # Donner à l'agent le sens d'une nouvelle base
 
-Oui, un document peut expliquer à l'agent chaque table et chaque champ : c'est le **dictionnaire**
+Un document peut expliquer à l'agent chaque table et chaque champ : c'est le **dictionnaire**
 de la source, un fichier Markdown transmis avant chaque requête. Cette page dit comment en obtenir un
 premier jet sans tout écrire à la main.
 
