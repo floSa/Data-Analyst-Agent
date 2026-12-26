@@ -1039,6 +1039,87 @@ base est toujours relue : un client ajouté à l'instant est trouvé, et la ques
 lecture complète. Sur les 240 questions, le texte donné au modèle est identique avec et sans
 mémoire.
 
+## « Combien X nous a-t-il rapporté ? » : correction essayée, retirée (26 décembre 2026)
+
+« Nous a rapporté » est pris pour une question sur les sources : l'agent en donne une description
+fidèle, que rien n'écarte. L'aiguillage existant (calcul ou description, un appel, un mot) n'était
+demandé que pour une description écartée. L'essai (`596392c`) le demandait aussi quand la question
+cite un nom absent du catalogue. Coût : un appel de plus, seulement sur ces tours-là. Sur 722 phrases tirées des
+scripts, tests et documents, 80 remplissent la condition avec le catalogue métier, presque toutes
+des calculs. **La mesure n'a montré aucun effet : le code est retiré**, voir les résultats plus bas.
+
+## « Rapporté » et codes seuls : règle de décision (26 décembre 2026, 21 h 25)
+
+Deux corrections, jugées en même temps et comptées séparément
+([questions_rapporte.py](../scripts/questions_rapporte.py),
+[mesure_par_paquets.py](../scripts/mesure_par_paquets.py)). Un passage par question, une demande à
+la fois, une heure au plus. Le service est partagé : **délais non exploitables**.
+
+**R, « combien X nous a-t-il rapporté ? »** (`596392c`). 28 questions neuves sur cette tournure et
+ses voisines (pesé, coûté, dépensé, valu) : 14 noms présents, 6 approchés, 8 absents. 10 témoins où
+décrire les sources est la bonne réponse. A est la version publiée `8b5ac5b`. R est gardée si :
+
+1. les fausses baissent d'au moins 10 points, borne haute à 95 % sous 0 ;
+2. les justes ne baissent pas ;
+3. sur les 10 témoins, R perd au plus 1 réponse juste.
+
+**I, « introuvable » au lieu de la liste des codes.** Quand la source ignore tous les noms cités et
+que la question attend un chiffre, une liste n'est plus montrée : la réponse dit le nom
+introuvable. Un tableau calculé est gardé, avec un avertissement. 45 questions neuves sur des
+sources qui n'ont que des codes, 4 témoins où une liste est demandée, dont trois citent un prénom
+ou un nom en passant. I réécrit la réponse après le modèle, sans changer ce qu'il lit : les
+questions sont posées à R seule, et I se calcule par rejeu sur les mêmes réponses. I est gardée si :
+
+1. les fausses baissent d'au moins 5 points, borne haute à 95 % sous 0 ;
+2. les justes ne baissent pas ;
+3. aucun des 4 témoins n'est perdu.
+
+**Chances de tenir la condition 1**, calculées sur les réponses de même genre déjà relevées :
+
+| Part des fautes évitée | R, seuil 10 points | I, seuil 5 points |
+|---|---|---|
+| 0 % | 0 % | 0 % |
+| 30 % | 50 % | 34 % |
+| 50 % | 88 % | 61 % |
+| 70 % | 95 % | 89 % |
+| 90 % | 99 % | 95 % |
+
+Ces taux de départ reposent sur peu de questions (5 noms présents pour R, 18 réponses pour I). Si la version
+de départ donne moins de 10 % de fausses, la correction concernée est dite « non concluante » et
+retirée. Une question compte si elle a été posée aux deux versions. Une correction rejetée est
+retirée du code sans toucher à l'autre. Règle écrite avant toute question posée au modèle.
+
+## « Rapporté » et codes seuls : résultats (26 décembre 2026, 22 h 24)
+
+L'heure prévue a suffi pour 78 des 87 questions : il manque 3 questions sur R et 6 sur I. Les
+14 témoins ont tous été posés. Réponses : [rapporte-et-codes-2026-12-26.csv](mesures/rapporte-et-codes-2026-12-26.csv).
+
+| Correction | Questions | Fausses avant | Fausses après | Écart, borne à 95 % | Justes | Témoins perdus | Décision |
+|---|---|---|---|---|---|---|---|
+| R, « rapporté » | 25 | 0 | 0 | 0 | 22, puis 22 | 0 sur 10 | **non concluante, retirée** |
+| I, codes seuls | 39 | 5 | 0 | -12,8 points, de -23,1 à -5,1 | 34, puis 39 | 0 sur 4 | **gardée** |
+
+**R.** La version publiée ne donne aucune réponse fausse sur ces 25 questions : il n'y avait rien à
+corriger. Trois restent sans réponse, les mêmes avant et après. Deux d'entre elles (Vélocité
+Bordeaux, Garage Lefebvre) reçoivent une description des sources, **y compris avec la correction** :
+elle ne règle donc pas les cas qu'elle visait. La troisième (« Laboutiqueduvelo », en un mot)
+s'arrête au nombre maximal d'allers-retours. Le défaut existe toujours, plus rare qu'estimé.
+
+**I.** Les cinq fautes étaient des listes de codes montrées telles quelles (8, 12 ou 20 lignes) ; les
+cinq réponses disent maintenant que le nom est introuvable. Limites :
+
+- la décision tient de peu : la borne haute est à -5,1 points, sur 5 fautes seulement ;
+- I est calculée par rejeu sur les réponses de la version de départ, pas par de nouveaux appels ;
+- la phrase remplace aussi des explications justes du modèle, parfois plus détaillées ;
+- elle peut ne citer qu'une partie du nom : « Cargo » pour « Porte-bagages Cargo léger » ;
+- un nom absent écrit sans majuscule n'est toujours pas reconnu.
+
+**Textes ajoutés par le code.** La consigne de colonnes d'une prédiction était fouillée comme la
+question : son mot « source » pouvait désigner une valeur « Source » de la base. Seule la demande
+l'est désormais. « Toutes les lignes de resultat_1 » et le tour précédent ne posent pas de problème.
+Un test par cas, aucun appel au modèle. Reste possible : un nom écrit par le planificateur lui-même
+quand il reformule la demande d'une prédiction.
+
 ## Durées : règle de décision (26 décembre 2026, 21 h)
 
 Écrite **avant** toute question posée. Quand un calcul de durée échoue, l'erreur est suivie de

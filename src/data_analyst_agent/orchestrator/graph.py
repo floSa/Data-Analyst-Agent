@@ -3183,7 +3183,8 @@ class Orchestrator:
                     "trace": [self._step("fetch_predict", "colonne déclarée absente", start)],
                 }
             retrieval = run_retrieval(
-                data_question + correspondance.consigne_sql(),
+                data_question,
+                consigne=correspondance.consigne_sql(),
                 adapter=adapter,
                 model=self.model,
                 settings=self.settings,

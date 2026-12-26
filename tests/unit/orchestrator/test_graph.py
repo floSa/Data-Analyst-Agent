@@ -14,6 +14,7 @@ from pydantic_ai.exceptions import ModelHTTPError
 
 from data_analyst_agent.agents.inference.predict import InferenceOutcome, Prediction
 from data_analyst_agent.agents.inference.registry import Registry
+from data_analyst_agent.agents.retrieval import noms
 from data_analyst_agent.agents.retrieval.catalog import Catalog, FileSource
 from data_analyst_agent.config import Settings
 from data_analyst_agent.orchestrator.context_budget import estimate_tokens
@@ -1190,6 +1191,51 @@ def test_chainage_fetch_then_predict(passager_csv: Path, registry: Registry):
     assert "a survécu" in answer.answer
     nodes = [s.node for s in answer.trace]
     assert nodes == ["system", "plan", "fetch_predict", "synthesize"]
+
+
+@pytest.fixture
+def fouilles(monkeypatch) -> list[tuple]:
+    """Les textes où l'on cherche des noms propres, et les noms trouvés."""
+    vus: list[tuple] = []
+
+    def espion(question, *reste):
+        liens = noms.relier(question, *reste)
+        vus.append((question, liens.noms))
+        return liens
+
+    monkeypatch.setattr("data_analyst_agent.agents.retrieval.agent.relier", espion)
+    return vus
+
+
+def test_les_noms_ne_sont_pas_cherches_dans_la_consigne_de_prediction(
+    passager_csv: Path, registry: Registry, fouilles: list[tuple]
+):
+    test_chainage_fetch_then_predict(passager_csv, registry)
+    assert fouilles == [("La ligne du passager 1", ())]
+
+
+def test_la_demande_ecrite_par_le_code_ne_cite_aucun_nom(tmp_path: Path, fouilles: list[tuple]):
+    """« toutes les lignes de resultat_1 », quand la prédiction repart du dernier tableau."""
+    test_predict_sans_features_chaine_sur_le_tableau_memorise(tmp_path)
+    assert fouilles == [("toutes les lignes de resultat_1", ())]
+
+
+def test_les_noms_ne_sont_pas_cherches_dans_le_tour_precedent(
+    passager_csv: Path, registry: Registry, fouilles: list[tuple]
+):
+    llm = (
+        ScriptedLLM()
+        .script(PLANNER, [plan_response(Plan(capability="query", source="passagers"))])
+        .script(
+            RETRIEVAL,
+            [tool_call("run_sql", {"query": "SELECT count(*) FROM passagers"}), text("Un.")],
+        )
+    )
+    catalog = Catalog(sources=[FileSource(name="passagers", path=passager_csv)])
+    orchestrator_with(llm, catalog=catalog, registry=registry).ask(
+        "et combien de lignes ?", echange_precedent=("Et pour Zorglub ?", "Zorglub est absent.")
+    )
+    assert fouilles == [("et combien de lignes ?", ())]
 
 
 def test_chainage_colonnes_capitalisees(tmp_path: Path, registry: Registry):
