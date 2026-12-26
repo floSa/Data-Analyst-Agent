@@ -342,7 +342,8 @@ SIMPLES = (
         "iris",
         "Quelle est la longueur moyenne du sépale chez versicolor ?",
         "5,94 cm",
-        (5.936,),
+        # « 5,936 cm » se lit aussi 5936 : le correcteur prend la virgule pour des milliers.
+        ((5.936, 5936),),
         sql="SELECT avg(sepal_length) FROM iris WHERE species = 'versicolor'",
     ),
 )

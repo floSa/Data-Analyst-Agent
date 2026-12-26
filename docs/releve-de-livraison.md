@@ -648,7 +648,8 @@ conditions 1 à 4 de la correction du filtre.
 
 ## Filtre, étapes, rang et moyenne : résultats (25 décembre 2026)
 
-**Aucune des corrections n'est adoptée. Le code reste celui du 24 décembre (`4d48cd0`).**
+**Aucune des corrections n'est adoptée ce jour-là.** Celle du filtre l'a été le lendemain, une
+fois complétée : [résultats du 26 décembre](#filtre-complété--résultats-26-décembre-2026).
 Une seule est proche de passer, celle du filtre : voir la décision à prendre plus bas.
 
 Toutes les réponses, une ligne chacune :
@@ -764,3 +765,54 @@ des passages ([decision_filtre.py](../scripts/decision_filtre.py)).
 
 Sinon, le code du 24 décembre est conservé et l'échec est noté ici. Il n'y aura pas d'autre
 variante. Une question qui bascule entièrement est lue et rapportée, mais ne décide pas seule.
+
+## Filtre complété : résultats (26 décembre 2026)
+
+**La correction est adoptée : les six conditions tiennent.** Toutes les réponses :
+[filtre-complete-2026-12-26.csv](mesures/filtre-complete-2026-12-26.csv).
+
+| Jeu | Version | Justes | Fausses | Averties | Ne sait pas |
+|---|---|---|---|---|---|
+| 67 questions inédites, 268 réponses | A | 234 | 20 | 1 | 13 |
+| | G | **242** | 18 | 0 | 8 |
+| — dont 43 simples (172) | A | 163 | 8 | 0 | 1 |
+| | G | 162 | 9 | 0 | 1 |
+| — dont 24 en étapes (96) | A | 71 | 12 | 1 | 12 |
+| | G | **80** | 9 | 0 | 7 |
+| — dont 16 sur une période absente (64) | A | 58 | 3 | 1 | 2 |
+| | G | **62** | 2 | 0 | 0 |
+| Douze questions métier (96) | A | 85 | 4 | 7 | 0 |
+| | G | **93** | 2 | 1 | 0 |
+| — dont `produit-le-plus-vendu` (8) | A | 1 | 0 | 7 | 0 |
+| | G | **8** | 0 | 0 | 0 |
+| Démonstration (96) | A et G | 92 | 4 | 0 | 0 |
+
+| Condition | Seuil | Mesuré |
+|---|---|---|
+| 1. Fausses, borne haute de l'écart | +5 points | **+1,9** (écart −0,7 ; de −3,4 à +1,9) |
+| 2. Justes, borne basse de l'écart | −5 points | **−0,7** (écart +3,0 ; de −0,7 à +7,1) |
+| 3. Période absente, justes | −6 au plus | +4 |
+| 4. `produit-le-plus-vendu` | 6/8 | 8/8 |
+| 5. Métier | 87/96, +2 fausses au plus | 93/96, −2 fausses |
+| 6. Démonstration | −2 au plus | 0 |
+
+Ce que la mesure dit, et ne dit pas :
+
+- Sur les questions inédites, elle prouve que la correction **n'abîme rien** au-delà de la
+  marge. Elle ne prouve pas un gain : l'écart de +3 points reste dans le hasard. Le gain net
+  est sur le défaut visé.
+- **L'effet secondaire du 25 décembre est atténué, pas réparé.** `client-2024-absent`, reposée
+  3 fois après la décision, ne finit plus au plafond, mais répond « Aucune ligne ne
+  correspond » sans dire que la base ne couvre que 2025. Le correcteur compte ce message
+  comme juste. Sur les 64 réponses à période absente, l'agent explique que la période manque
+  55 fois avec A et 55 fois avec G ; le reste des justes (3 et 7) est ce message.
+- Compter ce message comme « ne sait pas » ne change pas la décision : justes 231 contre 235,
+  écart +1,5 point, de −3,0 à +6,0.
+- `ca-rade` est fausse avec les deux versions (3 fois sur 4, puis 4 sur 4) : le modèle invente
+  le code client `CLI-15` au lieu de chercher le nom, et rend le chiffre d'un autre client.
+  Même famille, `ancien-puis-ca` : 0/4 des deux côtés.
+- `sepale-versicolor` est comptée fausse à tort, 4 fois de chaque côté : le correcteur lisait
+  « 5,936 » comme 5 936. Les chiffres ci-dessus sont ceux d'avant la réparation du correcteur ;
+  l'écart n'en dépend pas.
+- La mesure a été coupée par deux arrêts de la machine, puis reprise au passage suivant. Chaque
+  passage gardé a été fait dans les deux versions à la même période.

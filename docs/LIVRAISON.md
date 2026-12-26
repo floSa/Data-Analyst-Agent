@@ -42,9 +42,17 @@ Le détail et les conditions : [releve-de-livraison.md](releve-de-livraison.md#q
 | Questions en plusieurs étapes : fausses | 21/45 | **24/45**, plus 2 averties |
 | Questions en plusieurs étapes : « je ne sais pas » ou sans réponse | 20/45 | 11/45 |
 
-Avec le vrai LLM-Service, le même soir : **87/96** aux questions métier (8 passages). « Le produit le plus vendu » est faux 7 fois sur 8 : 298 unités au lieu de 264, avec un avertissement.
+Avec le vrai LLM-Service, le 26 décembre, après la correction du filtre oublié ([détail](releve-de-livraison.md#filtre-complété--résultats-26-décembre-2026)) :
 
-Le 25 décembre, trois corrections ont été essayées et aucune n'est livrée. Celle de ce défaut le répare (8/8, et 95/96 contre 84/96 aux questions métier le même jour), mais elle n'a pas tenu toute la règle fixée d'avance : [résultats et décision à prendre](releve-de-livraison.md#filtre-étapes-rang-et-moyenne--résultats-25-décembre-2026).
+| Campagne, 2 à 8 passages | Avant | Après |
+|---|---|---|
+| Questions métier | 85/96 | **93/96** |
+| « Le produit le plus vendu » | 1/8 | **8/8** |
+| 67 questions jamais posées : justes | 234/268 | **242/268** |
+| 67 questions jamais posées : fausses sans avertissement | 20/268 | 18/268 |
+| Parcours de démonstration | 92/96 | 92/96 |
+
+Trois autres essais du 25 décembre n'ont pas été retenus : découper la question en étapes, contrôler les rangs, contrôler les moyennes ([résultats](releve-de-livraison.md#filtre-étapes-rang-et-moyenne--résultats-25-décembre-2026)).
 
 Une question en plusieurs étapes (« notre meilleur client, et ce qu'il achète le plus ») reste donc peu fiable : une réponse sur six est juste, plus de la moitié sont fausses. L'agent répond plus souvent qu'avant, et se trompe un peu plus souvent. Poser les deux questions l'une après l'autre.
 
@@ -73,6 +81,7 @@ Les commandes de chaque campagne : [scripts/README.md](../scripts/README.md).
 ### Réponses fausses et plausibles
 
 - **Grandeur substituée.** Une grandeur absente de la source peut être remplacée par une voisine. La réponse dit maintenant avec quelle colonne le chiffre est calculé quand le SQL lui donne le nom demandé (« salaire moyen » calculé sur le prix du billet). Elle ne le dit pas si le SQL garde le vrai nom de la colonne, ni quand la réponse vient d'une analyse en Python.
+- **Client désigné par son nom.** « Combien Cycles de la Rade nous a-t-il rapporté ? » peut recevoir le chiffre d'un autre client, sans avertissement.
 - **Question en plusieurs étapes.** Une étape juste peut être suivie d'une étape fausse, sans avertissement. Poser les étapes une par une.
 - **Phrase du modèle non affichée.** Quand une seule requête rend plusieurs lignes, la réponse se limite à « N lignes retournées ». Si le modèle précisait que la donnée demandée n'existe pas, cette précision est perdue.
 - **Prédiction en deux temps.** « Le modèle prédit-il bien ce qui est arrivé au passager le plus âgé ? » reçoit la prédiction seule, sans le sort réel du passager.
@@ -119,7 +128,7 @@ La dette technique, ligne de code par ligne de code : [axes-amelioration.md](axe
    Une conversation liée à `ventes` doit pouvoir répondre sur `production` quand la question le demande.
    Une première version a été retirée avant la livraison : elle croisait les sources même quand la question n'en demandait qu'une, et le croisement, tronqué à 10 000 lignes, faussait les sommes du catalogue de démonstration.
    Conditions pour la reprendre : ne croiser que si la question porte sur les deux sources, et mesurer le parcours de démonstration avant de conclure.
-2. **Finir la correction du filtre oublié** (« produit le plus vendu ») : y joindre la remarque « requête déjà réussie » et la mesurer sur des questions neuves ([reprise](releve-de-livraison.md#décision-à-prendre-et-reprise)).
+2. **Client désigné par son nom.** Le modèle invente parfois un code client et rend le chiffre d'un autre (`ca-rade`, fausse 7 fois sur 8).
 3. **Questions en plusieurs étapes.** Découper la question par le code n'a rien donné sur des questions neuves (42/60 contre 40/60). Autre piste, une requête par étape réservée aux questions en deux temps. Donnée à toutes les questions, la consigne en a fait perdre une simple : [mesure et commande de reprise](releve-de-livraison.md#reprendre-la-mesure).
 4. **Supprimer les réponses fausses et plausibles** listées au §3 : grandeur absente signalée au lieu d'être substituée, toutes les lignes demandées rendues, filtre tenu sur trois sources, somme hors d'un `WITH` contrôlée.
 5. **Télécharger un tableau (CSV) et un graphique (PNG)** depuis la page de chat.
