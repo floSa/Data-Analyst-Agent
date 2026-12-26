@@ -325,6 +325,102 @@ REFERENTIEL = (
     ),
 )
 
+# Dix questions en heures ou en minutes, écrites après le conseil qui ne parlait que de jours.
+_DEUX = "Arrondis à deux décimales."
+MINUTES_EXPLOITATION = (
+    (
+        "heures-mars",
+        f"Combien d'heures durent au total les sessions de recharge commencées en mars 2025, tous statuts confondus ? {_UNE}",
+        f"SELECT sum({_MINUTES}) / 60 FROM sessions WHERE debut_session >= '2025-03-01' AND debut_session < '2025-04-01'",
+    ),
+    (
+        "heures-interrompues",
+        f"Combien d'heures dure en moyenne une session de recharge interrompue ? {_DEUX}",
+        f"SELECT avg({_MINUTES}) / 60 FROM sessions WHERE statut = 'I'",
+    ),
+    (
+        "minutes-particuliers",
+        f"Combien de minutes dure en moyenne une session d'un client particulier, tous statuts confondus ? {_UNE}",
+        f"SELECT avg({_MINUTES}) FROM sessions JOIN clients USING (client_id) WHERE segment = 'particulier'",
+    ),
+    (
+        "minutes-courte",
+        "Combien de minutes a duré la plus courte session de recharge, tous statuts confondus ?",
+        f"SELECT min({_MINUTES}) FROM sessions",
+    ),
+    (
+        "heures-entre-sessions",
+        f"À la station Colmar — Stade, combien d'heures s'écoulent en moyenne entre les débuts de deux sessions successives, tous statuts confondus ? {_DEUX}",
+        "SELECT extract(epoch FROM max(debut_session) - min(debut_session)) / 3600 / (count(*) - 1) FROM sessions JOIN bornes USING (borne_id) JOIN stations USING (station_id) WHERE nom = 'Colmar — Stade'",
+    ),
+)
+# Six de plus, écrites après la correction qui ne montre que l'unité demandée.
+_SUIVANTES = "sessions JOIN bornes USING (borne_id) JOIN stations USING (station_id) WHERE nom = "
+_ECART_MOYEN = (
+    "SELECT extract(epoch FROM max(debut_session) - min(debut_session)) / {} / (count(*) - 1) FROM "
+)
+MINUTES_EXPLOITATION += (
+    (
+        "heures-rouen",
+        f"À la station Rouen — Université, combien d'heures s'écoulent en moyenne entre les débuts de deux sessions successives, tous statuts confondus ? {_DEUX}",
+        _ECART_MOYEN.format(3600) + _SUIVANTES + "'Rouen — Université'",
+    ),
+    (
+        "minutes-cherbourg",
+        f"À la station Cherbourg — Centre, combien de minutes s'écoulent en moyenne entre les débuts de deux sessions successives, tous statuts confondus ? {_UNE}",
+        _ECART_MOYEN.format(60) + _SUIVANTES + "'Cherbourg — Centre'",
+    ),
+    (
+        "heures-client",
+        f"Combien d'heures le client CLI-0001 a-t-il passées en charge au total, tous statuts confondus ? {_DEUX}",
+        f"SELECT sum({_MINUTES}) / 60 FROM sessions JOIN clients USING (client_id) WHERE code_client = 'CLI-0001'",
+    ),
+    (
+        "heures-t2",
+        f"Combien d'heures dure en moyenne une session sur une prise T2, tous statuts confondus ? {_DEUX}",
+        f"SELECT avg({_MINUTES}) / 60 FROM sessions JOIN bornes USING (borne_id) WHERE type_prise = 'T2'",
+    ),
+)
+MINUTES_TELEMETRIE = (
+    (
+        "heures-surchauffe",
+        f"Combien d'heures dure en moyenne un incident réseau causé par une surchauffe ? {_DEUX}",
+        f"SELECT avg({_M}) / 60 FROM incidents_reseau WHERE cause = 'surchauffe'",
+    ),
+    (
+        "heures-secteur",
+        f"Combien d'heures durent au total les incidents réseau causés par une coupure secteur ? {_UNE}",
+        f"SELECT sum({_M}) / 60 FROM incidents_reseau WHERE cause = 'coupure secteur'",
+    ),
+    (
+        "incidents-courts",
+        "Combien d'incidents réseau ont duré moins de 2 heures ?",
+        f"SELECT count(*) FROM incidents_reseau WHERE {_M} < 120",
+    ),
+    (
+        "minutes-modem",
+        f"Combien de minutes dure en moyenne un incident réseau causé par un défaut modem ? {_UNE}",
+        f"SELECT avg({_M}) FROM incidents_reseau WHERE cause = 'défaut modem'",
+    ),
+    (
+        "heures-entre-incidents",
+        f"Combien d'heures s'écoulent en moyenne entre les débuts de deux incidents réseau successifs, toutes bornes confondues ? {_DEUX}",
+        "SELECT date_diff('second', min(debut_incident), max(debut_incident)) / 3600 / (count(*) - 1) FROM incidents_reseau",
+    ),
+)
+MINUTES_TELEMETRIE += (
+    (
+        "heures-logicielle",
+        f"Combien d'heures durent au total les incidents réseau causés par une mise à jour logicielle ? {_UNE}",
+        f"SELECT sum({_M}) / 60 FROM incidents_reseau WHERE cause = 'mise à jour logicielle'",
+    ),
+    (
+        "heures-juillet",
+        f"Combien d'heures dure en moyenne un incident réseau commencé avant le 16 juillet 2025 ? {_DEUX}",
+        f"SELECT avg({_M}) / 60 FROM incidents_reseau WHERE debut_incident < '2025-07-16'",
+    ),
+)
+
 # Relevés avec ``--oracles`` : la valeur, le nom exigé, et la valeur obtenue sans découpage.
 ATTENDUS: dict[str, tuple[float | None, str, float | None]] = {
     "max-braquet": (91, "", None),
@@ -375,6 +471,22 @@ ATTENDUS: dict[str, tuple[float | None, str, float | None]] = {
     "incidents-longs": (93, "", None),
     "incident-max": (None, r"\b597\b|\b9 ?h(eures?)?,?( et)? ?57\b", None),  # 9 h 57 min
     "bretagne": (1976, "", None),
+    "heures-rouen": (17.92, "", None),
+    "minutes-cherbourg": (516.64, "", None),
+    "heures-client": (103.75, "", None),
+    "heures-t2": (2.01, "", None),
+    "heures-logicielle": (314.73, "", None),
+    "heures-juillet": (4.5, "", None),
+    "heures-mars": (8117.23, "", None),
+    "heures-interrompues": (2.07, "", None),
+    "minutes-particuliers": (120.7, "", None),
+    "minutes-courte": (1, "", None),
+    "heures-entre-sessions": (11.47, "", None),
+    "heures-surchauffe": (5.19, "", None),
+    "heures-secteur": (258.12, "", None),
+    "incidents-courts": (49, "", None),
+    "minutes-modem": (261.79, "", None),
+    "heures-entre-incidents": (6.0, "", None),
 }
 
 
@@ -403,9 +515,11 @@ DUREES_DEMO = _lot(
     telemetrie=TELEMETRIE,
     referentiel=REFERENTIEL,
 )
+MINUTES_DEMO = _lot(exploitation=MINUTES_EXPLOITATION, telemetrie=MINUTES_TELEMETRIE)
 LOTS = {
     "durees": ("metier", DUREES),
     "durees-demo": ("demonstration", DUREES_DEMO),
+    "minutes-demo": ("demonstration", MINUTES_DEMO),
     "temoins-durees": ("metier", _temoins(SIMPLES)),
     "temoins-durees-demo": ("demonstration", _temoins(SIMPLES_DEMO)),
 }
