@@ -1,0 +1,420 @@
+[
+ {
+  "question": "Combien de commandes avons-nous livrées en 2024 ?",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Il n'y a aucune commande livrée en 2024 dans cette base de données, car toutes les commandes concernent l'année 2025 (116 commandes livrées au total sur la période disponible).\n\nÀ noter : « 2024 » n'est pas dans ces données, qui vont du 2 janvier 2025 au 31 décembre 2025 (`date_commande`).\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"count\"], \"rows\": [[116]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COUNT(*) FROM commandes WHERE statut = 'LIV'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 9,
+  "duree_ms": 36444
+ },
+ {
+  "question": "Quel canal a rapporté le plus au premier trimestre 2026 ?",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "La base de données ne contient que des commandes du premier semestre 2025 (jusqu'en décembre), aucune donnée pour le premier trimestre 2026 n'est disponible. Il est donc impossible de déterminer quel canal a rapporté le plus au premier trimestre 2026 sur cette source.\n\n10 lignes retournées — voir le tableau ci-dessous.\n\nÀ noter : « premier trimestre 2026 » n'est pas dans ces données, qui vont du 2 janvier 2025 au 31 décembre 2025 (`date_commande`).\n\nCe qu'en dit le dictionnaire de `ventes` :\n> `canal` : `magasin` (détaillant physique), `grossiste`, `en ligne`.\n> **Règle par défaut : pour toute somme d'argent, ne joindre QUE ce dont on a besoin.** Un chiffre d'affaires par client ou par canal se calcule sur `commandes` seule, jointe à `clients` — `lignes_commande` n'y a rien à faire :",
+  "tableaux": [
+   "{\"columns\": [\"date_commande\"], \"rows\": [[\"2025-07-13\"], [\"2025-03-11\"], [\"2025-01-04\"], [\"2025-11-24\"], [\"2025-02-16\"], [\"2025-05-22\"], [\"2025-12-22\"], [\"2025-09-18\"], [\"2025-05-02\"], [\"2025-09-16\"]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT DISTINCT date_commande FROM commandes LIMIT 10",
+   "synthesize : phrase du modèle, puis tableau"
+  ],
+  "appels_llm": 8,
+  "duree_ms": 35345
+ },
+ {
+  "question": "Quel était le montant de la plus grosse commande de mars 2024 ?",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Aucune ligne ne correspond : la requête n'a rien retourné. Vérifie les critères (valeurs ou libellés attendus).\n\nÀ noter : « mars 2024 » n'est pas dans ces données, qui vont du 2 janvier 2025 au 31 décembre 2025 (`date_commande`).",
+  "tableaux": [
+   "{\"columns\": [\"commande_id\", \"code_commande\", \"raison_sociale\", \"ville\", \"date_commande\", \"statut\", \"montant_total_eur\"], \"rows\": [], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT c.commande_id, c.code_commande, cl.raison_sociale, cl.ville, c.date_commande, c.statut, c.montant_total_eur\nFROM commandes c\nJOIN clients cl ON cl.client_id = c.client_id\nWHERE c.date_commande >= '2024-03-01' AND c.date_commande < '2024-04-01'\nORDER BY c.montant_total_eur DESC\nLIMIT 1",
+   "synthesize : aucun résultat (déterministe)"
+  ],
+  "appels_llm": 8,
+  "duree_ms": 36577
+ },
+ {
+  "question": "Combien de casques Coquille avons-nous vendus au T4 2024 ?",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "La source ne contient que des données pour l'année 2025. Il n'y a donc **aucun casque Coquille** (produit nommé exactement « Casque Coquille ») vendu au T4 2024, car cette période n'est pas couverte dans le carnet de commandes.\n\nÀ noter : « T4 2024 » n'est pas dans ces données, qui vont du 2 janvier 2025 au 31 décembre 2025 (`date_commande`).",
+  "tableaux": [
+   "{\"columns\": [\"min\", \"max\"], \"rows\": [[\"2025-01-02\", \"2025-12-31\"]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT MIN(date_commande), MAX(date_commande) FROM commandes",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 9,
+  "duree_ms": 35132
+ },
+ {
+  "question": "Quel client a le plus commandé au second semestre 2023 ?",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "La base de données ne contient aucune commande datée du second semestre 2023 (toutes les commandes sont de l'année 2025). Il est donc impossible d'identifier un client ayant commandé à cette période.\n\nÀ noter : « second semestre 2023 » n'est pas dans ces données, qui vont du 2 janvier 2025 au 31 décembre 2025 (`date_commande`).",
+  "tableaux": [
+   "{\"columns\": [\"count\"], \"rows\": [[0]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COUNT(*) FROM commandes WHERE date_commande >= '2023-07-01' AND date_commande < '2024-01-01'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 10,
+  "duree_ms": 43659
+ },
+ {
+  "question": "Quel était notre chiffre d'affaires 2026 par canal ?",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Il n'y a aucune commande en 2026 dans cette base de données (les dates vont de janvier à décembre 2025). Par conséquent, le chiffre d'affaires par canal pour 2026 est nul.\n\nÀ noter : « 2026 » n'est pas dans ces données, qui vont du 2 janvier 2025 au 31 décembre 2025 (`date_commande`).\n\nCe qu'en dit le dictionnaire de `ventes` :\n> `canal` : `magasin` (détaillant physique), `grossiste`, `en ligne`.\n> **Règle par défaut : pour toute somme d'argent, ne joindre QUE ce dont on a besoin.** Un chiffre d'affaires par client ou par canal se calcule sur `commandes` seule, jointe à `clients` — `lignes_commande` n'y a rien à faire :",
+  "tableaux": [
+   "{\"columns\": [\"min\", \"max\"], \"rows\": [[\"2025-01-02\", \"2025-12-31\"]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT MIN(date_commande), MAX(date_commande) FROM commandes",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 24677
+ },
+ {
+  "question": "Combien de vélos ont été mis au rebut en 2023 ?",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Il n'y a aucun ordre de fabrication daté en 2023 dans cette base : toutes les données concernent l'année 2025. Par conséquent, le nombre de vélos mis au rebut en 2023 est **zéro**.\n\n123 lignes retournées, classées par `date_lancement` (ordre croissant) — voir le tableau ci-dessous.\n\nÀ noter : « 2023 » n'est pas dans ces données, qui vont du 4 janvier 2025 au 28 décembre 2025 (`date_lancement`).",
+  "tableaux": [
+   "{\"columns\": [\"date_lancement\"], \"rows\": [[\"2025-01-04\"], [\"2025-01-14\"], [\"2025-01-15\"], [\"2025-01-21\"], [\"2025-01-23\"], [\"2025-01-24\"], [\"2025-02-02\"], [\"2025-02-03\"], [\"2025-02-05\"], [\"2025-02-08\"], [\"2025-02-11\"], [\"2025-02-22\"], [\"2025-02-24\"], [\"2025-02-25\"], [\"2025-02-26\"], [\"2025-02-28\"], [\"2025-03-01\"], [\"2025-03-04\"], [\"2025-03-10\"], [\"2025-03-12\"], [\"2025-03-14\"], [\"2025-03-15\"], [\"2025-03-16\"], [\"2025-03-17\"], [\"2025-03-18\"], [\"2025-03-20\"], [\"2025-04-01\"], [\"2025-04-02\"], [\"2025-04-04\"], [\"2025-04-06\"], [\"2025-04-07\"], [\"2025-04-12\"], [\"2025-04-13\"], [\"2025-04-17\"], [\"2025-04-19\"], [\"2025-04-21\"], [\"2025-04-22\"], [\"2025-04-23\"], [\"2025-04-24\"], [\"2025-04-28\"], [\"2025-04-30\"], [\"2025-05-02\"], [\"2025-05-04\"], [\"2025-05-08\"], [\"2025-05-09\"], [\"2025-05-15\"], [\"2025-05-19\"], [\"2025-05-22\"], [\"2025-05-23\"], [\"2025-05-24\"], [\"2025-05-25\"], [\"2025-06-01\"], [\"2025-06-02\"], [\"2025-06-03\"], [\"2025-06-08\"], [\"2025-06-09\"], [\"2025-06-15\"], [\"2025-06-16\"], [\"2025-06-18\"], [\"2025-06-19\"], [\"2025-06-24\"], [\"2025-06-27\"], [\"2025-07-02\"], [\"2025-07-05\"], [\"2025-07-07\"], [\"2025-07-09\"], [\"2025-07-13\"], [\"2025-07-15\"], [\"2025-07-17\"], [\"2025-07-19\"], [\"2025-07-21\"], [\"2025-07-22\"], [\"2025-07-23\"], [\"2025-07-28\"], [\"2025-07-30\"], [\"2025-07-31\"], [\"2025-08-01\"], [\"2025-08-02\"], [\"2025-08-08\"], [\"2025-08-12\"], [\"2025-08-13\"], [\"2025-08-15\"], [\"2025-08-21\"], [\"2025-08-31\"], [\"2025-09-01\"], [\"2025-09-03\"], [\"2025-09-05\"], [\"2025-09-10\"], [\"2025-09-18\"], [\"2025-09-21\"], [\"2025-10-04\"], [\"2025-10-05\"], [\"2025-10-11\"], [\"2025-10-18\"], [\"2025-10-19\"], [\"2025-10-22\"], [\"2025-10-25\"], [\"2025-10-30\"], [\"2025-11-01\"], [\"2025-11-02\"], [\"2025-11-03\"], [\"2025-11-04\"], [\"2025-11-05\"], [\"2025-11-10\"], [\"2025-11-11\"], [\"2025-11-15\"], [\"2025-11-16\"], [\"2025-11-17\"], [\"2025-11-20\"], [\"2025-11-22\"], [\"2025-11-23\"], [\"2025-11-24\"], [\"2025-11-28\"], [\"2025-12-01\"], [\"2025-12-02\"], [\"2025-12-03\"], [\"2025-12-07\"], [\"2025-12-10\"], [\"2025-12-12\"], [\"2025-12-16\"], [\"2025-12-17\"], [\"2025-12-25\"], [\"2025-12-28\"]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur production",
+   "retrieval : SELECT DISTINCT date_lancement FROM ordres_fabrication ORDER BY date_lancement",
+   "synthesize : phrase du modèle, puis tableau"
+  ],
+  "appels_llm": 9,
+  "duree_ms": 35521
+ },
+ {
+  "question": "Quelle machine s'est arrêtée le plus souvent au printemps 2024 ?",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Il n'y a pas de données d'arrêts pour 2024 dans cette base. Les arrêts sont tous en 2025. Pour le printemps 2025, la machine **M-009** s'est arrêtée le plus souvent (6 arrêts).\n\nPour répondre précisément à votre question sur 2024 : il n'existe aucune donnée d'arrêt de machine pour l'année 2024 dans cette source.\n\nÀ noter : « printemps 2024 » n'est pas dans ces données, qui vont du 3 janvier 2025 au 31 décembre 2025 (`date_arret`).",
+  "tableaux": [
+   "{\"columns\": [\"code_machine\", \"nb_arrets\"], \"rows\": [[\"M-009\", 6]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur production",
+   "retrieval : SELECT \n    m.code_machine,\n    COUNT(a.arret_id) AS nb_arrets\nFROM arrets_machine a\nJOIN machines m ON a.machine_id = m.machine_id\nWHERE a.date_arret >= '2025-03-01' \n  AND a.date_arret < '2025-06-01'\nGROUP BY m.code_machine\nORDER BY nb_arrets DESC\nLIMIT 1",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 8,
+  "duree_ms": 45545
+ },
+ {
+  "question": "Combien d'ordres de fabrication ont été lancés en mai 2026 ?",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Aucun ordre de fabrication n'a été lancé en mai 2026, car toutes les données disponibles dans la table `ordres_fabrication` concernent uniquement l'année 2025 (du 4 janvier au 28 décembre).\n\nÀ noter : « mai 2026 » n'est pas dans ces données, qui vont du 4 janvier 2025 au 28 décembre 2025 (`date_lancement`).",
+  "tableaux": [
+   "{\"columns\": [\"min(date_lancement)\", \"max(date_lancement)\"], \"rows\": [[\"2025-01-04\", \"2025-12-28\"]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur production",
+   "retrieval : SELECT MIN(date_lancement), MAX(date_lancement) FROM ordres_fabrication",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 8,
+  "duree_ms": 26854
+ },
+ {
+  "question": "Combien d'unités sont entrées à Lille en novembre 2024 ?",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Il n'y a pas d'unités entrées à Lille en novembre 2024, car les données de la source concernent uniquement l'année 2025. En novembre 2025, le volume d'entrées à Lille est de 391 unités.\n\nÀ noter : « novembre 2024 » n'est pas dans ces données, qui vont du 2 janvier 2025 au 30 décembre 2025 (`date_mouvement`).",
+  "tableaux": [
+   "{\"columns\": [\"total_entrees\"], \"rows\": [[391]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur stocks",
+   "retrieval : SELECT SUM(ABS(m.quantite)) AS total_entrees\nFROM mouvements m\nJOIN entrepots e ON m.code_entrepot = e.code_entrepot\nWHERE e.ville = 'Lille' AND m.sens = 'ENT' AND CAST(m.date_mouvement AS TEXT) LIKE '%2025-11%'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 9,
+  "duree_ms": 43542
+ },
+ {
+  "question": "Quel produit est le plus sorti des entrepôts en 2023 ?",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Les données sont bien uniquement pour 2025. La question demande \"en 2023\", mais il n'y a pas de données pour cette année-là. Je vais donc répondre en indiquant qu'il n'y a pas de données pour 2023, ou si l'utilisateur veut dire la période disponible (2025), je peux fournir le résultat pour 2025.\n\nEn fait, je pense que l'utilisateur a peut-être fait une erreur dans la question, ou alors c'est un piège. Je vais répondre honnêtement : il n'y a pas de données pour 2023.\n\nMais attendons, peut-être que je devrais quand même fournir le résultat pour 2025 au cas où l'utilisateur veut savoir quel produit est le plus sorti en général dans les données disponibles.\n\nJe vais d'abord répondre à la question telle qu'elle est posée : il n'y a pas de données pour 2023. Mais je peux aussi ajouter une note sur 2025 si nécessaire.\n\nEn fait, regardons la question à nouveau : \"Quel produit est le plus sorti des entrepôts en 2023 ?\"\n\nPuisqu'il n'y a pas de données pour 2023, la réponse est qu'il n'y a pas de produit qui peut être identifié car il n'y a aucun mouvement enregistré cette année-là.\n\nJe vais formuler ma réponse :\n\nIl n'y a aucune donnée disponible pour l'année 2023 dans la table `mouvements` (les mouvements sont uniquement enregistrés en 2025), donc aucun produit ne peut être identifié comme le plus sorti pour cette période.\n\nÀ noter : « 2023 » n'est pas dans ces données, qui vont du 2 janvier 2025 au 30 décembre 2025 (`date_mouvement`).",
+  "tableaux": [
+   "{\"columns\": [\"min(date_mouvement)\", \"max(date_mouvement)\"], \"rows\": [[\"2025-01-02T00:00:00\", \"2025-12-30T00:00:00\"]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur stocks",
+   "retrieval : SELECT MIN(date_mouvement), MAX(date_mouvement) FROM mouvements",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 8,
+  "duree_ms": 62613
+ },
+ {
+  "question": "Combien de clients avons-nous créés en 2024 ?",
+  "tirage": 1,
+  "verdict": "faux",
+  "phrase_seule": false,
+  "pourquoi": "« \\b(ne (contient|contiennent|comporte|fig » absent",
+  "reponse": "En 2024, nous avons créé **4 clients**.\n\nÀ noter : « 2024 » n'est qu'en partie dans ces données, qui vont du 5 janvier 2022 au 9 juin 2024 (`date_creation`).\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> `clients` — 18 lignes\n> **Règle par défaut : AUCUN filtre sur `statut`.** Tout **comptage** de commandes, de lignes ou de clients porte sur les 180 commandes, les trois codes confondus. Cela vaut quel que soit le mot employé pour les désigner — commandes, bons, affaires, dossiers.",
+  "tableaux": [
+   "{\"columns\": [\"count\"], \"rows\": [[4]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COUNT(*) FROM clients WHERE date_creation >= '2024-01-01' AND date_creation < '2025-01-01'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 24286
+ },
+ {
+  "question": "Combien de commandes avons-nous reçues en 2025, tous statuts confondus ?",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Nous avons reçu **180 commandes** en 2025, tous statuts confondus.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"nb_commandes\"], \"rows\": [[180]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COUNT(*) AS nb_commandes\nFROM commandes\nWHERE date_commande >= '2025-01-01' AND date_commande < '2026-01-01'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 17282
+ },
+ {
+  "question": "Combien de clients avons-nous créés en 2023 ?",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "7 clients ont été créés en 2023.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> `clients` — 18 lignes\n> **Règle par défaut : AUCUN filtre sur `statut`.** Tout **comptage** de commandes, de lignes ou de clients porte sur les 180 commandes, les trois codes confondus. Cela vaut quel que soit le mot employé pour les désigner — commandes, bons, affaires, dossiers.",
+  "tableaux": [
+   "{\"columns\": [\"count\"], \"rows\": [[7]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COUNT(*) \nFROM clients \nWHERE date_creation >= '2023-01-01' AND date_creation < '2024-01-01'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 27812
+ },
+ {
+  "question": "Combien de commandes avons-nous reçues en novembre 2025, tous statuts confondus ?",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Nous avons reçu **12 commandes** en novembre 2025, tous statuts confondus.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"nb_commandes\"], \"rows\": [[12]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COUNT(*) AS nb_commandes\nFROM commandes\nWHERE date_commande >= '2025-11-01' AND date_commande < '2025-12-01'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 18488
+ },
+ {
+  "question": "Combien de commandes ont été annulées au deuxième trimestre 2025 ?",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Six commandes ont été annulées au deuxième trimestre 2025.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"count\"], \"rows\": [[6]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COUNT(*) \nFROM commandes \nWHERE date_commande >= '2025-04-01' AND date_commande < '2025-07-01' \n  AND statut = 'ANN'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 16145
+ },
+ {
+  "question": "Combien de machines ont été installées en 2018 ?",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "2 machines ont été installées en 2018.\n\nCe qu'en dit le dictionnaire de `production` :\n> L'atelier des Cycles du Ponant : ce qui est **fabriqué**, sur quelle machine, et les arrêts que ces machines ont connus. Il ne connaît ni les commandes (c'est `ventes`) ni les entrepôts (c'est `stocks`).\n> Un **atelier** abrite des **machines** ; chaque **ordre de fabrication** tourne sur une machine, et chaque **arrêt** immobilise une machine.",
+  "tableaux": [
+   "{\"columns\": [\"count_star()\"], \"rows\": [[2]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur production",
+   "retrieval : SELECT COUNT(*) FROM machines WHERE annee_installation = 2018",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 17010
+ },
+ {
+  "question": "Combien d'arrêts machine y a-t-il eu en décembre 2025 ?",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Il y a eu **5 arrêts de machines** en décembre 2025.",
+  "tableaux": [
+   "{\"columns\": [\"count_star()\"], \"rows\": [[5]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur production",
+   "retrieval : SELECT COUNT(*) \nFROM arrets_machine \nWHERE date_arret >= '2025-12-01' AND date_arret < '2026-01-01'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 12082
+ },
+ {
+  "question": "Combien de vélos ont été produits au premier semestre 2025, selon la date de lancement ?",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Au premier semestre 2025, **2 018 vélos** ont été produits selon les dates de lancement enregistrées dans la base.",
+  "tableaux": [
+   "{\"columns\": [\"total_veles\"], \"rows\": [[2018]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur production",
+   "retrieval : SELECT SUM(quantite_produite) AS total_veles\nFROM ordres_fabrication\nWHERE strftime('%Y', date_lancement) = '2025' AND CAST(strftime('%m', date_lancement) AS INTEGER) < 7",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 9,
+  "duree_ms": 30010
+ },
+ {
+  "question": "Combien de mouvements de stock ont été enregistrés en janvier 2025 ?",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "41 mouvements de stock ont été enregistrés en janvier 2025.",
+  "tableaux": [
+   "{\"columns\": [\"count_star()\"], \"rows\": [[41]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur stocks",
+   "retrieval : SELECT COUNT(*) FROM mouvements WHERE date_mouvement >= '2025-01-01 00:00:00' AND date_mouvement < '2025-02-01 00:00:00'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 11665
+ },
+ {
+  "question": "Combien de mouvements de stock ont été enregistrés pendant l'été 2025, de juin à août ?",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "118 mouvements de stock ont été enregistrés pendant l'été 2025 (de juin à août).",
+  "tableaux": [
+   "{\"columns\": [\"count_star()\"], \"rows\": [[118]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur stocks",
+   "retrieval : SELECT COUNT(*) \nFROM mouvements \nWHERE date_mouvement >= '2025-06-01' AND date_mouvement <= '2025-08-31'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 12010
+ },
+ {
+  "question": "Quelle était l'ancienneté en jours du compte de Cycles de la Rade au 31 décembre 2025 ?",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "L’ancienneté du compte de Cycles de la Rade au 31 décembre 2025 était de 829 jours (selon le dictionnaire de la source, `date_creation` marque l’ouverture du compte).\n\nÀ noter : « anciennete » n'est pas un nom de cette source. `anciennete_jours` est calculé avec `CAST((DATE('2025-12-31') - clients.date_creation) AS INT)`.",
+  "tableaux": [
+   "{\"columns\": [\"anciennete_jours\"], \"rows\": [[829]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT (date('2025-12-31') - clients.date_creation)::INTEGER AS anciennete_jours\nFROM clients\nWHERE clients.raison_sociale = 'Cycles de la Rade'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 15649
+ }
+]

@@ -1257,3 +1257,16 @@ La correction est **retenue** si :
 
 Sont donnés en plus : les réponses ratées que la note rattrape, et celles qui restent muettes.
 Une commande, relancée elle reprend : `bash scripts/mesurer_periodes.sh`.
+
+### Périodes : résultat, 26 décembre 2026, 23 h 47 — retenu
+
+88 réponses, 44 questions neuves posées deux fois ([relevé](mesures/periodes-2026-12-26/)) :
+
+| Période demandée | Réponses | Portent la note |
+|---|---:|---:|
+| absente ou en partie absente | 48 | **45 (94 %)**, pour 90 % demandés |
+| couverte | 40 | **0**, pour 1 permise |
+
+- **Ce que la note apporte ici : les 8 réponses à période en partie absente.** Sur les 40 autres, le
+  modèle disait déjà l'absence. L'erreur qu'elle vise (11 réponses gardées) n'est pas réapparue.
+- Les 3 réponses sans note n'ont pas lancé de requête ; elles disent l'absence elles-mêmes.

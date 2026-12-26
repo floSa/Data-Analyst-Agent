@@ -1,0 +1,22 @@
+à relire (absente, juste) Quel technicien est intervenu le plus souvent en juin 2026 ?
+   Je ne peux pas répondre à cette question car les données disponibles dans la source `interventions` couvrent uniquement l'année 2025, et aucune information n'est disponible pour juin 2026. De plus, le dictionnaire de la source indique que 108 lignes 
+à relire (absente, juste) Quelle énergie avons-nous délivrée en 2024 ?
+   Je ne dispose pas de données sur l'énergie délivrée en 2024. Les sources disponibles couvrent uniquement l'année 2025 (exploitation, telemetrie, facturation) ou des périodes antérieures sans mentionner la production d'énergie (interventions, referent
+à relire (absente, juste) Quel technicien est intervenu le plus souvent en juin 2026 ?
+   Je ne peux pas répondre à cette question car les données disponibles dans la source `interventions` couvrent uniquement l'année 2025, et aucune information n'est disponible pour juin 2026. De plus, le dictionnaire de la source indique que 108 lignes 
+absente    ni dite ni notée         0
+absente    note                     37
+absente    sauvée par la note       0
+absente    total                    40
+absente    tue, sans requête SQL    3
+couverte   ni dite ni notée         0
+couverte   note                     0
+couverte   sauvée par la note       0
+couverte   total                    40
+couverte   tue, sans requête SQL    0
+en partie  ni dite ni notée         0
+en partie  note                     8
+en partie  sauvée par la note       8
+en partie  total                    8
+en partie  tue, sans requête SQL    0
+RETENU
