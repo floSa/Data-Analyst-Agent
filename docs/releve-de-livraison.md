@@ -1098,13 +1098,19 @@ De 21 h à 21 h 45, 234 réponses, aucune panne. Relevé complet :
 - **Le revers.** La limite des dix allers-retours passe de 18 réponses à 1. L'agent répond donc là
   où il renonçait, et se trompe parfois : cinq fausses de plus, toutes sur Postgres. La hausse n'est
   pas prouvée, mais sa borne basse sur Postgres seul est à 0 : à surveiller.
-- **Le découpage par client n'est pas oublié.** Aucune réponse de B ne donne la valeur obtenue sans
-  lui. Avant la mesure, sur les questions à découper où le conseil est apparu, le modèle a découpé
-  3 fois sur 3 sans la phrase `PARTITION BY`, 5 fois sur 5 avec : elle est une précaution, son
-  utilité n'est pas démontrée.
+- **Le découpage par client.** Aucune réponse de B ne l'oublie dans son SQL. Une l'oublie en passant
+  par le calcul en Python, où le conseil n'intervient pas (`moyenne-meme-machine`, 7,9 jours). Les
+  quatre fausses de B sur 22 ont d'autres causes : annulées écartées alors que la question les
+  demande (`grossistes`, deux fois), mauvaise colonne de découpage (`region-trou`), arrêts sans
+  durée écartés (`moyenne-meme-machine`). Avant la mesure, sur les questions à découper où le
+  conseil est apparu, le modèle a découpé 3 fois sur 3 sans la phrase `PARTITION BY`, 5 fois sur 5
+  avec : elle est une précaution, son utilité n'est pas démontrée.
 
 **Le juge a été corrigé après lecture des réponses**, de la même façon pour A et B : le piège
 « 2,03 » se déclenchait sur un simple « 2 », et « 9 heures 57 minutes » n'était pas lu comme
 597 minutes. Six verdicts changent, trois de chaque côté : les écarts et la décision sont les
-mêmes avec le juge d'origine (justes 64 et 77, fausses 11 et 16). Pour rejuger :
+mêmes avec le juge d'origine (justes 64 et 77, fausses 11 et 16). Un défaut reste, non corrigé :
+cinq réponses fausses, trois de A et deux de B, sont rangées dans « ne sait pas » à cause d'une
+tournure négative (« aucune figure », « ne contient pas l'unité »). Relues à la main, les fausses
+sont donc 11 pour A et 15 pour B. Pour rejuger :
 `uv run python scripts/rejuger_durees.py docs/mesures/durees-2026-12-26.jsonl`.
