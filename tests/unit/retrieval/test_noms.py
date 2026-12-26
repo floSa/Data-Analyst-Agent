@@ -113,6 +113,8 @@ def test_un_nom_absent_est_dit_introuvable(question: str, texte: str, adapter):
         "Combien de commandes au canal magasin ?",
         "COMBIEN DE COMMANDES PAR VILLE ?",
         "Et la base, elle est à jour ?",
+        # La consigne que le code ajoute à une prédiction par lot (`correspondance.consigne_sql`).
+        "les commandes de septembre\nRenvoie une ligne par individu.\nAjoute un identifiant.",
         # L'entreprise elle-même, au nom voisin d'un client.
         "Combien de commandes les Cycles du Ponant ont-ils reçues ?",
         "Combien de passagers sur le Titanic ?",  # connu du catalogue
