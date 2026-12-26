@@ -354,6 +354,33 @@ MINUTES_EXPLOITATION = (
         "SELECT extract(epoch FROM max(debut_session) - min(debut_session)) / 3600 / (count(*) - 1) FROM sessions JOIN bornes USING (borne_id) JOIN stations USING (station_id) WHERE nom = 'Colmar — Stade'",
     ),
 )
+# Six de plus, écrites après la correction qui ne montre que l'unité demandée.
+_SUIVANTES = "sessions JOIN bornes USING (borne_id) JOIN stations USING (station_id) WHERE nom = "
+_ECART_MOYEN = (
+    "SELECT extract(epoch FROM max(debut_session) - min(debut_session)) / {} / (count(*) - 1) FROM "
+)
+MINUTES_EXPLOITATION += (
+    (
+        "heures-rouen",
+        f"À la station Rouen — Université, combien d'heures s'écoulent en moyenne entre les débuts de deux sessions successives, tous statuts confondus ? {_DEUX}",
+        _ECART_MOYEN.format(3600) + _SUIVANTES + "'Rouen — Université'",
+    ),
+    (
+        "minutes-cherbourg",
+        f"À la station Cherbourg — Centre, combien de minutes s'écoulent en moyenne entre les débuts de deux sessions successives, tous statuts confondus ? {_UNE}",
+        _ECART_MOYEN.format(60) + _SUIVANTES + "'Cherbourg — Centre'",
+    ),
+    (
+        "heures-client",
+        f"Combien d'heures le client CLI-0001 a-t-il passées en charge au total, tous statuts confondus ? {_DEUX}",
+        f"SELECT sum({_MINUTES}) / 60 FROM sessions JOIN clients USING (client_id) WHERE code_client = 'CLI-0001'",
+    ),
+    (
+        "heures-t2",
+        f"Combien d'heures dure en moyenne une session sur une prise T2, tous statuts confondus ? {_DEUX}",
+        f"SELECT avg({_MINUTES}) / 60 FROM sessions JOIN bornes USING (borne_id) WHERE type_prise = 'T2'",
+    ),
+)
 MINUTES_TELEMETRIE = (
     (
         "heures-surchauffe",
@@ -379,6 +406,18 @@ MINUTES_TELEMETRIE = (
         "heures-entre-incidents",
         f"Combien d'heures s'écoulent en moyenne entre les débuts de deux incidents réseau successifs, toutes bornes confondues ? {_DEUX}",
         "SELECT date_diff('second', min(debut_incident), max(debut_incident)) / 3600 / (count(*) - 1) FROM incidents_reseau",
+    ),
+)
+MINUTES_TELEMETRIE += (
+    (
+        "heures-logicielle",
+        f"Combien d'heures durent au total les incidents réseau causés par une mise à jour logicielle ? {_UNE}",
+        f"SELECT sum({_M}) / 60 FROM incidents_reseau WHERE cause = 'mise à jour logicielle'",
+    ),
+    (
+        "heures-juillet",
+        f"Combien d'heures dure en moyenne un incident réseau commencé avant le 16 juillet 2025 ? {_DEUX}",
+        f"SELECT avg({_M}) / 60 FROM incidents_reseau WHERE debut_incident < '2025-07-16'",
     ),
 )
 
@@ -432,6 +471,12 @@ ATTENDUS: dict[str, tuple[float | None, str, float | None]] = {
     "incidents-longs": (93, "", None),
     "incident-max": (None, r"\b597\b|\b9 ?h(eures?)?,?( et)? ?57\b", None),  # 9 h 57 min
     "bretagne": (1976, "", None),
+    "heures-rouen": (17.92, "", None),
+    "minutes-cherbourg": (516.64, "", None),
+    "heures-client": (103.75, "", None),
+    "heures-t2": (2.01, "", None),
+    "heures-logicielle": (314.73, "", None),
+    "heures-juillet": (4.5, "", None),
     "heures-mars": (8117.23, "", None),
     "heures-interrompues": (2.07, "", None),
     "minutes-particuliers": (120.7, "", None),
