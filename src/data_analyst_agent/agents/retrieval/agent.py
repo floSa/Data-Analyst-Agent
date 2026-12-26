@@ -37,6 +37,7 @@ from data_analyst_agent.agents.retrieval.diagnostic import (
     pour_le_modele,
     signature,
 )
+from data_analyst_agent.agents.retrieval.noms import relier
 from data_analyst_agent.agents.retrieval.renommage import grandeur_renommee
 from data_analyst_agent.agents.retrieval.sql import (
     DatabaseAdapter,
@@ -398,6 +399,7 @@ def run_retrieval(
     settings: Settings | None = None,
     dictionary: str | None = None,
     filtres: list[FiltreMonte] | None = None,
+    contexte: str = "",
 ) -> RetrievalResult:
     """Répond à une question par une requête SQL sur la source fournie.
 
@@ -412,6 +414,9 @@ def run_retrieval(
     qui somme sans l'un d'eux repart au modèle avec le fait ; si la relance ne
     corrige pas, la réponse est servie AVEC l'avertissement.
 
+    ``contexte`` porte des mots connus hors de la source (noms et descriptions du catalogue) :
+    un nom qui y figure n'est pas déclaré introuvable.
+
     Le budget d'allers-retours épuisé ne jette RIEN de ce qui a abouti : la
     dernière requête réussie est servie, avec ce qu'elle a de suspect et avec
     le fait que le modèle cherchait encore (cf. ``RESUME_DE_LA_LIMITE``).
@@ -425,10 +430,14 @@ def run_retrieval(
         dictionnaire=dictionnaire,
         filtres=list(filtres or []),
     )
+    liens = relier(question, adapter.schema(), adapter, f"{dictionary or ''} {contexte}")
+    if liens.noms:
+        # La source a été lue : répondre « introuvable » sans requête est une réponse fondée.
+        deps.tools_used.append("noms")
     agent = build_retrieval_agent()
     try:
         resume = agent.run_sync(
-            question,
+            question + liens.pour_le_modele(),
             model=model or build_model(settings),
             deps=deps,
             usage_limits=UsageLimits(request_limit=settings.retrieval_request_limit),

@@ -360,7 +360,9 @@ def classer(
     phrase, note, _ = phrase.partition(NOTE)
     if INACHEVE in phrase:
         return "ne sait pas", "plafond d'allers-retours, résultat dit non confirmé"
-    manque = ecart(question, f"{phrase}\n{tableaux}")
+    # Un aveu exigé doit être celui de la réponse, pas l'avertissement que le code ajoute.
+    dite = AJOUTS.split(phrase)[0] if any(AVEU in m for m in question.motifs) else phrase
+    manque = ecart(question, f"{dite}\n{tableaux}")
     if not manque:
         return "juste", ""
     # La description des sources servie telle quelle ne répond pas, mais n'affirme rien.

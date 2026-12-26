@@ -234,6 +234,7 @@ Si le planificateur ne rend pas de plan, l'inventaire réel (sources et modèles
 | `lecture.py` | Lecture d'un SQL sans analyseur : masquage des littéraux, découpage au niveau zéro. |
 | `classement.py` | Contrôle : toute expression de l'`ORDER BY` figure dans le `SELECT`. |
 | `verification.py` | Contrôles du SQL par sqlglot : somme multipliée par une jointure, somme sans son `filtre_des_sommes`. |
+| `noms.py` | Avant la requête : cherche dans les colonnes de libellés les noms que la question cite, et donne au modèle la valeur exacte et ses identifiants, ou « introuvable ». Seule la valeur trouvée est montrée. |
 | `renommage.py` | Contrôle : un alias ne donne pas à un calcul le nom d'une grandeur que la source ignore (« salaire moyen » calculé sur le prix du billet). |
 | `diagnostic.py` | Faits ajoutés à une erreur SQL : requête déjà échouée à l'identique, colonnes réellement exposées. Et à une réussite : requête déjà exécutée, il faut répondre. |
 

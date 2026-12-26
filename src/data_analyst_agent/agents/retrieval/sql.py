@@ -332,6 +332,14 @@ class PostgresAdapter:
     def __init__(self, engine: Engine) -> None:
         self.engine = engine
 
+    @property
+    def cle_de_memoire(self) -> str:
+        """Désigne la base d'une question à l'autre, mot de passe masqué.
+
+        Ce qu'on garde en mémoire sous cette clé (cf. `noms`) ne peut servir qu'à elle.
+        """
+        return self.engine.url.render_as_string(hide_password=True)
+
     @classmethod
     def from_dsn(cls, dsn: str) -> PostgresAdapter:
         return cls(create_engine(dsn))

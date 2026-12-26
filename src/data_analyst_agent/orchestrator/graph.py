@@ -2754,6 +2754,10 @@ class Orchestrator:
             update={"dictionary_max_chars": self.settings.dictionary_max_chars * len(croise)}
         )
 
+    def _mots_du_catalogue(self) -> str:
+        """« Titanic », « Cycles du Ponant » : des noms connus, même absents de la source lue."""
+        return " ".join(f"{s.name} {s.description or ''}" for s in self.catalog.sources)
+
     def _retrieval_node(self, state: OrchestratorState) -> dict:
         start = time.monotonic()
         plan = state["plan"]
@@ -2765,6 +2769,7 @@ class Orchestrator:
                 settings=self._budget_du_perimetre(plan),
                 dictionary=dictionary,
                 filtres=filtres,
+                contexte=self._mots_du_catalogue(),
             )
         artifacts = [_table_artifact(outcome.result)] if outcome.result else []
         # mémorise le tableau produit pour le réutiliser aux tours suivants
@@ -3188,6 +3193,7 @@ class Orchestrator:
                 # le chiffre faux ressort en prédiction et non en tableau.
                 dictionary=source.dictionary_text(),
                 filtres=_filtres_montes([source], state["question"], croise=False),
+                contexte=self._mots_du_catalogue(),
             )
         if not retrieval.result or not retrieval.result.rows:
             return {

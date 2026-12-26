@@ -816,3 +816,225 @@ Ce que la mesure dit, et ne dit pas :
   l'écart n'en dépend pas.
 - La mesure a été coupée par deux arrêts de la machine, puis reprise au passage suivant. Chaque
   passage gardé a été fait dans les deux versions à la même période.
+
+## Code inventé : cause et règle de décision (26 décembre 2026, 11 h 56)
+
+**Le défaut.** « Combien Cycles de la Rade nous a-t-il rapporté ? » reçoit 7 fois sur 8 le
+chiffre de velo-direct.fr (52 265 € au lieu de 123 963 €), sous le nom demandé.
+
+**La cause**, lue dans les relevés. La requête servie filtre sur `code_client = 'CLI-15'`. Le
+schéma montré au modèle ne liste ni les 18 raisons sociales ni les 18 codes : au-delà d'un
+certain nombre de valeurs, une colonne n'est pas détaillée. Le dictionnaire dit seulement
+« `CLI-nn` ». Le modèle complète la forme au hasard, et la requête aboutit. Les relevés ne
+gardent que la dernière requête du tour : ce qui la précède n'a pas été vu.
+
+**Les autres colonnes au même piège** (un code numéroté, à côté ou non d'un nom) :
+
+| Le nom est dans la source | Le nom n'y est pas |
+|---|---|
+| `ventes` : client, produit | `production`, `stocks` : `code_produit` |
+| `production` : machine | `facturation` : client, station |
+| `exploitation`, `referentiel` : station | `telemetrie` : borne, station ; `exploitation` : client, borne ; `interventions` : technicien |
+
+Les codes parlants (`E-LYO`, `AT-PEI`) et les régions n'ont pas ce piège. Aucune source n'a de
+fournisseur.
+
+**La correction** (`786b59d`). Une requête qui filtre sur un code numéroté, ou sur une clé
+entière déclarée, que ni la question ni un résultat précédent ne donne est renvoyée au modèle
+avec la colonne de nom où chercher. S'il insiste, la réponse porte un avertissement. Rejoué sur
+1 088 requêtes déjà relevées, le contrôle retrouve les 7 `ca-rade` fausses et laisse la seule
+juste. Il a aussi pris une date pour un code : corrigé. Les autres signalements viennent de
+questions en étapes, où le code avait pu être lu dans une requête que le relevé ne garde pas.
+
+**Mesure prévue.** **A** est la version livrée (`fe473fb`), **H** la correction. 32 questions
+neuves ([questions_noms.py](../scripts/questions_noms.py)) : 20 ciblées (noms exacts, approchés,
+inexistants, ignorés de la source) en 3 passages, 12 témoins en 1 passage. A et H en alternance,
+une demande à la fois, 25 minutes au plus. Si le temps manque, seuls comptent les passages faits
+en entier dans les deux versions ; à moins de 2 passages ciblés et 1 témoin, « non mesuré ».
+
+**H est gardée si :**
+
+1. *Critère principal.* Sur les 20 ciblées, les fausses et sûres d'elles baissent d'au moins
+   10 points, et la borne haute à 95 % de l'écart est sous 0 ;
+2. sur les 20 ciblées, les justes ne baissent pas ;
+3. sur les 12 témoins, H perd au plus 1 réponse juste, et n'ajoute aucun avertissement de code
+   inventé.
+
+Écrite avant toute question posée au modèle. Sinon, la correction est retirée du code.
+
+**Durée de la mesure, modifiée le 26 décembre à 13 h, réponses non lues.** La carte graphique
+est partagée avec deux autres travaux et un passage prend une vingtaine de minutes. La limite
+passe de 25 minutes à 14 h 15. Les questions et la règle ne changent pas. **Les délais relevés
+ne sont pas exploitables.**
+
+## Code inventé : résultats (26 décembre 2026)
+
+**La correction est retirée du code : la condition 1 n'est pas tenue.** Mesure terminée à
+13 h 54, aucun passage manquant, aucune erreur de connexion. **Les délais relevés ne sont pas
+exploitables** : la carte graphique était partagée.
+
+| Questions (réponses par version) | A justes | A fausses | A ne sait pas | H justes | H fausses | H ne sait pas |
+|---|---|---|---|---|---|---|
+| 20 ciblées (60) | 43 | 12 | 5 | 44 | 8 | 8 |
+| dont catalogue métier (48) | 33 | 12 | 3 | 34 | 8 | 6 |
+| dont catalogue de démonstration (12) | 10 | 0 | 2 | 10 | 0 | 2 |
+| 12 témoins (12) | 11 | 1 | 0 | 11 | 1 | 0 |
+
+| Condition | Mesuré | Tenue |
+|---|---|---|
+| 1. fausses : −10 points au moins, borne haute sous 0 | −6,7 points, de −16,7 à +0,0 | **non** |
+| 2. les justes ne baissent pas | +1,7 point, de −8,3 à +11,7 | oui |
+| 3. témoins : au plus 1 juste perdue, aucun avertissement ajouté | 11 contre 11, aucun | oui |
+
+**Ce que la correction répare.** `origami-fabriques` : A invente `VEL-07` et répond 461 trois fois
+sur trois ; H dit deux fois que la source ne le permet pas, et n'aboutit pas la troisième.
+
+**Ce qu'elle ne voit pas.** Les 8 fausses restantes n'ont pas de code inventé :
+
+- `ca-ciclables`, `ca-soleil` : le nom n'est pas retrouvé, la requête ne filtre plus dessus, et le
+  total de tous les clients est servi sous le nom demandé ;
+- `ca-braquet` : un nom de client est pris pour un produit.
+
+**Essai ajouté après la décision, hors règle.** `ca-rade`, la question d'origine, n'était pas dans
+les 32. Posée ensuite 4 fois à chaque version : A **1 juste, 3 fausses** (`CLI-15`) ; H
+**4 justes**, filtrées sur la raison sociale. La correction a été conçue sur cette question : ce
+résultat ne prouve rien pour les autres, et ne change pas la décision.
+
+**Pour la reprendre** : `git cherry-pick 786b59d`. Piste plus large : contrôler qu'une requête qui
+calcule un chiffre pour un nom cité filtre bien sur ce nom. Les 32 questions ont servi : en écrire
+d'autres. Relevé : [code-invente-2026-12-26.csv](mesures/code-invente-2026-12-26.csv).
+
+## Noms cités : cause et règle de décision (26 décembre 2026)
+
+**Le défaut**, plus large que le code inventé : la requête calcule un chiffre sans porter sur le
+nom que la question cite. Rejoué sur les 1 242 requêtes déjà relevées, il explique 29 réponses
+fausses : `ca-rade` (10), `ca-ciclables` et `ca-soleil` (6 chacune), `ca-braquet` (4),
+`origami-fabriques` (3).
+
+**Les deux pistes comparées, sans modèle.**
+
+| Piste | Ce qu'elle apporte | Ce qui lui manque |
+|---|---|---|
+| Chercher le nom **avant** la requête et le donner au modèle | la colonne, la valeur exacte et les identifiants, ou « introuvable » : ce que le schéma ne montre pas | rien n'oblige le modèle à s'en servir |
+| Contrôler **après** | voit 29 de ces fausses ; en manque une de `ca-braquet`, qui listait des produits sans rien calculer | sans la recherche, il ne sait pas quoi proposer à la place |
+
+La seconde a besoin de la première. Les deux sont donc dans la version mesurée, **N**
+([noms.py](../src/data_analyst_agent/agents/retrieval/noms.py), dans l'état du commit `df6bec6`) :
+
+1. chaque nom est cherché dans les colonnes de libellés, accents, casse et petites fautes
+   ignorés. Un nom présent dans deux tables est donné avec les deux. **Seule la valeur trouvée est
+   montrée au modèle, jamais la liste** ;
+2. une réponse chiffrée dont la dernière requête ignore ce nom est refusée une fois. Si le modèle
+   insiste, elle porte un avertissement. S'il répond « introuvable », le total déjà calculé n'est
+   plus affiché.
+
+**Faux positifs.** Sur ces mêmes requêtes, aucune réponse juste n'est refusée, sauf une fois un
+code deviné au bon endroit (`casques-en-stock`). Sur 186 questions, 29 reçoivent un nom, aucun à
+tort. Les essais ont fait corriger trois erreurs : « tous » pris pour la ville de Tours,
+« Le Dérailleur, à Grenoble » qui exigeait aussi la ville, « 1re classe » filtrée par son niveau.
+
+**Limites connues.** Un nom absent écrit sans majuscule (« la presse hydraulique ») n'est pas vu.
+Une source qui n'a que des codes répond « introuvable », même quand le nom existe dans une autre.
+Une colonne de plus
+de 5 000 libellés n'est pas lue, et plus aucun nom n'est alors déclaré introuvable.
+
+**Mesure prévue.** **A** est la version livrée (`e46771e`, même code que `fe473fb`), **N** la
+correction (`df6bec6`). 54 questions neuves
+([questions_noms_cites.py](../scripts/questions_noms_cites.py)) : 40 qui citent un nom, en
+2 passages, et 14 témoins, en 1 passage. En alternance, une demande à la fois. La recherche des
+noms n'a pas été essayée sur ces questions.
+
+**N est gardée si :**
+
+1. *Critère principal.* Sur les 40 questions, les fausses et sûres d'elles baissent d'au moins
+   10 points, et la borne haute à 95 % de l'écart est sous 0 ;
+2. sur les 40, les justes ne baissent pas ;
+3. sur les 14 témoins, N perd au plus 1 réponse juste, et n'ajoute aucun avertissement.
+
+Sinon, N est retirée du code. **Si N est gardée**, le contrôle d'après n'y reste que s'il a servi :
+il a refusé au moins une réponse, et ses refus finissent plus souvent en « juste » ou « ne sait
+pas » qu'en « fausse » ou « avertie ». Le journal note chaque refus. Tant qu'il n'en fait aucun, N
+se comporte comme la recherche seule : c'est elle qu'on garderait.
+
+**La règle est-elle atteignable ?** Calcul fait avant la mesure
+([puissance_noms_cites.py](../scripts/puissance_noms_cites.py)). Chaque question tire sa façon de
+répondre parmi celles déjà relevées sur A, ce qui donne environ 30 % de fausses.
+
+| Part des fautes évitée par N | Écart moyen attendu | Chances que la condition 1 soit tenue, 2 passages |
+|---|---|---|
+| 0 % | +1,4 point | 0 % |
+| 30 % | −7,9 | 32 % |
+| 50 % | −14,2 | 80 % |
+| 70 % | −20,2 | 96 % |
+| 90 % | −26,2 | 100 % |
+
+Le calcul compte 2 % de réponses abîmées par N. Un troisième passage n'y change presque rien :
+c'est le nombre de questions qui compte. Il suppose que A se trompe autant que sur les questions
+déjà posées, et cette part vient de 20 questions seulement. **Si A donne moins de 15 % de fausses,
+la mesure est dite « non concluante »** : N est retirée, sans conclure qu'elle est inutile.
+
+Règle écrite avant toute question posée au modèle.
+
+## Noms cités : résultats (26 décembre 2026)
+
+**La recherche des noms est gardée. Le contrôle d'après est retiré : il n'a refusé aucune
+réponse.** Mesure de 15 h 02 à 15 h 47, 188 réponses, aucun passage manquant, aucune erreur de
+connexion. Les délais ne sont pas exploitables : un entraînement occupait aussi la carte,
+et une mesure du chat a tourné en même temps à partir de 15 h 18.
+
+| Questions (réponses par version) | A justes | A fausses | A ne sait pas | N justes | N fausses | N ne sait pas |
+|---|---|---|---|---|---|---|
+| 40 qui citent un nom (80) | 48 | 16 | 16 | 71 | 7 | 2 |
+| dont catalogue métier (56) | 33 | 15 | 8 | 47 | 7 | 2 |
+| dont catalogue de démonstration (24) | 15 | 1 | 8 | 24 | 0 | 0 |
+| 14 témoins (14) | 13 | 1 | 0 | 12 | 2 | 0 |
+
+| Condition | Mesuré | Tenue |
+|---|---|---|
+| 1. fausses : −10 points au moins, borne haute sous 0 | −11,2 points, de −20,0 à −3,8 | oui, de peu |
+| 2. les justes ne baissent pas | +28,8 points, de +15,0 à +42,5 | oui |
+| 3. témoins : au plus 1 juste perdue, aucun avertissement ajouté | 1 perdue, aucun avertissement | oui, à la limite |
+
+A donne 20 % de fausses : la mesure est concluante (seuil fixé à 15 %).
+
+**Le contrôle d'après.** Sans refus, N s'est comportée comme la recherche seule : le résultat vaut
+donc pour le code gardé. Vérifié aussi sur 240 questions, le texte donné au modèle est identique
+avant et après le retrait. Pour reprendre le contrôle : commit `df6bec6`.
+
+**Le témoin perdu est une erreur de la recherche, corrigée après la mesure.** « Combien de
+commandes les Cycles du Ponant ont-ils reçues ? » parle de l'entreprise elle-même ; N y lisait le
+client « Cyclables du Ponant » et répondait 7 au lieu de 180. Un nom partiel doit maintenant être
+retrouvé en entier. Sur les 240 questions, seul le texte de celle-ci change. Reposée 4 fois à
+16 h 25, carte libre, sur la version `b3d60ff` : **180, juste 4 fois sur 4**. Le test `live` passe
+sur la même version.
+
+**Ce qui reste faux ou se dégrade avec N :**
+
+- `ca-guidon`, `ca-cyclomarket` (fausses dans les deux versions) et le témoin `deux-clients` :
+  « nous a rapporté » est pris pour une question sur les sources. La réponse décrit le catalogue,
+  aucune requête n'est écrite, la recherche des noms n'est donc pas appelée ;
+- `sentiers-en-stock` (2 fois) et `verrous-sortis` (1 fois, juste avec A) : la source n'a que des
+  codes. La réponse montre la liste des codes sans dire que le nom est introuvable ;
+- `unites-bezace` (juste avec A, « ne sait pas » avec N) : « Bezace » est trop loin de « Besace »
+  pour la recherche, qui le dit introuvable.
+
+Les 54 questions ont servi : en écrire d'autres pour un prochain essai.
+Relevé : [noms-cites-2026-12-26.csv](mesures/noms-cites-2026-12-26.csv).
+
+## Noms cités : temps ajouté à chaque question (26 décembre 2026)
+
+Temps de la seule recherche des noms, 8 questions par source, sans modèle.
+
+| Source | Médiane | Maximum |
+|---|---|---|
+| les dix sources d'essai | 0,001 à 0,052 s | 0,057 s |
+| table d'un million de lignes, fichier DuckDB | 0,066 s | 0,106 s |
+| table d'un million de lignes, Postgres | 0,475 s | **0,585 s** |
+| la même, libellés gardés en mémoire | 0,009 s | 0,466 s (première lecture) |
+
+Au-delà d'une demi-seconde, les libellés sont gardés **60 secondes** en mémoire. Pour Postgres
+seulement : un fichier se relit assez vite, et le tableau d'une conversation ne doit jamais servir
+à une autre. La clé est l'adresse de la base et son schéma. Avant de dire un nom introuvable, la
+base est toujours relue : un client ajouté à l'instant est trouvé, et la question paie alors la
+lecture complète. Sur les 240 questions, le texte donné au modèle est identique avec et sans
+mémoire.
