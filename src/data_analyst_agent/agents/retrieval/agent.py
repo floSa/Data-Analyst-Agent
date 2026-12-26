@@ -12,6 +12,8 @@ dire, et c'est au moment d'écrire le WHERE qu'on en a besoin
 
 from __future__ import annotations
 
+import logging
+import re
 from dataclasses import dataclass, field
 
 from pydantic import BaseModel
@@ -37,6 +39,7 @@ from data_analyst_agent.agents.retrieval.diagnostic import (
     pour_le_modele,
     signature,
 )
+from data_analyst_agent.agents.retrieval.noms import DefautDeNom, Liens, relier
 from data_analyst_agent.agents.retrieval.renommage import grandeur_renommee
 from data_analyst_agent.agents.retrieval.sql import (
     DatabaseAdapter,
@@ -52,6 +55,8 @@ from data_analyst_agent.agents.retrieval.verification import (
 )
 from data_analyst_agent.config import Settings, get_settings
 from data_analyst_agent.llm import build_model
+
+logger = logging.getLogger(__name__)
 
 # Ce qu'on renvoie au modèle quand sa requête ordonne le résultat sur une
 # grandeur que le SELECT ne rend pas (cf. `agents/retrieval/classement`).
@@ -200,6 +205,10 @@ class RetrievalDeps:
     # dits au modèle. Pas les autres remarques : un tri ou un nom de colonne se discute.
     fautes: list[str] = field(default_factory=list)
     reponse_refusee: bool = False
+    # Les noms que la question cite, retrouvés dans la source (cf. `retrieval/noms`), et celui
+    # que la dernière requête réussie ignore.
+    liens: Liens = field(default_factory=Liens)
+    defaut_de_nom: DefautDeNom | None = None
     # La sonde de cardinalité, construite au premier besoin : elle lit le
     # schéma, et une récupération qui n'écrit aucune somme n'a pas à le payer.
     _sonde: Sonde | None = None
@@ -249,7 +258,7 @@ def build_retrieval_agent() -> Agent[RetrievalDeps, str]:
         ctx.deps.executed.append(ExecutedQuery(sql=query, ok=True))
         ctx.deps.last_success = (query, result)
         rendu = result.to_markdown()
-        remarques = _remarques(ctx.deps, query)
+        remarques = _remarques(ctx.deps, query, result)
         cle = signature(query)
         if cle in ctx.deps.reussites and not ctx.deps.fautes:
             remarques.append(DEJA_REUSSIE)
@@ -262,6 +271,18 @@ def build_retrieval_agent() -> Agent[RetrievalDeps, str]:
         if ctx.deps.fautes and not ctx.deps.reponse_refusee:
             ctx.deps.reponse_refusee = True
             raise ModelRetry(REPONSE_REFUSEE.format(fautes="\n".join(ctx.deps.fautes)))
+        defaut = ctx.deps.defaut_de_nom
+        if defaut is None:
+            return reponse
+        if not ctx.deps.reponse_refusee:
+            ctx.deps.reponse_refusee = True
+            # Sans le nom : un journal n'a pas à garder celui d'une personne.
+            logger.warning("réponse refusée : la requête ignore un nom de la question")
+            raise ModelRetry(defaut.pour_le_modele())
+        if not defaut.nom.candidats and not re.search(r"\d", reponse):
+            # Il dit le nom introuvable, sans chiffre : le total qu'il avait calculé ne sert plus.
+            ctx.deps.last_success = None
+            ctx.deps.avertissement = ""
         return reponse
 
     return agent
@@ -288,7 +309,7 @@ def _retour_d_erreur(deps: RetrievalDeps, query: str, erreur: str) -> str:
     return "\n".join([f"ERREUR SQL : {erreur}", *faits, "Corrige la requête et réessaie."])
 
 
-def _remarques(deps: RetrievalDeps, query: str) -> list[str]:
+def _remarques(deps: RetrievalDeps, query: str, resultat: QueryResult) -> list[str]:
     """Ce qu'on rend au modèle EN PLUS du tableau, et ce qu'on retient pour l'utilisateur.
 
     Trois propriétés du SQL, toutes vraies ou fausses quelle que soit la
@@ -344,6 +365,12 @@ def _remarques(deps: RetrievalDeps, query: str) -> list[str]:
             deps.relance_de_renommage = True
             remarques.append(renommee.pour_le_modele())
 
+    # Dit au moment de répondre et non sous le tableau : une requête d'exploration a le droit
+    # d'ignorer le nom, celle qui sert le chiffre ne l'a pas.
+    deps.defaut_de_nom = deps.liens.defaut(query, resultat.rows)
+    if deps.defaut_de_nom is not None:
+        avertissements.append(deps.defaut_de_nom.pour_l_utilisateur())
+
     deps.avertissement = "\n\n".join(avertissements)
     return remarques
 
@@ -398,6 +425,7 @@ def run_retrieval(
     settings: Settings | None = None,
     dictionary: str | None = None,
     filtres: list[FiltreMonte] | None = None,
+    contexte: str = "",
 ) -> RetrievalResult:
     """Répond à une question par une requête SQL sur la source fournie.
 
@@ -412,6 +440,9 @@ def run_retrieval(
     qui somme sans l'un d'eux repart au modèle avec le fait ; si la relance ne
     corrige pas, la réponse est servie AVEC l'avertissement.
 
+    ``contexte`` porte des mots connus hors de la source (noms et descriptions du catalogue) :
+    un nom qui y figure n'est pas déclaré introuvable.
+
     Le budget d'allers-retours épuisé ne jette RIEN de ce qui a abouti : la
     dernière requête réussie est servie, avec ce qu'elle a de suspect et avec
     le fait que le modèle cherchait encore (cf. ``RESUME_DE_LA_LIMITE``).
@@ -425,10 +456,14 @@ def run_retrieval(
         dictionnaire=dictionnaire,
         filtres=list(filtres or []),
     )
+    deps.liens = relier(question, adapter.schema(), adapter, f"{dictionary or ''} {contexte}")
+    if deps.liens.noms:
+        # La source a été lue : répondre « introuvable » sans requête est une réponse fondée.
+        deps.tools_used.append("noms")
     agent = build_retrieval_agent()
     try:
         resume = agent.run_sync(
-            question,
+            question + deps.liens.pour_le_modele(),
             model=model or build_model(settings),
             deps=deps,
             usage_limits=UsageLimits(request_limit=settings.retrieval_request_limit),
