@@ -110,6 +110,7 @@ vit dans le document qui les porte. Pas de repère ici, donc — il serait inven
 | [`mesure_dictionnaire_redige_pour_un_humain.py`](mesure_dictionnaire_redige_pour_un_humain.py) | un dictionnaire écrit pour une **personne** tient-il devant l'agent ? | `sources/demonstration/catalogue.yaml` | [rediger-un-dictionnaire-de-source.md](../docs/rediger-un-dictionnaire-de-source.md) |
 | [`mesure_trois_types_de_source.py`](mesure_trois_types_de_source.py) | l'agent répond-il juste sur les **trois** types de source sans les confondre ? | `tests/catalogues/trois-types/catalogue.yaml` | nulle part en propre — ses oracles sont dans `tests/catalogues/trois-types/`, et [ARCHITECTURE §6](../docs/ARCHITECTURE.md#6-stratégie-de-tests) dit ce qu'elle vaut |
 | [`mesure_typage_des_arguments_d_outil.py`](mesure_typage_des_arguments_d_outil.py) | ce que le serveur rend comme **type** dans les arguments d'un outil — il parle au moteur, pas à l'application | *aucun* | [MOTEUR.md §8.4](../docs/MOTEUR.md) |
+| [`mesure_dictionnaire_assiste.py`](mesure_dictionnaire_assiste.py) | qu'apporte un dictionnaire : aucun, un brouillon non relu, ou écrit à la main ? | les deux catalogues, **en dur** | [donner-le-sens-d-une-base.md](../docs/donner-le-sens-d-une-base.md) |
 
 ### Les deux qui ne coûtent aucune minute de moteur
 

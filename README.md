@@ -78,6 +78,7 @@ Règles, tableaux complets et essais écartés : [relevé de livraison](docs/rel
 - **Des réponses fausses restent plausibles.** Vérifier un chiffre avant de décider avec.
 - **« Combien ce client nous a-t-il rapporté ? »** reçoit parfois une description des sources au lieu d'un montant.
 - **Les questions en plusieurs étapes** se trompent encore souvent : 24 justes sur 37 questions neuves, contre 13 avant la correction du 27 décembre, et 11 fausses. Pour un chiffre important, poser les étapes une par une.
+- **Une base sans document qui explique ses champs** donne beaucoup d'erreurs : 15 réponses justes sur 48, contre 29 avec un brouillon automatique et 35 avec un texte écrit à la main ([comment l'écrire](docs/donner-le-sens-d-une-base.md)).
 - **Une conversation liée à une source** ne consulte pas toujours une autre source quand il le faudrait.
 - **Pas d'export** des tableaux et des graphiques, et pas d'ajout de source depuis l'interface.
 
