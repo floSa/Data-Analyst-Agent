@@ -12,13 +12,16 @@ dire, et c'est au moment d'écrire le WHERE qu'on en a besoin
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 
+import sqlglot
 from pydantic import BaseModel
 from pydantic_ai import Agent, ModelRetry, RunContext
 from pydantic_ai.exceptions import UsageLimitExceeded
 from pydantic_ai.models import Model
 from pydantic_ai.usage import UsageLimits
+from sqlglot import exp
 
 from data_analyst_agent import prompts
 from data_analyst_agent.agents.analysis.consigne import FiltreMonte
@@ -391,6 +394,21 @@ def _schema_lisible(schema: SchemaInfo, table_name: str) -> str:
     )
 
 
+# Ces questions attendent un chiffre : une liste n'y répond jamais. « Pour Julie, la liste des codes »
+# cite aussi un nom que la source ignore, et sa liste est la bonne réponse.
+_UN_CHIFFRE = re.compile(
+    r"\b(combien|nombre|quantité|montant|total|somme|moyenne?|chiffre)\b", re.IGNORECASE
+)
+
+
+def _calcule(sql: str) -> bool:
+    """La requête agrège-t-elle ? Dans le doute, oui : on garde alors son tableau."""
+    try:
+        return sqlglot.parse_one(sql).find(exp.AggFunc) is not None
+    except sqlglot.errors.SqlglotError:
+        return True
+
+
 def run_retrieval(
     question: str,
     *,
@@ -443,13 +461,26 @@ def run_retrieval(
             usage_limits=UsageLimits(request_limit=settings.retrieval_request_limit),
         ).output
     except UsageLimitExceeded:
-        if deps.last_success is None:
+        if deps.last_success is None and not liens.introuvable():
             raise  # rien n'a abouti : il n'y a pas de chiffre à servir
         resume = RESUME_DE_LA_LIMITE
         deps.avertissement = "\n\n".join(
             m for m in (AVERTISSEMENT_DE_LA_LIMITE, deps.avertissement) if m
         )
     sql, result = deps.last_success if deps.last_success else (None, None)
+    introuvable = liens.introuvable()
+    lignes = result.row_count if result is not None else 0
+    # Une ligne : la phrase du modèle répond. Plusieurs : c'est le tableau qui serait montré, et il
+    # ne porte pas sur le nom (la liste des codes de la source, le plus souvent).
+    if introuvable and lignes == 0:
+        resume, result, deps.avertissement = introuvable, None, ""
+    elif introuvable and lignes > 1 and _UN_CHIFFRE.search(question):
+        if _calcule(sql):
+            deps.avertissement = "\n\n".join(
+                m for m in (f"Avertissement sur ce calcul : {introuvable}", deps.avertissement) if m
+            )
+        else:
+            resume, result, deps.avertissement = introuvable, None, ""
     return RetrievalResult(
         summary=resume,
         sql=sql,

@@ -120,6 +120,14 @@ class Nom:
 class Liens:
     noms: tuple[Nom, ...] = field(default=())
 
+    def introuvable(self) -> str:
+        """La phrase qui le dit, quand la source ne connaît AUCUN nom de la question ("" sinon)."""
+        if not self.noms or any(nom.candidats for nom in self.noms):
+            return ""
+        cites = " et ".join(f"« {nom.texte} »" for nom in self.noms)
+        verbe = "sont introuvables" if len(self.noms) > 1 else "est introuvable"
+        return f"{cites} {verbe} dans cette source : aucun de ses noms ne correspond."
+
     def pour_le_modele(self) -> str:
         if not self.noms:
             return ""
