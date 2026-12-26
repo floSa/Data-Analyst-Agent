@@ -269,7 +269,7 @@ def _groupes_a_majuscule(question: str, mots: list[tuple[str, int, int]]) -> lis
 
     def majuscule(i: int) -> bool:
         mot, debut, _ = mots[i]
-        avant = question[:debut].rstrip(" \n\t«\"'“*-—")
+        avant = question[:debut].rstrip(" \t«\"'“*-—")
         if not avant or avant[-1] in ".?!:\n":
             return False
         return mot[0].isupper() and any(c.islower() for c in mot) and not any(map(str.isdigit, mot))
