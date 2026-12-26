@@ -46,6 +46,8 @@ from data_analyst_agent.agents.retrieval.sql import (
 )
 from data_analyst_agent.agents.retrieval.verification import (
     Sonde,
+    code_invente,
+    codes_lus,
     somme_multipliee,
     somme_sql_sans_son_filtre,
     sonde_de_l_adaptateur,
@@ -186,6 +188,9 @@ class RetrievalDeps:
     relance_de_multiplication: bool = False
     relance_de_filtre: bool = False
     relance_de_renommage: bool = False
+    relance_de_code: bool = False
+    # Ce que les résultats précédents ont montré : un code lu là n'est pas inventé.
+    vus: set[str] = field(default_factory=set)
     # Ce qui a déjà échoué dans ce tour : signature de la requête -> son erreur.
     # Sans lui, une requête renvoyée à l'identique recevait son erreur inchangée
     # et rien qui la distingue d'un premier essai — mesuré quatre fois de suite
@@ -250,6 +255,7 @@ def build_retrieval_agent() -> Agent[RetrievalDeps, str]:
         ctx.deps.last_success = (query, result)
         rendu = result.to_markdown()
         remarques = _remarques(ctx.deps, query)
+        ctx.deps.vus |= codes_lus(query, result.rows)
         cle = signature(query)
         if cle in ctx.deps.reussites and not ctx.deps.fautes:
             remarques.append(DEJA_REUSSIE)
@@ -295,7 +301,8 @@ def _remarques(deps: RetrievalDeps, query: str) -> list[str]:
     question : le palmarès qui porte ses chiffres (`classement`), la somme que
     la jointure ne doit pas multiplier et la somme que sa source oblige à
     filtrer (`verification`). Une quatrième lit aussi la question : l'alias qui
-    donne à un calcul le nom d'une grandeur que la source ignore (`renommage`).
+    donne à un calcul le nom d'une grandeur que la source ignore (`renommage`). Une
+    cinquième lit aussi ce qui a déjà été lu : le filtre sur un code que rien n'a donné.
 
     **Appendues au résultat, jamais à sa place.** Le tableau est calculé ; le
     retenir pour forcer une correction transformerait un tour en tour mort. Le
@@ -335,6 +342,21 @@ def _remarques(deps: RetrievalDeps, query: str) -> list[str]:
         if not deps.relance_de_filtre:
             deps.relance_de_filtre = True
             remarques.append(non_filtree.pour_le_modele())
+
+    invente = code_invente(
+        query,
+        deps.question,
+        deps.vus,
+        deps.adapter.schema(),
+        deps.adapter,
+        deps.last_success[1] if deps.last_success else None,
+    )
+    if invente is not None:
+        avertissements.append(invente.pour_l_utilisateur())
+        deps.fautes.append(invente.pour_le_modele())
+        if not deps.relance_de_code:
+            deps.relance_de_code = True
+            remarques.append(invente.pour_le_modele())
 
     texte = deps.dictionnaire.texte if deps.dictionnaire is not None else ""
     renommee = grandeur_renommee(query, deps.question, deps.adapter.schema(), texte)
