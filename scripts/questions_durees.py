@@ -326,13 +326,13 @@ REFERENTIEL = (
 )
 
 # Relevés avec ``--oracles`` : la valeur, le nom exigé, et la valeur obtenue sans découpage.
-ATTENDUS: dict[str, tuple[float, str, float | None]] = {
+ATTENDUS: dict[str, tuple[float | None, str, float | None]] = {
     "max-braquet": (91, "", None),
     "etendue-passion": (281, "", None),
     "compte-premiere": (655.28, "", None),
     "client-max": (148, "distri-cycles", None),
     "client-rythme": (13.82, "atelier du rayon", None),
-    "moyenne-meme-client": (31.25, "", 2.03),
+    "moyenne-meme-client": (31.25, "", None),  # sans découpage : 2,03, qu'un simple « 2 » imitait
     "silence-rennes": (140, "", None),
     "clients-silencieux": (5, "", None),
     "anciennete": (978.17, "", None),
@@ -373,7 +373,7 @@ ATTENDUS: dict[str, tuple[float, str, float | None]] = {
     "incident-moyen": (290.27, "", None),
     "incident-cause": (311.68, "surchauffe", None),
     "incidents-longs": (93, "", None),
-    "incident-max": (597.0, "", None),
+    "incident-max": (None, r"\b597\b|\b9 ?h(eures?)?,?( et)? ?57\b", None),  # 9 h 57 min
     "bretagne": (1976, "", None),
 }
 
@@ -383,10 +383,11 @@ def _lot(**sources):
     for source, questions in sources.items():
         for cle, message, sql, *_ in questions:
             valeur, nom, piege = ATTENDUS[cle]
-            attendu = f"{nom} {valeur}".strip()
+            attendu = f"{nom} {'' if valeur is None else valeur}".strip()
+            exiges = () if valeur is None else (valeur,)
             motifs = (nom,) if nom else ()
             interdits = () if piege is None else (piege,)
-            lot.append(_q(cle, source, message, attendu, (valeur,), motifs, interdits, sql=sql))
+            lot.append(_q(cle, source, message, attendu, exiges, motifs, interdits, sql=sql))
     return tuple(lot)
 
 

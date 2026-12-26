@@ -1073,3 +1073,38 @@ si le conseil rend justes 45 % des réponses ratées (16 points), 54 fois sur 10
 passage. Les temps de réponse ne sont pas interprétés. Durée visée : une heure au plus. Si la mesure
 s'arrête en route, seuls les couples complets comptent, et la règle ne s'applique qu'une fois les
 deux passages finis.
+
+## Durées : résultats (26 décembre 2026)
+
+De 21 h à 21 h 45, 234 réponses, aucune panne. Relevé complet :
+[durees-2026-12-26.jsonl](mesures/durees-2026-12-26.jsonl).
+
+**Les trois conditions tiennent : le conseil est retenu.**
+
+| Condition | Mesuré | Tenue |
+|---|---|---|
+| 1. Durées, justes : la hausse dépasse le hasard | +13,5 points, de +4,2 à +22,9 | oui |
+| 2. Durées, fausses : pas de hausse prouvée, et moindre que celle des justes | +5,2 points, de -2,1 à +13,5 | oui |
+| 3. Témoins, justes : pas de perte | 21 sur 21 des deux côtés | oui |
+
+| Réponses (juge corrigé, voir plus bas) | A justes | B justes | A fausses | B fausses | A ne sait pas | B ne sait pas |
+|---|---:|---:|---:|---:|---:|---:|
+| Postgres (48) | 27 | 39 | 3 | 8 | 18 | 1 |
+| DuckDB (48) | 40 | 41 | 5 | 5 | 3 | 2 |
+| **Durées (96)** | **67** | **80** | **8** | **13** | **21** | **3** |
+| dont découpage par client, machine… (22) | 10 | 16 | 3 | 4 | 9 | 2 |
+
+- **Le gain est entier sur Postgres.** Sur DuckDB, rien ne change.
+- **Le revers.** La limite des dix allers-retours passe de 18 réponses à 1. L'agent répond donc là
+  où il renonçait, et se trompe parfois : cinq fausses de plus, toutes sur Postgres. La hausse n'est
+  pas prouvée, mais sa borne basse sur Postgres seul est à 0 : à surveiller.
+- **Le découpage par client n'est pas oublié.** Aucune réponse de B ne donne la valeur obtenue sans
+  lui. Avant la mesure, sur les questions à découper où le conseil est apparu, le modèle a découpé
+  3 fois sur 3 sans la phrase `PARTITION BY`, 5 fois sur 5 avec : elle est une précaution, son
+  utilité n'est pas démontrée.
+
+**Le juge a été corrigé après lecture des réponses**, de la même façon pour A et B : le piège
+« 2,03 » se déclenchait sur un simple « 2 », et « 9 heures 57 minutes » n'était pas lu comme
+597 minutes. Six verdicts changent, trois de chaque côté : les écarts et la décision sont les
+mêmes avec le juge d'origine (justes 64 et 77, fausses 11 et 16). Pour rejuger :
+`uv run python scripts/rejuger_durees.py docs/mesures/durees-2026-12-26.jsonl`.
