@@ -285,7 +285,12 @@ def _trouver(
             distinctif = any(
                 frequences[libelle.table, libelle.colonne, m] == 1 for m in couverts if len(m) > 3
             )
-            groupe = any(d <= pris[0] and f <= pris[-1] and f >= pris[0] for d, f in groupes)
+            # Le nom écrit est-il retrouvé en entier ? « Ponant » seul, dans « Cycles du Ponant »,
+            # ne désigne pas « Cyclables du Ponant ».
+            groupe = any(
+                d <= pris[0] <= f and {i for i in utiles if d <= i <= f} <= set(pris)
+                for d, f in groupes
+            )
             if len(attendus) == 1 and plats[depart] != attendus[0] and not groupe:
                 continue  # « tous » n'est pas la ville de Tours
             assez = len(pris) / len(attendus) >= _COUVERTURE or groupe
