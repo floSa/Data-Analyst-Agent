@@ -1214,3 +1214,59 @@ Relevé partiel, arrêté avant la fin pour libérer la carte : `docs/mesures/mi
   (Postgres) : des minutes annoncées comme des heures, et `EXTRACT(MINUTE …)`, qui ne rend que les
   minutes de l'horloge.
 - Non mesuré avec la version retenue : les questions neuves sur DuckDB, `heures-client`, `heures-t2`.
+
+## Périodes absentes : cause et correction (26 décembre 2026)
+
+Les 10 échecs « grandeur ou période absente » des questions enchaînées ont **deux causes**, relus un à un :
+
+- **la grandeur n'existe pas, 6 sur 10** (`note-absente` 3, `marge-absente` 3) : le modèle cherche une
+  note ou une marge jusqu'au plafond d'allers-retours. **Non corrigé** : rien ne sépare à coup sûr
+  un mot absent d'un mot qui se calcule (« panier moyen ») ;
+- **la période n'est pas dans la source, 4 sur 10** (`client-2024-absent` 3, `progression-2024` 1).
+
+Le relevé des sources connaissait déjà les bornes, mais ne servait qu'à décrire une source : rien ne
+les comparait à la question. La réponse se termine maintenant par « À noter : « 2024 » n'est pas
+dans ces données, qui vont du 2 janvier 2025 au 31 décembre 2025 (`date_commande`). » Aucun appel
+au modèle ; de 30 à 200 ms, seulement si la question nomme une année.
+
+**Rejeu sans modèle** (`scripts/rejouer_periodes.py`) sur les réponses gardées des 25 et 26 décembre :
+
+| Question | Réponses | Reçoivent la note |
+|---|---:|---:|
+| Période absente, réponse ratée | 11 | **11** |
+| Période absente, réponse déjà juste | 139 | 139 (elle répète, avec les bornes) |
+| Période couverte, réponse juste | 104 | **0** |
+| Période couverte, autre réponse | 20 | 0 |
+| Sans période nommée | 1 354 | 0 |
+
+- Le premier essai notait à tort 10 réponses justes (« l'ancienneté au 31 décembre 2025 ») : un jour
+  précis n'est plus lu comme une période. Le zéro est donc obtenu après correction sur ces mêmes
+  réponses ; seules des questions neuves diront s'il tient.
+- Non rejoué : 924 réponses dont la question n'est pas dans les jeux relus, et 115 servies sans SQL.
+- La note ne corrige pas la phrase du modèle : « 0 € en 2024 » reste écrit, avec la note dessous.
+
+### Périodes : règle de décision, écrite avant la mesure
+
+44 questions neuves (`scripts/questions_periodes.py`), deux passages : 20 sur une période absente, 4 en
+partie absente, 20 couverte. La note est ajoutée après la réponse : une seule version suffit.
+La correction est **retenue** si :
+
+1. au moins **90 %** des réponses à période absente ou en partie absente portent la note, réponses par
+   calcul en Python comprises (elles n'en ont jamais) ;
+2. **au plus 1** des 40 réponses à période couverte la porte.
+
+Sont donnés en plus : les réponses ratées que la note rattrape, et celles qui restent muettes.
+Une commande, relancée elle reprend : `bash scripts/mesurer_periodes.sh`.
+
+### Périodes : résultat, 26 décembre 2026, 23 h 47 — retenu
+
+88 réponses, 44 questions neuves posées deux fois ([relevé](mesures/periodes-2026-12-26/)) :
+
+| Période demandée | Réponses | Portent la note |
+|---|---:|---:|
+| absente ou en partie absente | 48 | **45 (94 %)**, pour 90 % demandés |
+| couverte | 40 | **0**, pour 1 permise |
+
+- **Ce que la note apporte ici : les 8 réponses à période en partie absente.** Sur les 40 autres, le
+  modèle disait déjà l'absence. L'erreur qu'elle vise (11 réponses gardées) n'est pas réapparue.
+- Les 3 réponses sans note n'ont pas lancé de requête ; elles disent l'absence elles-mêmes.
