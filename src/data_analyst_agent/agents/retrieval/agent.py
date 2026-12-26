@@ -12,13 +12,16 @@ dire, et c'est au moment d'écrire le WHERE qu'on en a besoin
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 
+import sqlglot
 from pydantic import BaseModel
 from pydantic_ai import Agent, ModelRetry, RunContext
 from pydantic_ai.exceptions import UsageLimitExceeded
 from pydantic_ai.models import Model
 from pydantic_ai.usage import UsageLimits
+from sqlglot import exp
 
 from data_analyst_agent import prompts
 from data_analyst_agent.agents.analysis.consigne import FiltreMonte
@@ -38,7 +41,7 @@ from data_analyst_agent.agents.retrieval.diagnostic import (
     pour_le_modele,
     signature,
 )
-from data_analyst_agent.agents.retrieval.noms import relier
+from data_analyst_agent.agents.retrieval.noms import Liens, relier
 from data_analyst_agent.agents.retrieval.renommage import grandeur_renommee
 from data_analyst_agent.agents.retrieval.sql import (
     DatabaseAdapter,
@@ -394,6 +397,35 @@ def _schema_lisible(schema: SchemaInfo, table_name: str) -> str:
     )
 
 
+# Ces questions attendent un chiffre : une liste n'y répond jamais. « Pour Julie, la liste des
+# codes » cite aussi un nom que la source ignore, et sa liste est la bonne réponse.
+_UN_CHIFFRE = re.compile(
+    r"\b(combien|nombre|quantité|montant|total|somme|moyenne?|chiffre)\b", re.IGNORECASE
+)
+
+
+def _calcule(sql: str) -> bool:
+    """La requête agrège-t-elle ? Dans le doute, oui : on garde alors son tableau."""
+    try:
+        return sqlglot.parse_one(sql).find(exp.AggFunc) is not None
+    except sqlglot.errors.SqlglotError:
+        return True
+
+
+def nom_introuvable(
+    question: str, liens: Liens, sql: str | None, result: QueryResult | None
+) -> tuple[str, bool]:
+    """La phrase à dire si la source ignore le nom demandé ("" sinon), et « garder le tableau ? ».
+
+    Une ligne : la phrase du modèle répond déjà. Plusieurs : c'est le tableau qui serait montré, et
+    il ne porte pas sur le nom (la liste des codes de la source, le plus souvent).
+    """
+    lignes = result.row_count if result is not None else 0
+    if lignes == 1 or (lignes > 1 and not _UN_CHIFFRE.search(question)):
+        return "", True
+    return liens.introuvable(), lignes > 1 and _calcule(sql or "")
+
+
 def run_retrieval(
     question: str,
     *,
@@ -403,6 +435,7 @@ def run_retrieval(
     dictionary: str | None = None,
     filtres: list[FiltreMonte] | None = None,
     contexte: str = "",
+    consigne: str = "",
 ) -> RetrievalResult:
     """Répond à une question par une requête SQL sur la source fournie.
 
@@ -420,6 +453,9 @@ def run_retrieval(
     ``contexte`` porte des mots connus hors de la source (noms et descriptions du catalogue) :
     un nom qui y figure n'est pas déclaré introuvable.
 
+    ``consigne`` est ce que le code ajoute à la demande (les colonnes d'une prédiction). Le modèle
+    la lit, la recherche des noms non : « la source » y désignerait une valeur « Source ».
+
     Le budget d'allers-retours épuisé ne jette RIEN de ce qui a abouti : la
     dernière requête réussie est servie, avec ce qu'elle a de suspect et avec
     le fait que le modèle cherchait encore (cf. ``RESUME_DE_LA_LIMITE``).
@@ -429,7 +465,7 @@ def run_retrieval(
     deps = RetrievalDeps(
         adapter=adapter,
         max_rows=settings.retrieval_max_rows,
-        question=question,
+        question=question + consigne,
         dictionnaire=dictionnaire,
         filtres=list(filtres or []),
     )
@@ -440,19 +476,25 @@ def run_retrieval(
     agent = build_retrieval_agent()
     try:
         resume = agent.run_sync(
-            question + liens.pour_le_modele(),
+            question + consigne + liens.pour_le_modele(),
             model=model or build_model(settings),
             deps=deps,
             usage_limits=UsageLimits(request_limit=settings.retrieval_request_limit),
         ).output
     except UsageLimitExceeded:
-        if deps.last_success is None:
+        if deps.last_success is None and not liens.introuvable():
             raise  # rien n'a abouti : il n'y a pas de chiffre à servir
         resume = RESUME_DE_LA_LIMITE
         deps.avertissement = "\n\n".join(
             m for m in (AVERTISSEMENT_DE_LA_LIMITE, deps.avertissement) if m
         )
     sql, result = deps.last_success if deps.last_success else (None, None)
+    introuvable, garder = nom_introuvable(question, liens, sql, result)
+    if introuvable and garder:
+        avis = f"Avertissement sur ce calcul : {introuvable}"
+        deps.avertissement = "\n\n".join(m for m in (avis, deps.avertissement) if m)
+    elif introuvable:
+        resume, result, deps.avertissement = introuvable, None, ""
     return RetrievalResult(
         summary=resume,
         sql=sql,

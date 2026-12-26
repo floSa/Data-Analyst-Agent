@@ -4,6 +4,7 @@ from pathlib import Path
 
 import duckdb
 import pytest
+from pydantic_ai.exceptions import UsageLimitExceeded
 from pydantic_ai.messages import ModelResponse, TextPart, ToolCallPart
 from pydantic_ai.models.function import FunctionModel
 
@@ -138,7 +139,7 @@ def test_deux_lignes_du_meme_nom_sont_toutes_proposees(tmp_path: Path):
     source.close()
 
 
-def repondre(question: str, etapes: list, adapter):
+def repondre(question: str, etapes: list, adapter, consigne: str = ""):
     reste = list(etapes)
     recus: list[str] = []
 
@@ -154,6 +155,7 @@ def repondre(question: str, etapes: list, adapter):
         adapter=adapter,
         model=FunctionModel(modele),
         settings=Settings(_env_file=None),
+        consigne=consigne,
     )
     assert not reste
     return sortie, recus
@@ -244,3 +246,80 @@ def test_un_fichier_n_est_pas_garde(adapter, horloge):
 def test_la_cle_de_postgres_masque_le_mot_de_passe():
     source = PostgresAdapter.from_dsn("postgresql+pg8000://lecteur:secret@hote:5432/ventes")
     assert source.cle_de_memoire == "postgresql+pg8000://lecteur:***@hote:5432/ventes"
+
+
+LISTE = "SELECT DISTINCT code_client FROM clients"
+PAR_CODE = "SELECT client_id, sum(montant) FROM commandes GROUP BY 1"
+SOLEIL = "Combien Vélos du Soleil nous a-t-il rapporté ?"
+
+
+def test_une_liste_de_codes_n_est_pas_une_reponse(adapter):
+    sortie, _ = repondre(SOLEIL, [LISTE, "Voici les codes."], adapter)
+    assert sortie.summary.startswith("« Vélos du Soleil » est introuvable dans cette source")
+    assert sortie.result is None
+    assert sortie.grounded
+
+
+def test_un_resultat_vide_dit_quel_nom_manque(adapter):
+    vide = "SELECT * FROM clients WHERE raison_sociale = 'Vélos du Soleil'"
+    sortie, _ = repondre(SOLEIL, [vide, "Rien."], adapter)
+    assert "« Vélos du Soleil » est introuvable" in sortie.summary
+
+
+def test_un_tableau_calcule_est_garde_avec_un_avertissement(adapter):
+    """« Le chiffre par mois au Japon » : le nom peut n'être qu'un détail de la question."""
+    sortie, _ = repondre(SOLEIL, [PAR_CODE, "Par client."], adapter)
+    assert len(sortie.result.rows) == len(CLIENTS)
+    assert "« Vélos du Soleil » est introuvable" in sortie.avertissement
+
+
+@pytest.mark.parametrize(
+    ("question", "requete"),
+    [
+        (SOLEIL, "SELECT count(*) FROM clients"),  # une ligne : la phrase du modèle répond
+        ("Quels clients avons-nous ?", LISTE),
+        ("Donne à Julie la liste des codes client", LISTE),
+        ("Compare Vélos du Soleil et Cycles de la Rade", LISTE),
+    ],
+)
+def test_le_tableau_reste_quand_il_repond(question: str, requete: str, adapter):
+    sortie, _ = repondre(question, [requete, "Voici."], adapter)
+    assert sortie.summary == "Voici."
+    assert sortie.result is not None
+    assert sortie.avertissement == ""
+
+
+def test_au_plafond_sans_requete_reussie_le_nom_est_dit_introuvable(adapter):
+    modele = FunctionModel(
+        lambda messages, info: ModelResponse(parts=[ToolCallPart("run_sql", {"query": "SELECT x"})])
+    )
+    arguments = {"adapter": adapter, "model": modele, "settings": Settings(_env_file=None)}
+    assert "introuvable" in run_retrieval(SOLEIL, **arguments).summary
+    with pytest.raises(UsageLimitExceeded):
+        run_retrieval("Combien de commandes ?", **arguments)
+
+
+# Les mots que `correspondance.consigne_sql` ajoute à la demande, avec une colonne à majuscule.
+CONSIGNE = (
+    "\nRenvoie une ligne par individu, colonnes de la source :\n  p.Pclass AS pclass\n"
+    "Le nombre de lignes reste celui de la demande."
+)
+
+
+def test_la_consigne_est_lue_par_le_modele_mais_pas_fouillee(tmp_path: Path):
+    chemin = tmp_path / "ponts.duckdb"
+    with duckdb.connect(str(chemin)) as base:
+        base.execute("CREATE TABLE ponts (id INTEGER, nom TEXT)")
+        base.execute("INSERT INTO ponts VALUES (1, 'Source'), (2, 'Individu')")
+    source = open_source(DuckDBSource(name="ponts", path=chemin))
+    _, recus = repondre("les ponts", ["SELECT id FROM ponts", "Voici."], source, CONSIGNE)
+    source.close()
+    assert "p.Pclass AS pclass" in recus[0]
+    assert "Noms de la question" not in recus[0]
+
+
+def test_le_mot_nombre_de_la_consigne_ne_fait_pas_attendre_un_chiffre(adapter):
+    """« Prédis pour Zorglub » attend des lignes : la consigne dit « nombre », pas la demande."""
+    sortie, _ = repondre("Prédis pour Zorglub", [LISTE, "Voici."], adapter, CONSIGNE)
+    assert sortie.result is not None
+    assert sortie.summary == "Voici."
