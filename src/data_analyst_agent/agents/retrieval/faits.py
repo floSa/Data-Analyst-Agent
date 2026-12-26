@@ -318,7 +318,7 @@ class ColonneDeDate:
     avertissement: str = ""
 
 
-def _colonnes_de_date(schema: SchemaInfo) -> list[tuple[str, str]]:
+def colonnes_de_date(schema: SchemaInfo) -> list[tuple[str, str]]:
     """Toutes les colonnes de date du schéma, dans son ordre."""
     return [
         (table.name, colonne.name)
@@ -358,7 +358,7 @@ def _colonne_de_date(schema: SchemaInfo, designation: str | None = None) -> Colo
     reste des faits est bon, et un inventaire qui disparaît pour une faute de
     frappe dans un YAML serait une punition démesurée. Elle se dit.
     """
-    candidates = _colonnes_de_date(schema)
+    candidates = colonnes_de_date(schema)
     if not designation:
         return ColonneDeDate(candidates[0] if candidates else None)
     retenue = _designee(candidates, designation)
@@ -389,7 +389,7 @@ def _sans_heure_inutile(valeur: str) -> str:
     return trouve.group(1) if trouve else valeur
 
 
-def _periode(adaptateur: DatabaseAdapter, table: str, colonne: str) -> Periode | None:
+def lire_la_periode(adaptateur: DatabaseAdapter, table: str, colonne: str) -> Periode | None:
     requete = f'SELECT min("{colonne}") AS d, max("{colonne}") AS f FROM "{table}"'
     lignes = adaptateur.run(requete, max_rows=1).rows
     if not lignes or lignes[0][0] is None or lignes[0][1] is None:
@@ -434,7 +434,7 @@ def _lire(source: Source, seuil: int) -> FaitsDeSource:
             if estimee:
                 estimees.append(table.name)
         reperee = _colonne_de_date(schema, source.date_reference)
-        periode = _periode(adaptateur, *reperee.colonne) if reperee.colonne else None
+        periode = lire_la_periode(adaptateur, *reperee.colonne) if reperee.colonne else None
     return FaitsDeSource(
         nom=source.name,
         lignes_par_table=lignes,
