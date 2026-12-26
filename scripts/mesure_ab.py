@@ -71,6 +71,15 @@ JEUX = {
             ("tcitesdemo", "temoins-cites-demo"),
         )
     },
+    **{
+        jeu: ["questions_durees.py", "--jeu", nom]
+        for jeu, nom in (
+            ("durees", "durees"),
+            ("dureesdemo", "durees-demo"),
+            ("tdurees", "temoins-durees"),
+            ("tdureesdemo", "temoins-durees-demo"),
+        )
+    },
     "ndemo": [*NOUVELLES, "nouvelles-demo"],
 }
 
@@ -79,19 +88,23 @@ def lancer(jeu: str, passage: int, version: str, dossier: Path, sortie: Path) ->
     releve = sortie / f"{jeu}-{passage:02}-{version}.json"
     if releve.exists():
         return
+    # Écrit après chaque réponse, et repris là où il s'est arrêté : le nom définitif attend la fin.
+    partiel = releve.with_suffix(".partiel")
     script, *options = JEUX[jeu]
     env = os.environ | {
         "PYTHONPATH": str(dossier / "src"),
         "DAA_CATALOG_PATH": DEMO if jeu.endswith("demo") else METIER,
     }
-    with releve.with_suffix(".log").open("w") as journal:
+    with releve.with_suffix(".log").open("a") as journal:
         fin = subprocess.run(
-            [sys.executable, f"scripts/{script}", *options, "--tirages", "1", "--json", releve],
+            [sys.executable, f"scripts/{script}", *options, "--tirages", "1", "--json", partiel],
             cwd=dossier,
             env=env,
             stdout=journal,
             stderr=subprocess.STDOUT,
         )
+    if fin.returncode == 0:
+        partiel.rename(releve)
     print(releve.stem, "fait" if fin.returncode == 0 else f"échec, voir {journal.name}", flush=True)
 
 

@@ -1038,3 +1038,38 @@ seulement : un fichier se relit assez vite, et le tableau d'une conversation ne 
 base est toujours relue : un client ajouté à l'instant est trouvé, et la question paie alors la
 lecture complète. Sur les 240 questions, le texte donné au modèle est identique avec et sans
 mémoire.
+
+## Durées : règle de décision (26 décembre 2026, 21 h)
+
+Écrite **avant** toute question posée. Quand un calcul de durée échoue, l'erreur est suivie de
+l'écriture qui marche dans la base (`aide_sur_les_durees`). Le conseil n'agit qu'après une erreur.
+
+**Ce qui est comparé.** A est `8b5ac5b`, la version publiée. B est A plus ce conseil, rien d'autre.
+Mêmes sources, application entière, versions en alternance, quatre demandes à la fois.
+
+| Questions (`scripts/questions_durees.py`) | Jeux de `mesure_ab.py` | Questions | Passages | Réponses par version |
+|---|---|---:|---:|---:|
+| Durées, la moitié sur Postgres, l'autre sur DuckDB | `durees`, `dureesdemo` | 48 | 2 | 96 |
+| Témoins, hors durées, une question inédite sur deux | `tdurees`, `tdureesdemo` | 21 | 1 | 21 |
+
+Les 48 questions sont neuves et disent ce qui serait ambigu : sort des commandes annulées, bornes,
+arrondi. Onze demandent un découpage par client, machine, produit ou région.
+
+**Taille.** `scripts/puissance_durees.py` : avec deux passages, la règle est tenue 84 fois sur 100
+si le conseil rend justes 45 % des réponses ratées (16 points), 54 fois sur 100 pour 30 %
+(10 points), et 2 fois sur 100 s'il ne sert à rien. Un gain de 5 points ne se verrait pas.
+
+**Le conseil est retenu si les trois conditions tiennent.** Écart apparié et tirage à deux étages de
+`decision_filtre.py`, bornes à 95 % de chaque côté ; « fausse » veut dire sans avertissement.
+
+1. **Durées, justes** : la borne basse de l'écart est au-dessus de 0.
+2. **Durées, fausses** : la borne basse de l'écart n'est pas au-dessus de 0 (pas de hausse prouvée),
+   et les fausses n'augmentent pas plus que les justes.
+3. **Témoins, justes** : la borne haute de l'écart n'est pas sous 0.
+
+**Sinon.** Si 2 ou 3 échoue, le conseil est écarté. Si seule la 1 échoue, rien n'est tranché.
+
+**Pannes.** Une réponse perdue par une panne du service est écartée des deux côtés, pour le même
+passage. Les temps de réponse ne sont pas interprétés. Durée visée : une heure au plus. Si la mesure
+s'arrête en route, seuls les couples complets comptent, et la règle ne s'applique qu'une fois les
+deux passages finis.
