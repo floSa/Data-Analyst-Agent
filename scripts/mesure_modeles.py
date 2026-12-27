@@ -245,6 +245,11 @@ def poser(args: argparse.Namespace) -> None:
         print(
             f"crédit {credit:.3f} $, déjà {guichet.depense:.3f} $, plafond {guichet.plafond:.3f} $"
         )
+    reste_a_depenser = guichet.plafond - guichet.depense
+    if not faites and en_ligne and reste_a_depenser < fiche.get("reserve", 0):
+        sys.exit(
+            f"{args.nom} : il faut {fiche['reserve']} $ d'avance, il reste {reste_a_depenser:.2f}"
+        )
     fin = heure_limite(args.jusqu_a)
     fichier = releve.open("a", encoding="utf-8")
 

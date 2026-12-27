@@ -62,16 +62,17 @@ petit)
     shift; cle
     poser petit --adresse "$ADRESSE_SERVICE" --cle-env CLE_SERVICE "$@" ;;
 en-ligne)
-    # Un passage de chaque modèle dans l'ordre fixé, puis le second ; le budget arrête tout.
+    # Deux passages dans l'ordre fixé ; le budget arrête tout.
     set -a; . "$HOME/.openrouter.env"; set +a
     lancer() {
         poser "$1" --adresse https://openrouter.ai/api/v1 --cle-env OPENROUTER_API_KEY \
             --passage "$2" --en-parallele 3
     }
-    for nom in qwen4-35b-a3b qwen3.8-27b inkling-2-mini nemotron-3.5-lightning gemma-4-31b \
-        muse-glimmer-1.5 deepseek-v4.1-flash; do lancer "$nom" 1; done
-    for nom in qwen4-35b-a3b qwen3.8-27b inkling-2-mini nemotron-3.5-lightning gemma-4-31b \
-        deepseek-v4.1-flash; do lancer "$nom" 2; done ;;
+    for passage in 1 2; do
+        for nom in qwen4-35b-a3b qwen3.8-27b inkling-2-mini nemotron-3.5-lightning gemma-4-31b \
+            deepseek-v4.1-flash; do lancer "$nom" "$passage"; done
+    done
+    lancer muse-glimmer-1.5 1 ;;  # le plus cher, en dernier : il ne prive aucun autre
 charger)
     [ "$(libre)" -ge 11 ] || { echo "Seulement $(libre) Go de mémoire vive libre : refusé."; exit 3; }
     docker rm -f "$GROS" >/dev/null 2>&1 || true

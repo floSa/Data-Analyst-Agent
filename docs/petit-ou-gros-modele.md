@@ -34,7 +34,7 @@ contre tous les autres : un gain est plutôt sous-estimé, une absence de gain n
 | Nemotron-3.5-Lightning-30B-A3B | en ligne | 18,9 (IQ4_XS) | 0,1 | 20,0 | 24 Go |
 | Gemma 4 31B | en ligne | 18,3 | 1,4 | 20,7 | 24 Go |
 | Qwen4-35B-A3B | en ligne | 20,5 (IQ4_XS) | 0,2 | 21,7, plus 11,5 hors de la carte | 24 Go |
-| DeepSeek V4.1 Flash | en ligne | — | — | ne tient pas | repère, hors classement |
+| DeepSeek V4.1 Flash (décembre) | en ligne | — | — | ne tient pas | repère, hors classement |
 
 Licences : Apache 2.0, sauf Nemotron, sous OpenMDW 1.1. Celle-ci autorise l'usage commercial, la
 modification et la revente, sans condition sur les réponses produites. Deux obligations : joindre la
@@ -49,8 +49,8 @@ le Go de calcul est une estimation. Rien n'est prévu pour l'écran ni pour les 
 service.
 
 **Réglages.** Un seul pour tous, celui de l'agent en service : température 0, réflexion coupée,
-4 096 jetons écrits au plus, code de `979293b`. Muse-Glimmer ne coupe pas sa réflexion : niveau « low ». Inkling la réduit au minimum
-sans la couper tout à fait, d'après sa fiche.
+4 096 jetons écrits au plus, code de `979293b`. Muse-Glimmer ne coupe pas sa
+réflexion : niveau « low ». Inkling la réduit au minimum sans la couper tout à fait, d'après sa fiche.
 Les réglages conseillés par les éditeurs (température 0,7 ou 1) ne sont pas suivis : cela peut
 desservir un modèle. S'il tourne en boucle ou rend des réponses vides à 0, c'est noté, et un essai
 avec les réglages de son éditeur est ajouté après, à part, sans changer le verdict.
@@ -69,9 +69,10 @@ sont ceux du fournisseur : ils ne se comparent pas aux délais locaux.
 
 **Budget.** 3 dollars en tout, et jamais plus que le crédit lu avant le premier appel. Le pire coût
 de chaque requête est réservé avant l'envoi, le coût réel est journalisé après
-(`scripts/guichet.py`). Ordre : un passage de Qwen4, Qwen3.8, Inkling, Nemotron, Gemma 31B, Muse,
-DeepSeek. Ce premier passage suffit pour un premier classement ; le second suit dans le même ordre,
-sans Muse, avec ce qui reste.
+(`scripts/guichet.py`). Ordre : un passage de Qwen4, Qwen3.8, Inkling, Nemotron, Gemma 31B et
+DeepSeek, qui suffit pour un premier classement ; un second passage dans le même ordre avec ce qui
+reste ; enfin Muse, une seule fois, le plus cher et le moins prévisible puisqu'il réfléchit. Il ne
+commence que s'il reste 1 dollar, pour environ 0,70 attendu.
 
 **Classes.** Celles des mesures précédentes : juste, fausse sans avertissement, avertie, sans réponse.
 Une panne se repose deux fois, puis compte « sans réponse ».
