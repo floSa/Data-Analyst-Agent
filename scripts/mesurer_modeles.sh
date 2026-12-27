@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Comparatif de modèles pour l'agent ; relancée, chaque étape reprend.
+#   bash scripts/mesurer_modeles.sh soir       petit deux fois, puis Gemma jusqu'à l'heure FIN, puis remise en place
 #   bash scripts/mesurer_modeles.sh petit  [options de « poser »]
 #   bash scripts/mesurer_modeles.sh en-ligne   les modèles d'OpenRouter, 1,50 dollar au plus en tout
 #   bash scripts/mesurer_modeles.sh charger    décharge le petit, démarre le gros dans un conteneur à part
@@ -31,12 +32,29 @@ poser() {
     "$PY" scripts/mesure_modeles.py poser "$@" 2>&1 | tee -a "$SORTIE/$1.log"
 }
 
+echange() { free -m | awk '/Swap/ {print $3}'; }
+surveiller() {  # la machine passe avant la mesure : échange disque ou mémoire vide, le gros s'en va
+    local depart; depart=$(echange)
+    while sleep 5; do
+        if [ $(($(echange) - depart)) -gt 500 ] || [ "$(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo)" -lt 1000 ]; then
+            echo "Mémoire insuffisante : gros modèle arrêté."
+            docker rm -f "$GROS" >/dev/null 2>&1; return
+        fi
+    done
+}
+
 case "${1:-}" in
+soir)
+    FIN=${FIN:-00:16}
+    bash "$0" petit --passages 2 --en-parallele 4 --jusqu-a "$FIN"
+    trap 'kill $(jobs -p) 2>/dev/null; bash "$0" remettre' EXIT
+    surveiller &
+    # Moins de couches sur la carte à chaque essai, si la place manque.
+    COUCHES=12 bash "$0" charger || COUCHES=16 bash "$0" charger || COUCHES=20 bash "$0" charger
+    bash "$0" gros --passage 1 --jusqu-a "$FIN" ;;
 petit)
     shift; cle
-    for nom in petit petit-conseille; do
-        poser "$nom" --adresse "$ADRESSE_SERVICE" --cle-env CLE_SERVICE "$@"
-    done ;;
+    poser petit --adresse "$ADRESSE_SERVICE" --cle-env CLE_SERVICE "$@" ;;
 en-ligne)
     # Un passage de chaque modèle dans l'ordre fixé, puis le second ; le budget arrête tout.
     set -a; . "$HOME/.openrouter.env"; set +a
@@ -48,6 +66,7 @@ en-ligne)
     done ;;
 charger)
     [ "$(libre)" -ge 11 ] || { echo "Seulement $(libre) Go de mémoire vive libre : refusé."; exit 3; }
+    docker rm -f "$GROS" >/dev/null 2>&1 || true
     curl -fsS -X POST "$LLAMA_SWAP/api/models/unload/chat" >/dev/null
     until ! curl -fsS "$LLAMA_SWAP/running" | grep -q '"model":"chat"'; do sleep 1; done
     docker run -d --name "$GROS" --gpus all --cpus 8 --memory 12g --memory-swap 12g --oom-score-adj 1000 \
@@ -74,5 +93,5 @@ remettre)
 fin)
     "$CLE" revoquer "$NOM_CLE"; rm -f var/cle.env
     docker rm -fv "$BASE" >/dev/null ;;
-*) sed -n '2,10p' "$0"; exit 2 ;;
+*) sed -n '2,11p' "$0"; exit 2 ;;
 esac

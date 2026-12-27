@@ -2,10 +2,11 @@
 
 Deux questions : les réponses fausses viennent-elles du petit modèle (Qwen3.5-4B, en service), et
 quel modèle le remplacerait selon la carte ? Même agent, mêmes questions, mêmes sources : seul le
-modèle change, avec les réglages que son éditeur conseille.
+modèle change, comme si l'on en branchait un autre dans l'application.
 
 Première version de cette règle : commit `626da2c` (petit contre Gemma 26B seulement). Élargie le
-27 décembre 2026, toujours avant toute mesure sur les 60 questions.
+27 décembre 2026 (`9a71736`), puis ramenée à un seul réglage pour tous, toujours avant toute mesure
+sur les 60 questions.
 
 ## Règle de lecture, écrite avant toute mesure
 
@@ -36,12 +37,17 @@ Le contexte est calculé pour une requête à la fois, en précision q8, depuis 
 le Go de calcul est une estimation. Rien n'est prévu pour l'écran ni pour les deux autres modèles du
 service. Muse-Glimmer-30B est mis de côté pour son prix.
 
-**Réglages.** Ceux des éditeurs, relevés sur leurs fiches le 27 décembre 2026, sans réflexion.
-Qwen : température 0,7, top_p 0,8, top_k 20, presence_penalty 1,5. Gemma : 1,0, 0,95, top_k 64.
-DeepSeek : 1,0, 0,95. gpt-oss ne coupe pas sa réflexion : niveau « low », température 1,0. L'agent
-en service tourne, lui, à température 0. Le petit est donc posé deux fois : `petit`, tel qu'en
-service, et `petit-conseille`, avec les réglages de Qwen, pour séparer l'effet du modèle de celui
-des réglages. Pour tous : 4 096 jetons écrits au plus, code de `979293b`.
+**Réglages.** Un seul pour tous, celui de l'agent en service : température 0, réflexion coupée,
+4 096 jetons écrits au plus, code de `979293b`. gpt-oss ne coupe pas sa réflexion : niveau « low ».
+Les réglages conseillés par les éditeurs (température 0,7 ou 1) ne sont pas suivis : cela peut
+desservir un modèle. S'il tourne en boucle ou rend des réponses vides à 0, c'est noté, et un essai
+avec les réglages de son éditeur est ajouté après, à part, sans changer le verdict.
+Une différence reste : le serveur du petit ajoute `presence_penalty` 1,5, que les autres n'ont pas.
+Elle fait partie du service en place.
+
+**En local.** Le petit : deux passages, quatre questions de front. Gemma 26B : un passage, une
+question à la fois. Leurs délais ne se comparent donc pas directement : le petit est ralenti par ses
+quatre questions simultanées.
 
 **En ligne.** Un seul fournisseur et une seule précision par modèle, 4 bits quand elle existe, sans
 repli, `data_collection: deny` ; écrits dans la fiche avant l'appel et dans chaque relevé. Une version
@@ -52,7 +58,8 @@ sont ceux du fournisseur : ils ne se comparent pas aux délais locaux.
 **Budget.** 1,50 dollar en tout, et jamais plus que le crédit lu avant le premier appel. Le pire coût
 de chaque requête est réservé avant l'envoi, le coût réel est journalisé après
 (`scripts/guichet.py`). Ordre : un passage de Qwen4, Qwen3.8, Gemma 31B, gpt-oss, Qwen3.5-9B,
-DeepSeek, puis le second dans le même ordre tant que le budget tient.
+DeepSeek. Ce premier passage suffit pour un premier classement ; le second suit dans le même ordre
+avec ce qui reste.
 
 **Classes.** Celles des mesures précédentes : juste, fausse sans avertissement, avertie, sans réponse.
 Une panne se repose deux fois, puis compte « sans réponse ».
@@ -67,9 +74,6 @@ ou un passage incomplet, le résultat est dit provisoire.
 | aucun candidat démontré | non démontré |
 | un candidat démontré, qui répare net au moins la moitié de ce que le petit manque | oui, surtout le modèle |
 | un candidat démontré, moins de la moitié | en partie seulement |
-
-Un candidat démontré contre `petit` mais pas contre `petit-conseille`, ou l'inverse, est signalé : les
-réglages comptent alors autant que le modèle.
 
 **Choix par carte** (8, 12, 16, 24 Go). Le plus de justes parmi ceux qui tiennent. Entre deux
 candidats que le test du signe ne sépare pas à 5 %, le moins gourmand en mémoire l'emporte. Un

@@ -31,6 +31,7 @@ import time
 import uuid
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta
 from functools import cache
 from pathlib import Path
 
@@ -164,6 +165,8 @@ class Compteur(etapes.ModeleCompteur):
                 break
             except (ModelHTTPError, ModelAPIError) as erreur:
                 passagere = getattr(erreur, "status_code", 0) in (0, 408, 429, 500, 502, 503, 529)
+                if attente is None and self.guichet.prix is None:
+                    self.guichet.arret = "le serveur local ne répond plus"  # rien n'est compté
                 if self.guichet.arret or not passagere or attente is None:
                     raise
                 await asyncio.sleep(attente)
@@ -200,6 +203,15 @@ def modele(fiche: dict, reglages: Settings, guichet: Guichet) -> Compteur:
     return Compteur(base, guichet)
 
 
+def heure_limite(texte: str | None) -> float:
+    """La prochaine fois qu'il sera cette heure ; aucune question ne commence après."""
+    if not texte:
+        return math.inf
+    maintenant = datetime.now()
+    limite = datetime.combine(maintenant, datetime.strptime(texte, "%H:%M").time())
+    return (limite if limite > maintenant else limite + timedelta(days=1)).timestamp()
+
+
 def poser(args: argparse.Namespace) -> None:
     fiche = FICHES[args.nom]
     en_ligne = args.adresse.startswith("https://")
@@ -231,6 +243,7 @@ def poser(args: argparse.Namespace) -> None:
         print(
             f"crédit {credit:.3f} $, déjà {guichet.depense:.3f} $, plafond {guichet.plafond:.3f} $"
         )
+    fin = heure_limite(args.jusqu_a)
     fichier = releve.open("a", encoding="utf-8")
 
     def une(tache) -> None:
@@ -245,7 +258,7 @@ def poser(args: argparse.Namespace) -> None:
             catalog_path=Path(CATALOGUES[catalogue(q["jeu"])]),
         )
         for essai in range(1, ESSAIS + 1):  # noqa: B007 — relu après la boucle
-            if guichet.arret:
+            if guichet.arret or time.time() >= fin:
                 return
             # Un agent neuf par question : aucun compteur partagé, aucune mémoire d'une autre.
             compteur = modele(fiche, reglages, guichet)
@@ -437,6 +450,7 @@ def main() -> None:
     p.add_argument("--passage", type=int, help="poser ce seul passage")
     p.add_argument("--en-parallele", type=int, default=1)
     p.add_argument("--attente", type=float, default=600, help="secondes par appel au modèle")
+    p.add_argument("--jusqu-a", help="HH:MM ; aucune question ne commence après")
     p.add_argument("--questions", type=Path, default=TIRAGE)
     p.add_argument("--sortie", type=Path, default=Path("var/modeles"))
     p = actions.add_parser("comparer")
