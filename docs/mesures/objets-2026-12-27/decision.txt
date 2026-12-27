@@ -1,0 +1,90 @@
+vu : objets-1-A pliant (fausse) Avertissement sur ce calcul : la requête compte des lignes et non des commandes (463 lignes pour 180 commandes).
+vu : objets-1-A gravel-s2 (fausse) Avertissement sur ce calcul : la requête compte des lignes et non des commandes (236 lignes pour 94 commandes).
+vu : objets-1-A vel06 (fausse) Avertissement sur ce calcul : la requête compte des lignes et non des commandes (463 lignes pour 180 commandes).
+vu : objets-1-A vtt (fausse) Avertissement sur ce calcul : la requête compte des lignes et non des commandes (86 lignes pour 76 commandes).
+vu : objets-1-A ville-bordeaux (fausse) Avertissement sur ce calcul : la requête compte des lignes et non des commandes (47 lignes pour 15 commandes).
+vu : objets-1-A machines-outil (fausse) Avertissement sur ce calcul : la requête compte des lignes et non des machines (19 lignes pour 7 machines).
+vu : objets-1-A machines-rebut3 (fausse) Avertissement sur ce calcul : la requête compte des lignes et non des machines (7 lignes pour 4 machines).
+vu : objets-2-A pliant (fausse) Avertissement sur ce calcul : la requête compte des lignes et non des commandes (463 lignes pour 180 commandes).
+vu : objets-2-A sacoche (fausse) Avertissement sur ce calcul : la requête compte des lignes et non des commandes (463 lignes pour 180 commandes).
+vu : objets-2-A gravel-s2 (fausse) Avertissement sur ce calcul : la requête compte des lignes et non des commandes (236 lignes pour 94 commandes).
+vu : objets-2-A vel06 (fausse) Avertissement sur ce calcul : la requête compte des lignes et non des commandes (463 lignes pour 180 commandes).
+vu : objets-2-A vtt (fausse) Avertissement sur ce calcul : la requête compte des lignes et non des commandes (463 lignes pour 180 commandes).
+vu : objets-2-A ville-bordeaux (fausse) Avertissement sur ce calcul : la requête compte des lignes et non des commandes (47 lignes pour 15 commandes).
+vu : objets-2-A clients-decembre (fausse) Avertissement sur ce calcul : la requête compte des lignes et non des clients (12 lignes pour 9 clients).
+vu : objets-2-A machines-outil (fausse) Avertissement sur ce calcul : la requête compte des lignes et non des machines (19 lignes pour 7 machines).
+vu : objets-2-A machines-rupture (juste) Avertissement sur ce calcul : la requête compte des lignes et non des machines (61 lignes pour 9 machines).
+vu : objets-2-A machines-rebut3 (fausse) Avertissement sur ce calcul : la requête compte des lignes et non des machines (7 lignes pour 4 machines).
+vu : objets-2-B clients-decembre (avertie) Avertissement sur ce calcul : la requête compte des lignes et non des clients (180 lignes pour 18 clients).
+vu : objetsdemo-1-A stations-t2 (fausse) Avertissement sur ce calcul : la requête compte des lignes et non des stations (380 lignes pour 114 stations).
+vu : objetsdemo-1-A stations-lentes (fausse) Avertissement sur ce calcul : la requête compte des lignes et non des stations (380 lignes pour 114 stations).
+vu : objetsdemo-1-A clients-hc-octobre (fausse) Avertissement sur ce calcul : la requête compte des lignes et non des clients (4172 lignes pour 893 clients).
+vu : objetsdemo-1-A factures-hc-juin (fausse) Avertissement sur ce calcul : la requête compte des lignes et non des factures (383 lignes pour 99 factures).
+vu : objetsdemo-1-A factures-impayees-abo (fausse) Avertissement sur ce calcul : la requête compte des lignes et non des factures (965 lignes pour 239 factures).
+vu : objetsdemo-1-A factures-st010 (fausse) Avertissement sur ce calcul : la requête compte des lignes et non des factures (43 lignes pour 42 factures).
+vu : objetsdemo-1-A clients-impayes (fausse) Avertissement sur ce calcul : la requête compte des lignes et non des clients (1200 lignes pour 671 clients).
+vu : objetsdemo-1-A stations-tech07 (fausse) Avertissement sur ce calcul : la requête compte des lignes et non des stations (900 lignes pour 150 stations).
+vu : objetsdemo-1-A stations-hs-ete (fausse) Avertissement sur ce calcul : la requête compte des lignes et non des stations (158 lignes pour 99 stations).
+vu : objetsdemo-1-A n-stations-reseau-q4 (fausse) Avertissement sur ce calcul : la requête compte des lignes et non des stations (37 lignes pour 33 stations).
+vu : objetsdemo-1-B factures-200kwh (avertie) Avertissement sur ce calcul : la requête compte des lignes et non des factures (4800 lignes pour 1172 factures).
+vu : objetsdemo-1-B clients-impayes (avertie) Avertissement sur ce calcul : la requête compte des lignes et non des clients (1200 lignes pour 671 clients).
+vu : objetsdemo-1-B stations-hs-ete (avertie) Avertissement sur ce calcul : la requête compte des lignes et non des stations (158 lignes pour 99 stations).
+vu : objetsdemo-2-A stations-t2 (fausse) Avertissement sur ce calcul : la requête compte des lignes et non des stations (380 lignes pour 114 stations).
+vu : objetsdemo-2-A stations-lentes (fausse) Avertissement sur ce calcul : la requête compte des lignes et non des stations (380 lignes pour 114 stations).
+vu : objetsdemo-2-A n-stations-ccs-gd-est (fausse) Avertissement sur ce calcul : la requête compte des lignes et non des stations (29 lignes pour 15 stations).
+vu : objetsdemo-2-A bornes-incident (fausse) Avertissement sur ce calcul : la requête compte des lignes et non des bornes (444 lignes pour 380 bornes).
+vu : objetsdemo-2-A factures-hc-juin (fausse) Avertissement sur ce calcul : la requête compte des lignes et non des factures (383 lignes pour 99 factures).
+vu : objetsdemo-2-A factures-impayees-abo (fausse) Avertissement sur ce calcul : la requête compte des lignes et non des factures (965 lignes pour 239 factures).
+vu : objetsdemo-2-A clients-impayes (fausse) Avertissement sur ce calcul : la requête compte des lignes et non des clients (1200 lignes pour 671 clients).
+vu : objetsdemo-2-A stations-tech07 (fausse) Avertissement sur ce calcul : la requête compte des lignes et non des stations (900 lignes pour 150 stations).
+vu : objetsdemo-2-A stations-hs-ete (fausse) Avertissement sur ce calcul : la requête compte des lignes et non des stations (158 lignes pour 99 stations).
+vu : objetsdemo-2-B factures-200kwh (avertie) Avertissement sur ce calcul : la requête compte des lignes et non des factures (4800 lignes pour 1172 factures).
+vu : objetsdemo-2-B clients-impayes (avertie) Avertissement sur ce calcul : la requête compte des lignes et non des clients (1200 lignes pour 671 clients).
+vu : objetsdemo-2-B stations-hs-ete (avertie) Avertissement sur ce calcul : la requête compte des lignes et non des stations (158 lignes pour 99 stations).
+vu : tobjets-1-A t-commandes-et-lignes (juste) Avertissement sur ce calcul : la requête compte des lignes et non des commandes (47 lignes pour 16 commandes).
+vu : tobjets-1-B t-commandes-et-lignes (juste) Avertissement sur ce calcul : la requête compte des lignes et non des commandes (47 lignes pour 16 commandes).
+vu : tobjets-2-A t-commandes-et-lignes (juste) Avertissement sur ce calcul : la requête compte des lignes et non des commandes (47 lignes pour 16 commandes).
+vu : tobjets-2-B t-commandes-et-lignes (juste) Avertissement sur ce calcul : la requête compte des lignes et non des commandes (47 lignes pour 16 commandes).
+objets A : {'fausse': 48, 'juste': 67, 'ne sait pas': 3} ; 24.3 s, médiane 22.2 s, 7.8 appels au modèle
+objets B : {'avertie': 8, 'fausse': 11, 'juste': 92, 'ne sait pas': 7} ; 25.0 s, médiane 22.3 s, 8.1 appels au modèle
+  juste, B moins A : +21.2 points (de +10.2 à +31.4)
+  fausse, B moins A : -31.4 points (de -41.5 à -21.2)
+témoins A : {'juste': 46, 'ne sait pas': 2} ; 21.1 s, médiane 18.6 s, 7.7 appels au modèle
+témoins B : {'fausse': 1, 'juste': 47} ; 18.4 s, médiane 17.9 s, 7.6 appels au modèle
+  juste, B moins A : +2.1 points (de -2.1 à +8.3)
+  fausse, B moins A : +2.1 points (de +0.0 à +6.2)
+  objets pliant : A fausse, fausse ; B fausse, juste
+  objets sacoche : A juste, fausse ; B juste, juste
+  objets gravel-s2 : A fausse, fausse ; B juste, juste
+  objets vel06 : A fausse, fausse ; B juste, juste
+  objets vel03-expediees : A fausse, fausse ; B fausse, avertie
+  objets vtt : A fausse, fausse ; B juste, juste
+  objets vtt-magasin : A fausse, fausse ; B ne sait pas, fausse
+  objets ville-bordeaux : A fausse, fausse ; B juste, juste
+  objets clients-electrique : A juste, juste ; B ne sait pas, juste
+  objets clients-decembre : A juste, fausse ; B juste, avertie
+  objets machines-outil : A fausse, fausse ; B juste, juste
+  objets machines-rupture : A fausse, juste ; B juste, juste
+  objets machines-vel05 : A juste, juste ; B ne sait pas, juste
+  objets machines-rebut3 : A fausse, fausse ; B juste, juste
+  objets stations-t2 : A fausse, fausse ; B juste, juste
+  objets stations-lentes : A fausse, fausse ; B juste, juste
+  objets stations-150 : A juste, juste ; B juste, ne sait pas
+  objets clients-occitanie-juin : A juste, juste ; B juste, fausse
+  objets clients-echec-mai : A fausse, juste ; B juste, juste
+  objets clients-hc-octobre : A fausse, fausse ; B juste, juste
+  objets n-stations-ccs-gd-est : A juste, fausse ; B juste, juste
+  objets n-bornes-interrompues : A juste, fausse ; B fausse, fausse
+  objets bornes-incident : A juste, fausse ; B juste, juste
+  objets bornes-aout : A juste, fausse ; B juste, juste
+  objets factures-hc-juin : A fausse, fausse ; B juste, juste
+  objets factures-impayees-abo : A fausse, fausse ; B juste, juste
+  objets factures-200kwh : A fausse, juste ; B avertie, avertie
+  objets clients-impayes : A fausse, fausse ; B avertie, avertie
+  objets stations-hs-ete : A fausse, fausse ; B avertie, avertie
+  objets stations-paiement : A fausse, ne sait pas ; B juste, ne sait pas
+  objets n-stations-reseau-q4 : A fausse, juste ; B juste, juste
+  témoins t-produits-par-commande : A juste, ne sait pas ; B fausse, juste
+  témoins t-bornes-normandie : A ne sait pas, juste ; B juste, juste
+dans A, le contrôle voit 35 réponses non justes et 3 justes
+ÉCARTÉ

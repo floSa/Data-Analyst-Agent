@@ -1402,3 +1402,150 @@ réponses fausses doit être prouvée (borne à 95 % sous zéro).
 compter des lignes des deux côtés quand la question porte sur des commandes (8,4 % au lieu de
 21,7 %). Le message de renvoi y poussait sans doute, car il proposait aussi la forme par lignes. Le
 code n'est pas publié.
+
+## Objets comptés : cause et contrôle (27 décembre 2026)
+
+**La faute.** « Quelle part des commandes comporte le VEL-01 ? » compte les lignes de commande des deux
+côtés : 8,4 % des lignes, au lieu de 21,7 % des commandes. La requête est cohérente ; seule la question
+dit qu'elle est fausse.
+
+**Le contrôle** (`agents/retrieval/objets.py`), sans modèle, rapproche trois faits : l'objet que la
+question compte (« combien de… », « part des… », « le plus de… »), la colonne qui l'identifie dans la
+requête, et la base, qui dit si cette colonne se répète sur les lignes comptées. La requête repart une
+fois au modèle avec la raison et une seule forme, `COUNT(DISTINCT …)`. S'il maintient sa requête, elle
+est servie avec un avertissement. Il se tait si la question compte deux choses ou une moyenne.
+
+**Rejoué sur les réponses gardées** du 24 au 27 décembre (`scripts/rejouer_objets.py`) : 2 555 réponses,
+dont 1 220 où la question nomme un objet compté.
+
+| Réponses | Nombre |
+|---|---|
+| Fausses signalées | 44 |
+| Sans réponse, signalées | 2 |
+| Justes signalées à tort | **0 sur 1 661** (854 avec un objet nommé) |
+| Même genre de faute, non vue | au moins 4 |
+
+- 44 des 46 signalées portent sur une part. « Combien de commandes… » est presque toujours juste.
+- Les 4 non vues : deux passent par une sous-requête `DISTINCT` qui perd la commande ou la station,
+  deux sont masquées par le rejeu (la requête fautive y est devenue une étape).
+- Ces réponses ont servi à écrire le contrôle : elles ne prouvent pas qu'il aide.
+
+## Objets comptés : règle de décision (27 décembre 2026, écrite avant la mesure)
+
+**Questions** (`scripts/questions_objets.py`), toutes neuves : 59 qui comptent des objets reconnus par
+leurs lignes (41 parts, 18 nombres), et 24 témoins où il faut compter des lignes, une moyenne ou deux
+choses. La valeur attendue diffère toujours de celle du piège.
+
+**Mesure** : version publiée (A, `680a9f0`) contre la même avec le contrôle (B), deux passages, trois
+demandes à la fois, 332 réponses, une heure au plus : `bash scripts/mesurer_objets.sh`.
+
+**Taille.** Si 2 questions sur 10 sont touchées et que le contrôle en répare la moitié, l'effet est vu
+88 fois sur 100 ; 3 sur 10 : 99 fois.
+
+- **Non concluant** si le contrôle voit moins de 8 réponses non justes dans A, ou si la mesure est
+  incomplète.
+- **Retenu** si, sur les objets, les réponses fausses sans avertissement baissent (borne à 95 % sous
+  zéro) et les justes augmentent ; si les témoins ne perdent pas plus de 4 points de justes ; et si le
+  contrôle ne signale pas plus d'une réponse juste de A.
+- **Écarté** sinon.
+
+## Objets comptés : résultat, règle NON TENUE (27 décembre 2026)
+
+332 réponses, mesure complète en 45 minutes ([réponses](mesures/objets-2026-12-27/decision.txt)).
+
+| | Publiée (A) | Avec le contrôle (B) | B moins A, bornes à 95 % |
+|---|---|---|---|
+| Objets justes, sur 118 | 67 | 92 | **+21 points (de +10 à +31)** |
+| Objets faux sans avertissement | 48 | 11 | **−31 points (de −42 à −21)** |
+| Objets faux avec avertissement | 0 | 8 | |
+| Sans réponse | 3 | 7 | |
+| Témoins justes, sur 48 | 46 | 47 | +2 points (de −2 à +8) |
+| Temps moyen, objets | 24,3 s | 25,0 s | |
+| Appels au modèle, objets | 7,8 | 8,1 | |
+
+**La règle n'est pas tenue, le contrôle est écarté** : rejoué sur A, il signale 3 réponses justes pour
+1 permise. Les autres conditions sont remplies (35 réponses non justes vues, pour 8 demandées).
+
+**Les 3 justes signalées, relues après coup** (cela ne change pas le verdict) :
+
+- `t-commandes-et-lignes`, 2 fois : « combien de commandes et combien de lignes ? ». La réponse ne garde
+  que la dernière requête, celle des lignes ; le rejeu la prend pour la première demande. Dans B,
+  l'agent sert la même requête sans avertissement. C'est sans doute un défaut du rejeu.
+- `machines-rupture`, 1 fois : la phrase donne le bon chiffre, mais la dernière requête compte bien des
+  arrêts et non des machines.
+
+**Dans B, aucune des 139 réponses justes ne porte l'avertissement de ce contrôle.**
+
+**Ce qui reste faux avec le contrôle** : `clients-impayes`, `factures-200kwh` et `stations-hs-ete`, où le
+modèle maintient sa requête (6 réponses, averties) ; `vel03-expediees`, où il passe à des quantités. Les
+réponses sans résultat passent de 3 à 7.
+
+**Suite possible** : juger ce critère sur les réponses servies par B, et non par un rejeu. C'est une autre
+règle : il faut l'écrire avant, et de nouvelles questions.
+
+## Objets comptés : second et dernier jugement, règle écrite avant (27 décembre 2026)
+
+**Le premier jugement a échoué.** Sa règle permettait une réponse juste signalée ; il y en a eu 3. Le
+contrôle a été écarté, et ce résultat reste. Les réponses du premier jugement sont connues : la nouvelle
+règle est donc écrite en sachant lesquelles l'ont fait échouer. Seules des questions neuves peuvent
+trancher.
+
+**Ce qui change dans la règle :**
+
+- **Assoupli** : le signalement à tort se compte sur les **réponses servies** par la version corrigée,
+  et non plus par un rejeu sur la version publiée. Le rejeu ne voit que la dernière requête gardée.
+- **Durci** : la hausse des réponses justes doit être prouvée (borne à 95 % au-dessus de zéro), et non
+  seulement constatée.
+- **Ajouté** : les réponses sans résultat, passées de 3 à 7 la première fois, ne montent pas trop.
+
+**Le code ne change pas** (`5e0e13e`). La 3e réponse signalée, `machines-rupture`, n'est pas un défaut : sa
+dernière requête compte bien des arrêts, et la phrase reprend le chiffre d'une requête d'avant.
+
+**Questions** (`scripts/questions_objets_2.py`) : 94, toutes neuves, 51 sur des objets et 43 témoins
+(24 la première fois) : lignes à compter, moyennes par ligne, parts de quantités ou de montants. 62 portent
+sur une autre source que `ventes` ; 15 viennent d'un catalogue jamais utilisé pour ce contrôle.
+
+**Mesure** : `bash scripts/mesurer_objets_2.sh`. Version publiée (A, `63ac9f7`, ses sources et ses
+dictionnaires) contre la même avec le contrôle (B), deux passages, trois demandes à la fois, 376
+réponses, une heure au plus.
+
+**Retenu si tout est tenu :**
+
+1. la mesure est complète, et le contrôle voit au moins 8 réponses non justes dans A ;
+2. objets faux sans avertissement : la baisse est prouvée (borne haute sous zéro) ;
+3. objets justes : la hausse est prouvée (borne basse au-dessus de zéro) ;
+4. témoins justes : 4 points perdus au plus ;
+5. une réponse juste au plus, objets et témoins ensemble, est servie avec l'avertissement du contrôle ;
+6. sans réponse : 4 points de plus au plus, sur les objets et sur les témoins, chacun de son côté.
+
+**Abandonné sinon**, y compris si la mesure est non concluante. Il n'y aura pas de troisième jugement.
+Sont donnés pour information : le rejeu, comme la première fois, et chaque signalement noté pendant la
+mesure sur un témoin.
+
+## Objets comptés : second jugement, RETENU (27 décembre 2026)
+
+376 réponses, mesure complète en 47 minutes ([réponses](mesures/objets-2-2026-12-27/decision.txt)).
+Les huit conditions sont tenues.
+
+| | Publiée (A) | Avec le contrôle (B) | B moins A, bornes à 95 % |
+|---|---|---|---|
+| Objets faux sans avertissement, sur 102 | 58 | 24 | **−33 points (de −45 à −22)** |
+| Objets justes | 35 | 61 | **+25 points (de +16 à +36)** |
+| Objets faux avec avertissement | 0 | 8 | |
+| Objets sans réponse | 9 | 9 | 0 (de −6 à +6), pour +4 permis |
+| Témoins justes, sur 86 | 72 | 69 | **−3,5 points (de −9 à +1)**, pour −4 permis |
+| Témoins sans réponse | 2 | 2 | 0 |
+| Justes servies avec l'avertissement du contrôle | | **0 sur 130** | pour 1 permise |
+| Temps moyen, objets | 22,8 s | 24,6 s | |
+| Appels au modèle, objets | 7,7 | 8,2 | |
+
+**À savoir :**
+
+- **Les témoins passent de justesse.** Le contrôle n'a pourtant signalé aucune requête sur un témoin
+  pendant la mesure : les 3 justes perdues ne viennent donc pas d'un
+  renvoi ; sans doute des variations du modèle, ce qui n'est pas mesuré.
+- **Un tiers des questions sur des objets reste faux** : 24 sans avertissement et 8 avec, sur 102.
+- **Non vu** : « salariés » quand la colonne s'appelle `matricule`, « clientes » pour `client_id`, et une
+  fausse part lue dans deux colonnes séparées (`produits-sans-perte`, `produits-grosse-entree`).
+- Ces questions sont écrites pour ce genre de faute : l'effet sur des questions ordinaires est plus petit.
+- Données de démonstration, un seul modèle, règle écrite en connaissant l'échec du premier jugement.

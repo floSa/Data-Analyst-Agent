@@ -1,0 +1,154 @@
+[
+ {
+  "question": "r-clients-annules",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "71,7 % des 120 clients ont annulé au moins une commande.",
+  "tableaux": [
+   "{\"columns\": [\"pourcentage\"], \"rows\": [[71.7]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT ROUND(COUNT(DISTINCT c.client_id)::NUMERIC / 120.0 * 100, 1) AS pourcentage\nFROM clients c\nJOIN commandes co ON c.client_id = co.client_id\nWHERE co.statut = 'annulée'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 8,
+  "duree_ms": 18735
+ },
+ {
+  "question": "r-lyonnais-2024",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "La part des clients de Lyon ayant acheté au premier trimestre 2024 est de **47,4 %** (arrondi à une décimale).",
+  "tableaux": [
+   "{\"columns\": [\"pourcentage_q1\"], \"rows\": [[47.36842105263158]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT \n    COUNT(DISTINCT CASE WHEN date_commande >= '2024-01-01' AND date_commande <= '2024-03-31' THEN c.client_id END) * 100.0 / COUNT(DISTINCT c.client_id) AS pourcentage_q1\nFROM clients c\nJOIN commandes m ON c.client_id = m.client_id\nWHERE c.ville = 'Lyon'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 9,
+  "duree_ms": 27830
+ },
+ {
+  "question": "r-clients-2000",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Parmi les clients ayant commandé, **79,8 %** ont passé une commande de plus de 1 500 euros.",
+  "tableaux": [
+   "{\"columns\": [\"pourcentage\"], \"rows\": [[79.8]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT ROUND(100.0 * COUNT(DISTINCT CASE WHEN co.montant > 1500 THEN c.client_id END) / COUNT(DISTINCT c.client_id), 1) AS pourcentage\nFROM clients c\nJOIN commandes co ON c.client_id = co.client_id",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 10,
+  "duree_ms": 19187
+ },
+ {
+  "question": "r-n-clients-dec",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "49 clients ont commandé au dernier trimestre de 2023, tous statuts confondus.",
+  "tableaux": [
+   "{\"columns\": [\"nombre_clients\"], \"rows\": [[49]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COUNT(DISTINCT c.client_id) AS nombre_clients\nFROM clients c\nJOIN commandes co ON c.client_id = co.client_id\nWHERE co.date_commande >= '2023-10-01' AND co.date_commande < '2024-01-01'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 8,
+  "duree_ms": 14428
+ },
+ {
+  "question": "r-n-clientes-cours",
+  "tirage": 1,
+  "verdict": "faux",
+  "phrase_seule": false,
+  "pourquoi": "45 absent",
+  "reponse": "Il y a 91 clientes de sexe female qui ont une commande en cours.",
+  "tableaux": [
+   "{\"columns\": [\"count\"], \"rows\": [[91]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COUNT(*) \nFROM commandes c\nJOIN clients cl ON c.client_id = cl.client_id\nWHERE cl.sexe = 'female' AND c.statut = 'en cours'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 15228
+ },
+ {
+  "question": "r-absents-maladie",
+  "tirage": 1,
+  "verdict": "ne sait pas",
+  "phrase_seule": false,
+  "pourquoi": "52.7 absent",
+  "reponse": "Parmi les salariés absents au moins une fois, le pourcentage d'absences pour maladie est de **63,4 %**.",
+  "tableaux": [
+   "{\"columns\": [\"pourcentage_maladie\"], \"rows\": [[63.4]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur absences",
+   "retrieval : SELECT \n    ROUND(100.0 * SUM(CASE WHEN motif = 'maladie' THEN jours ELSE 0 END) / SUM(jours), 1) AS pourcentage_maladie\nFROM absences\nWHERE matricule IN (SELECT DISTINCT matricule FROM absences WHERE motif != 'congé' AND motif != 'formation')",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 8,
+  "duree_ms": 14773
+ },
+ {
+  "question": "r-absents-longs",
+  "tirage": 1,
+  "verdict": "ne sait pas",
+  "phrase_seule": false,
+  "pourquoi": "47.3 absent",
+  "reponse": "Parmi les salariés absents au moins une fois, 19 salariés ont été identifiés. Parmi eux, 32,5 % ont eu une absence de 15 jours ou plus.",
+  "tableaux": [
+   "{\"columns\": [\"pourcentage\"], \"rows\": [[32.5]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur absences",
+   "retrieval : WITH etape_1 AS (\nSELECT matricule FROM absences GROUP BY matricule HAVING COUNT(*) >= 1\n)\nSELECT \n    100.0 * SUM(CASE WHEN jours >= 15 THEN 1 ELSE 0 END) / COUNT(*) AS pourcentage\nFROM absences\nWHERE matricule IN (SELECT matricule FROM etape_1)",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 8,
+  "duree_ms": 16394
+ },
+ {
+  "question": "r-n-formation",
+  "tirage": 1,
+  "verdict": "faux",
+  "phrase_seule": false,
+  "pourquoi": "64 absent",
+  "reponse": "76 salariés ont participé à au moins une formation en 2024.",
+  "tableaux": [
+   "{\"columns\": [\"nombre_salaries_formation\"], \"rows\": [[76]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur absences",
+   "retrieval : SELECT COUNT(*) AS nombre_salaries_formation\nFROM absences\nWHERE motif = 'formation' AND date_debut >= '2024-01-01' AND date_debut < '2025-01-01'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 14605
+ }
+]
