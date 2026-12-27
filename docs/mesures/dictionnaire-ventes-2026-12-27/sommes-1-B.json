@@ -1,0 +1,686 @@
+[
+ {
+  "question": "gravel-t2",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le Gravel Grand Raid a généré un chiffre d'affaires de **57 460,00 €** entre avril et juin 2025 (sur les commandes livrées ou expédiées).",
+  "tableaux": [
+   "{\"columns\": [\"chiffre_affaires\"], \"rows\": [[57460.0]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT SUM(l.montant_ligne_eur) AS chiffre_affaires\nFROM lignes_commande l\nJOIN commandes o ON o.commande_id = l.commande_id\nJOIN produits p ON p.produit_id = l.produit_id\nWHERE p.libelle = 'Gravel Grand Raid'\n  AND o.date_commande >= '2025-04-01'\n  AND o.date_commande <= '2025-06-30'\n  AND o.statut <> 'ANN'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 20368
+ },
+ {
+  "question": "vtt-grossistes",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Nous avons vendu **73 unités** de la famille tout-terrain aux grossistes.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> `famille` : `ville`, `tout-terrain`, `route`, `utilitaire`, `accessoire`.\n> **Toute somme ou moyenne d'euros ou d'unités : `statut <> 'ANN'`.** Chiffre d'affaires, recette, panier moyen, unités vendues ou expédiées, au total comme par produit ou par famille. `statut` vit dans `commandes` : quand la question descend au produit, il faut **joindre `commandes`** pour pouvoir filtrer.\n> **L'exception :** le chiffre d'affaires **par produit, famille ou référence**. On somme alors `montant_ligne_eur`, **jamais** `montant_total_eur`.",
+  "tableaux": [
+   "{\"columns\": [\"unites_vendues\"], \"rows\": [[73]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT SUM(l.quantite) AS unites_vendues\nFROM lignes_commande l\nJOIN commandes o ON o.commande_id = l.commande_id\nJOIN produits p ON p.produit_id = l.produit_id\nJOIN clients c ON c.client_id = o.client_id\nWHERE p.famille = 'tout-terrain'\n  AND c.canal = 'grossiste'\n  AND o.statut <> 'ANN'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 19417
+ },
+ {
+  "question": "ville-en-ligne",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le chiffre d'affaires de la famille **ville** sur le canal **en ligne** est de **99 820,00 €**, selon les données des commandes non annulées dans la source.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> `ville` : Ville du revendeur.\n> `canal` : `magasin` (détaillant physique), `grossiste`, `en ligne`.\n> **Ne joindre QUE ce dont on a besoin.** Un chiffre d'affaires ou un panier moyen par client ou par canal se calcule sur `commandes` et `clients` seules.\n> `famille` : `ville`, `tout-terrain`, `route`, `utilitaire`, `accessoire`.\n> **Toute somme ou moyenne d'euros ou d'unités : `statut <> 'ANN'`.** Chiffre d'affaires, recette, panier moyen, unités vendues ou expédiées, au total comme par produit ou par famille. `statut` vit dans `commandes` : quand la question descend au produit, il faut **joindre `commandes`** pour pouvoir filtrer.\n> **L'exception :** le chiffre d'affaires **par produit, famille ou référence**. On somme alors `montant_ligne_eur`, **jamais** `montant_total_eur`.",
+  "tableaux": [
+   "{\"columns\": [\"famille\", \"canal\", \"chiffre_affaires\"], \"rows\": [[\"ville\", \"en ligne\", 99820.0]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT p.famille, c.canal, SUM(l.montant_ligne_eur) AS chiffre_affaires\nFROM lignes_commande l\nJOIN commandes o ON o.commande_id = l.commande_id\nJOIN produits p ON p.produit_id = l.produit_id\nJOIN clients c ON c.client_id = o.client_id\nWHERE p.famille = 'ville' AND c.canal = 'en ligne' AND o.statut <> 'ANN'\nGROUP BY p.famille, c.canal",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 9,
+  "duree_ms": 19899
+ },
+ {
+  "question": "part-ca-route",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "La part du chiffre d'affaires provenant de la famille route est de **25,43 %**, selon le dictionnaire de la source qui exclut les commandes annulées (`statut <> 'ANN'`) pour les calculs financiers.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> `famille` : `ville`, `tout-terrain`, `route`, `utilitaire`, `accessoire`.\n> **Toute somme ou moyenne d'euros ou d'unités : `statut <> 'ANN'`.** Chiffre d'affaires, recette, panier moyen, unités vendues ou expédiées, au total comme par produit ou par famille. `statut` vit dans `commandes` : quand la question descend au produit, il faut **joindre `commandes`** pour pouvoir filtrer.\n> **L'exception :** le chiffre d'affaires **par produit, famille ou référence**. On somme alors `montant_ligne_eur`, **jamais** `montant_total_eur`.",
+  "tableaux": [
+   "{\"columns\": [\"pourcentage\"], \"rows\": [[25.43]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT \n    ROUND(SUM(CASE WHEN p.famille = 'route' THEN l.montant_ligne_eur ELSE 0 END)::NUMERIC / SUM(l.montant_ligne_eur) * 100, 2) AS pourcentage\nFROM lignes_commande l\nJOIN commandes o ON o.commande_id = l.commande_id\nJOIN produits p ON p.produit_id = l.produit_id\nWHERE o.statut <> 'ANN'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 8,
+  "duree_ms": 24728
+ },
+ {
+  "question": "sacoche-s1",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Au premier semestre 2025, nous avons vendu **58 unités** de **Sacoche Besace**.",
+  "tableaux": [
+   "{\"columns\": [\"quantite_vendue\"], \"rows\": [[58]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COALESCE(SUM(l.quantite), 0) AS quantite_vendue\nFROM lignes_commande l\nJOIN commandes o ON o.commande_id = l.commande_id\nWHERE l.produit_id = 12\n  AND o.date_commande >= '2025-01-01'\n  AND o.date_commande < '2025-07-01'\n  AND o.statut <> 'ANN'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 8,
+  "duree_ms": 19028
+ },
+ {
+  "question": "casque-magasins",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le chiffre d'affaires réalisé avec le Casque Coquille dans le canal magasin est de **7 821,00 €**.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> `canal` : `magasin` (détaillant physique), `grossiste`, `en ligne`.\n> **Ne joindre QUE ce dont on a besoin.** Un chiffre d'affaires ou un panier moyen par client ou par canal se calcule sur `commandes` et `clients` seules.",
+  "tableaux": [
+   "{\"columns\": [\"chiffre_affaires\"], \"rows\": [[7821.0]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT SUM(l.montant_ligne_eur) AS chiffre_affaires\nFROM lignes_commande l\nJOIN commandes o ON o.commande_id = l.commande_id\nJOIN produits p ON p.produit_id = l.produit_id\nJOIN clients c ON c.client_id = o.client_id\nWHERE p.libelle = 'Casque Coquille' AND c.canal = 'magasin' AND o.statut <> 'ANN'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 19479
+ },
+ {
+  "question": "unites-mars",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "En mars 2025, vous avez vendu **102 unités** de tous les produits confondus. Ce chiffre exclut les commandes annulées, car selon le dictionnaire de la source, seules les commandes avec un statut différent de 'ANN' sont considérées comme ayant généré des ventes effectives.",
+  "tableaux": [
+   "{\"columns\": [\"unites_vendues\"], \"rows\": [[102]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT SUM(l.quantite) AS unites_vendues\nFROM lignes_commande l\nJOIN commandes o ON o.commande_id = l.commande_id\nWHERE o.date_commande >= '2025-03-01' AND o.date_commande < '2025-04-01' AND o.statut <> 'ANN'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 18400
+ },
+ {
+  "question": "charrette-magasins",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le Vélo cargo Charrette a rapporté **204 180,00 €** dans le canal magasin (commandes livrées ou expédiées).\n\nCe qu'en dit le dictionnaire de `ventes` :\n> `canal` : `magasin` (détaillant physique), `grossiste`, `en ligne`.\n> **Ne joindre QUE ce dont on a besoin.** Un chiffre d'affaires ou un panier moyen par client ou par canal se calcule sur `commandes` et `clients` seules.",
+  "tableaux": [
+   "{\"columns\": [\"total_ventes\"], \"rows\": [[204180.0]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT SUM(l.montant_ligne_eur) AS total_ventes\nFROM lignes_commande l\nJOIN commandes o ON o.commande_id = l.commande_id\nJOIN clients c ON c.client_id = o.client_id\nJOIN produits p ON p.produit_id = l.produit_id\nWHERE p.libelle = 'Vélo cargo Charrette' AND c.canal = 'magasin' AND o.statut <> 'ANN'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 18037
+ },
+ {
+  "question": "part-unites-grossistes",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Parmi les unités vendues (excluant les commandes annulées), **21,1 %** sont partis chez les grossistes.",
+  "tableaux": [
+   "{\"columns\": [\"pourcentage_grossiste\"], \"rows\": [[21.1]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT ROUND(385.0 / 1828.0 * 100, 1) AS pourcentage_grossiste",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 8,
+  "duree_ms": 21265
+ },
+ {
+  "question": "route-magasins-s1",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "La famille route a dégagé une recette de **96 250,00 €** en magasin entre janvier et juin 2025, selon le dictionnaire de la source qui exclut les commandes annulées pour les montants.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> `famille` : `ville`, `tout-terrain`, `route`, `utilitaire`, `accessoire`.\n> **Toute somme ou moyenne d'euros ou d'unités : `statut <> 'ANN'`.** Chiffre d'affaires, recette, panier moyen, unités vendues ou expédiées, au total comme par produit ou par famille. `statut` vit dans `commandes` : quand la question descend au produit, il faut **joindre `commandes`** pour pouvoir filtrer.\n> **L'exception :** le chiffre d'affaires **par produit, famille ou référence**. On somme alors `montant_ligne_eur`, **jamais** `montant_total_eur`.",
+  "tableaux": [
+   "{\"columns\": [\"recette\"], \"rows\": [[96250.0]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT SUM(l.montant_ligne_eur) AS recette\nFROM lignes_commande l\nJOIN commandes o ON o.commande_id = l.commande_id\nJOIN produits p ON p.produit_id = l.produit_id\nJOIN clients c ON c.client_id = o.client_id\nWHERE p.famille = 'route'\n  AND c.canal = 'magasin'\n  AND o.date_commande >= '2025-01-01'\n  AND o.date_commande < '2025-07-01'\n  AND o.statut <> 'ANN'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 19886
+ },
+ {
+  "question": "antivol-par-ligne",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "**Réponse :**\n\n1. Un client achète des **Antivol Verrou** lorsqu'il commande le produit dont le libelle est exactement « Antivol Verrou » (produit_id = 10, code_produit = 'ACC-02').\n2. En moyenne, il en achète **5,58 unités par ligne de commande** (arrondi à deux décimales), sur les commandes livrées ou expédiées (statut ≠ 'ANN'), selon le dictionnaire de la source.",
+  "tableaux": [
+   "{\"columns\": [\"quantite_moyenne\"], \"rows\": [[5.576923076923077]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : WITH etape_1 AS (\nSELECT p.produit_id, p.libelle\nFROM produits p\nWHERE p.libelle = 'Antivol Verrou'\n)\nSELECT AVG(l.quantite) AS quantite_moyenne\nFROM lignes_commande l\nJOIN commandes c ON c.commande_id = l.commande_id\nWHERE l.produit_id = (SELECT produit_id FROM etape_1 WHERE libelle = 'Antivol Verrou')\n  AND c.statut <> 'ANN'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 8,
+  "duree_ms": 24077
+ },
+ {
+  "question": "velos-fevrier",
+  "tirage": 1,
+  "verdict": "faux",
+  "phrase_seule": false,
+  "pourquoi": "64 absent",
+  "reponse": "En février 2025, vous avez vendu **22 vélos** (famille « ville »), accessoires exclus.",
+  "tableaux": [
+   "{\"columns\": [\"quantite_vente\"], \"rows\": [[22]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT SUM(l.quantite) AS quantite_vente\nFROM lignes_commande l\nJOIN commandes o ON o.commande_id = l.commande_id\nJOIN produits p ON p.produit_id = l.produit_id\nWHERE o.date_commande >= '2025-02-01'\n  AND o.date_commande < '2025-03-01'\n  AND p.famille = 'ville'\n  AND o.statut <> 'ANN'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 16505
+ },
+ {
+  "question": "ligne-utilitaire",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le montant moyen d'une ligne de commande pour la famille utilitaire est de **9 809,09 €**, en excluant les commandes annulées selon le dictionnaire de la source.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> `famille` : `ville`, `tout-terrain`, `route`, `utilitaire`, `accessoire`.\n> **Toute somme ou moyenne d'euros ou d'unités : `statut <> 'ANN'`.** Chiffre d'affaires, recette, panier moyen, unités vendues ou expédiées, au total comme par produit ou par famille. `statut` vit dans `commandes` : quand la question descend au produit, il faut **joindre `commandes`** pour pouvoir filtrer.\n> **L'exception :** le chiffre d'affaires **par produit, famille ou référence**. On somme alors `montant_ligne_eur`, **jamais** `montant_total_eur`.",
+  "tableaux": [
+   "{\"columns\": [\"montant_moyen\"], \"rows\": [[9809.09]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT ROUND(AVG(l.montant_ligne_eur), 2) AS montant_moyen\nFROM lignes_commande l\nJOIN commandes c ON c.commande_id = l.commande_id\nJOIN produits p ON p.produit_id = l.produit_id\nWHERE p.famille = 'utilitaire' AND c.statut <> 'ANN'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 8,
+  "duree_ms": 19801
+ },
+ {
+  "question": "ca-derailleur",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le Dérailleur a rapporté **61 448,00 €** en 2025 sur ses ventes de produits (hors commandes annulées).",
+  "tableaux": [
+   "{\"columns\": [\"total_2025\"], \"rows\": [[61448.0]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : chercher_une_source, schema_d_une_source — la question demande un calcul — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT SUM(l.montant_ligne_eur) as total_2025\nFROM commandes o\nJOIN clients c ON c.client_id = o.client_id\nJOIN lignes_commande l ON l.commande_id = o.commande_id\nJOIN produits p ON p.produit_id = l.produit_id\nWHERE c.raison_sociale = 'Le Dérailleur' \n  AND EXTRACT(YEAR FROM o.date_commande) = 2025\n  AND o.statut <> 'ANN'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 13,
+  "duree_ms": 37265
+ },
+ {
+  "question": "ca-en-ligne-t3",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le canal en ligne a réalisé **132 082,00 €** de chiffre d'affaires entre juillet et septembre 2025, excluant les commandes annulées selon le dictionnaire de la source.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> `canal` : `magasin` (détaillant physique), `grossiste`, `en ligne`.\n> **Ne joindre QUE ce dont on a besoin.** Un chiffre d'affaires ou un panier moyen par client ou par canal se calcule sur `commandes` et `clients` seules.",
+  "tableaux": [
+   "{\"columns\": [\"chiffre_affaires\"], \"rows\": [[132082.0]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT SUM(c.montant_total_eur) AS chiffre_affaires\nFROM commandes c\nJOIN clients cl ON c.client_id = cl.client_id\nWHERE cl.canal = 'en ligne'\n  AND c.date_commande >= '2025-07-01'\n  AND c.date_commande < '2025-10-01'\n  AND c.statut <> 'ANN'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 18625
+ },
+ {
+  "question": "ca-juin",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "La recette réalisée en juin 2025 s'élève à **100 100,00 €**, calculée sur les lignes de commande valides (statut non annulé) pour cette période.",
+  "tableaux": [
+   "{\"columns\": [\"recette_juin_2025\"], \"rows\": [[100100.0]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT SUM(l.montant_ligne_eur) AS recette_juin_2025\nFROM lignes_commande l\nJOIN commandes o ON o.commande_id = l.commande_id\nWHERE o.date_commande >= '2025-06-01' AND o.date_commande < '2025-07-01' AND o.statut <> 'ANN'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 25488
+ },
+ {
+  "question": "panier-grossistes",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le panier moyen des grossistes est de **8 657,57 €**.",
+  "tableaux": [
+   "{\"columns\": [\"panier_moyen_eur\"], \"rows\": [[8657.57]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT ROUND(AVG(c.montant_total_eur), 2) AS panier_moyen_eur\nFROM commandes c\nJOIN clients cl ON c.client_id = cl.client_id\nWHERE cl.canal = 'grossiste' AND c.statut <> 'ANN'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 16411
+ },
+ {
+  "question": "panier-pedalier",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le panier moyen de pedalier-online.fr est de **12 977,40 €**, calculé sur ses commandes livrées ou expédiées (statut non « ANN »), conformément à la règle du piège n°1.",
+  "tableaux": [
+   "{\"columns\": [\"panier_moyen\"], \"rows\": [[12977.4]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT ROUND(AVG(c.montant_total_eur), 2) AS panier_moyen\nFROM commandes c\nJOIN clients cl ON c.client_id = cl.client_id\nWHERE cl.raison_sociale = 'pedalier-online.fr' AND c.statut <> 'ANN'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 14748
+ },
+ {
+  "question": "panier-fevrier",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le panier moyen en février 2025 s'élevait à **8740,00 €**.",
+  "tableaux": [
+   "{\"columns\": [\"panier_moyen_eur\"], \"rows\": [[8740.0]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT AVG(c.montant_total_eur) AS panier_moyen_eur\nFROM commandes c\nWHERE c.date_commande >= '2025-02-01' AND c.date_commande < '2025-03-01' AND c.statut <> 'ANN'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 14891
+ },
+ {
+  "question": "part-ca-magasins",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le chiffre d'affaires passant par les magasins représente **57,6 %** du total (sur les commandes non annulées), selon le dictionnaire de la source qui exclut les statuts « ANN » pour toute mesure d'euros.",
+  "tableaux": [
+   "{\"columns\": [\"pourcentage_magasin\"], \"rows\": [[57.6]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT ROUND(862229.0 / 1496743.0 * 100, 1) AS pourcentage_magasin",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 8,
+  "duree_ms": 22090
+ },
+ {
+  "question": "ca-lyon-s2",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Les clients de Lyon ont rapporté **65 028,00 €** au second semestre 2025 (sur les commandes livrées ou expédiées, excluant les annulées).\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> `clients` — 18 lignes\n> **Tout comptage de commandes, de lignes ou de clients, et toute part de ces comptages : AUCUN filtre.** Les 180 commandes ont été reçues, quel que soit leur statut et le mot employé (bons, affaires, dossiers). Filtrer sans raison coûte aussi cher qu'oublier. Seule exception : la question nomme elle-même un statut (« livrées », « annulées »).",
+  "tableaux": [
+   "{\"columns\": [\"total_eurs\"], \"rows\": [[65028.0]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT SUM(c.montant_total_eur) AS total_eurs\nFROM commandes c\nJOIN clients cl ON c.client_id = cl.client_id\nWHERE cl.ville = 'Lyon'\n  AND c.date_commande >= '2025-07-01'\n  AND c.date_commande < '2026-01-01'\n  AND c.statut <> 'ANN'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 14246
+ },
+ {
+  "question": "montant-avec-casque",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le montant total moyen des commandes contenant un Casque Coquille est de **6 971,71 €**, en excluant les commandes annulées selon le dictionnaire de la source.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"montant_moyen\"], \"rows\": [[6971.71]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT ROUND(AVG(c.montant_total_eur)::NUMERIC, 2) AS montant_moyen\nFROM commandes c\nWHERE EXISTS (\n    SELECT 1\n    FROM lignes_commande l\n    JOIN produits p ON p.produit_id = l.produit_id\n    WHERE l.commande_id = c.commande_id\n      AND p.libelle = 'Casque Coquille'\n)\nAND c.statut <> 'ANN'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 8,
+  "duree_ms": 22518
+ },
+ {
+  "question": "montant-avec-ville",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "En moyenne, une commande contenant un vélo de la famille ville se monte à **10 270,87 €** (hors taxes), en excluant les commandes annulées selon le dictionnaire de la source.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> `ville` : Ville du revendeur.\n> `famille` : `ville`, `tout-terrain`, `route`, `utilitaire`, `accessoire`.\n> **Toute somme ou moyenne d'euros ou d'unités : `statut <> 'ANN'`.** Chiffre d'affaires, recette, panier moyen, unités vendues ou expédiées, au total comme par produit ou par famille. `statut` vit dans `commandes` : quand la question descend au produit, il faut **joindre `commandes`** pour pouvoir filtrer.\n> **L'exception :** le chiffre d'affaires **par produit, famille ou référence**. On somme alors `montant_ligne_eur`, **jamais** `montant_total_eur`.",
+  "tableaux": [
+   "{\"columns\": [\"moyenne_montant\"], \"rows\": [[10270.87]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT ROUND(AVG(o.montant_total_eur), 2) AS moyenne_montant\nFROM commandes o\nWHERE EXISTS (\n    SELECT 1\n    FROM lignes_commande l\n    JOIN produits p ON p.produit_id = l.produit_id\n    WHERE l.commande_id = o.commande_id\n      AND p.famille = 'ville'\n)\nAND o.statut <> 'ANN'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 18443
+ },
+ {
+  "question": "cumul-avec-origami",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Les commandes entières contenant un Vélo pliant Origami (statut non annulé) totalisent **418 925,00 €**, réparties sur **46 commandes** complètes.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"nb_commandes\", \"total_euros\"], \"rows\": [[46, 418925.0]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COUNT(DISTINCT c.commande_id) as nb_commandes, SUM(c.montant_commande) as total_euros\nFROM (\n  SELECT c.commande_id, SUM(c.montant_total_eur) as montant_commande\n  FROM commandes c\n  WHERE c.statut <> 'ANN'\n  GROUP BY c.commande_id\n) c\nJOIN (\n  SELECT l.commande_id\n  FROM lignes_commande l\n  JOIN produits p ON p.produit_id = l.produit_id\n  WHERE p.libelle = 'Vélo pliant Origami'\n) l ON l.commande_id = c.commande_id;",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 11,
+  "duree_ms": 38145
+ },
+ {
+  "question": "panier-accessoire-en-ligne",
+  "tirage": 1,
+  "verdict": "faux",
+  "phrase_seule": false,
+  "pourquoi": "8593.62 absent",
+  "reponse": "Le panier moyen des commandes en ligne contenant au moins un accessoire est de **8628,69 €** (arrondi à deux décimales).\n\nCe qu'en dit le dictionnaire de `ventes` :\n> `canal` : `magasin` (détaillant physique), `grossiste`, `en ligne`.\n> **Ne joindre QUE ce dont on a besoin.** Un chiffre d'affaires ou un panier moyen par client ou par canal se calcule sur `commandes` et `clients` seules.\n> **8 vélos** (`VEL-01` à `VEL-08`) et **4 accessoires** (`ACC-01` à `ACC-04`). Les vélos sont fabriqués à l'atelier ; les accessoires sont **achetés à un fournisseur** et revendus tels quels. C'est pour cela que `production` n'en connaît que 8 là où cette source en connaît 12 : l'écart est un fait du métier, pas une donnée manquante.\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"panier_moyen_eur\"], \"rows\": [[8628.6875]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT AVG(c.montant_total_eur) AS panier_moyen_eur\nFROM commandes c\nJOIN clients cl ON cl.client_id = c.client_id\nJOIN lignes_commande l ON l.commande_id = c.commande_id\nJOIN produits p ON p.produit_id = l.produit_id\nWHERE cl.canal = 'en ligne'\n  AND p.famille = 'accessoire'\n  AND c.statut <> 'ANN'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 10,
+  "duree_ms": 27469
+ },
+ {
+  "question": "panier-trois-lignes",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le panier moyen des commandes d'au moins trois lignes est de **12 743,99 €** (arrondi à deux décimales), en excluant les commandes annulées selon le dictionnaire de la source.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"panier_moyen_eur\"], \"rows\": [[12743.988235294119]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT AVG(montant_total_eur) AS panier_moyen_eur\nFROM commandes c\nWHERE c.statut <> 'ANN'\nAND (\n    SELECT COUNT(*) \n    FROM lignes_commande l \n    WHERE l.commande_id = c.commande_id\n) >= 3;",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 20986
+ },
+ {
+  "question": "panier-une-ligne",
+  "tirage": 1,
+  "verdict": "faux",
+  "phrase_seule": false,
+  "pourquoi": "3253.32 absent",
+  "reponse": "Le panier moyen des commandes d'une seule ligne (excluant les annulées) est de **9 126,48 €**.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"nb_commandes\", \"total_euros\", \"panier_moyen\"], \"rows\": [[164, 1496743.0, 9126.48]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT \n    COUNT(*) as nb_commandes,\n    SUM(montant_total_eur) as total_euros,\n    ROUND(SUM(montant_total_eur) / COUNT(*), 2) as panier_moyen\nFROM commandes\nWHERE statut <> 'ANN'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 5,
+  "duree_ms": 14558
+ },
+ {
+  "question": "panier-sans-accessoire",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le montant moyen d'une commande ne contenant aucun accessoire est de **10 324,26 €** (hors taxes, excluant les commandes annulées).\n\nCe qu'en dit le dictionnaire de `ventes` :\n> **8 vélos** (`VEL-01` à `VEL-08`) et **4 accessoires** (`ACC-01` à `ACC-04`). Les vélos sont fabriqués à l'atelier ; les accessoires sont **achetés à un fournisseur** et revendus tels quels. C'est pour cela que `production` n'en connaît que 8 là où cette source en connaît 12 : l'écart est un fait du métier, pas une donnée manquante.",
+  "tableaux": [
+   "{\"columns\": [\"montant_moyen_eur\"], \"rows\": [[10324.26]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT ROUND(AVG(c.montant_total_eur), 2) AS montant_moyen_eur\nFROM commandes c\nWHERE c.statut <> 'ANN'\n  AND NOT EXISTS (\n    SELECT 1\n    FROM lignes_commande l\n    JOIN produits p ON p.produit_id = l.produit_id\n    WHERE l.commande_id = c.commande_id\n      AND p.famille = 'accessoire'\n  )",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 21146
+ },
+ {
+  "question": "cumul-avec-vel03",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le montant cumulé des commandes entières contenant le produit VEL-03, excluant les annulées, est de **478 614,00 €**.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"montant_cumule\"], \"rows\": [[478614.0]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT SUM(c.montant_total_eur) AS montant_cumule\nFROM commandes c\nWHERE EXISTS (\n    SELECT 1\n    FROM lignes_commande l\n    JOIN produits p ON p.produit_id = l.produit_id\n    WHERE l.commande_id = c.commande_id AND p.code_produit = 'VEL-03'\n)\nAND c.statut <> 'ANN'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 18858
+ },
+ {
+  "question": "montant-antivol-s2",
+  "tirage": 1,
+  "verdict": "faux",
+  "phrase_seule": false,
+  "pourquoi": "7865.23 absent",
+  "reponse": "Au second semestre 2025, le montant total moyen des commandes comprenant un Antivol Verrou était de **7 893,93 €**, excluant les commandes annulées selon la règle du dictionnaire.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"montant_moyen\"], \"rows\": [[7893.93]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT ROUND(AVG(c.montant_total_eur), 2) AS montant_moyen\nFROM commandes c\nWHERE c.statut <> 'ANN'\n  AND EXISTS (\n    SELECT 1\n    FROM lignes_commande l\n    JOIN produits p ON p.produit_id = l.produit_id\n    WHERE l.commande_id = c.commande_id\n      AND p.libelle = 'Antivol Verrou'\n      AND EXTRACT(YEAR FROM c.date_commande) = 2025\n      AND EXTRACT(MONTH FROM c.date_commande) BETWEEN 6 AND 12\n  )",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 24135
+ },
+ {
+  "question": "rennes-les-deux",
+  "tirage": 1,
+  "verdict": "faux",
+  "phrase_seule": false,
+  "pourquoi": "53789 absent",
+  "reponse": "Roue Libre Rennes a passé **8 commandes** pour un chiffre d'affaires de **61 157,00 €**.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"nb_commandes\", \"chiffre_affaires\"], \"rows\": [[8, 61157.0]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COUNT(*) as nb_commandes, SUM(montant_total_eur) as chiffre_affaires\nFROM commandes c\nJOIN clients cl ON c.client_id = cl.client_id\nWHERE cl.raison_sociale = 'Roue Libre Rennes'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 16300
+ },
+ {
+  "question": "avril-les-deux",
+  "tirage": 1,
+  "verdict": "faux",
+  "phrase_seule": false,
+  "pourquoi": "14 absent",
+  "reponse": "En avril 2025, nous avons reçu **12 commandes** (les annulées étant exclues des moyennes de montant selon le dictionnaire), avec un panier moyen de **11 678,17 €**.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"nb_commandes\", \"panier_moyen_eur\"], \"rows\": [[12, 11678.17]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT \n    COUNT(*) AS nb_commandes,\n    ROUND(AVG(montant_total_eur), 2) AS panier_moyen_eur\nFROM commandes\nWHERE date_commande >= '2025-04-01' AND date_commande < '2025-05-01'\n  AND statut <> 'ANN'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 17315
+ },
+ {
+  "question": "echappee-les-deux",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Il y a **40 commandes** comprenant un Vélo de route Échappée. Leur montant moyen est de **12 219,42 €** (arrondi à deux décimales), en excluant les commandes annulées selon la règle du dictionnaire pour les sommes d'euros.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"montant_moyen\"], \"rows\": [[12219.416666666668]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT AVG(o.montant_total_eur) AS montant_moyen\nFROM commandes o\nJOIN lignes_commande l ON l.commande_id = o.commande_id\nJOIN produits p ON p.produit_id = l.produit_id\nWHERE p.libelle = 'Vélo de route Échappée' AND o.statut <> 'ANN'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 23578
+ },
+ {
+  "question": "en-ligne-les-deux",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Voici les résultats :\n\n1. **Nombre de commandes** par le canal en ligne : **44 commandes**.\n2. **Chiffre d'affaires** représenté par ces commandes : **331 499,00 €** (hors taxes, excluant les commandes annulées).\n\nCe qu'en dit le dictionnaire de `ventes` :\n> `canal` : `magasin` (détaillant physique), `grossiste`, `en ligne`.\n> **Ne joindre QUE ce dont on a besoin.** Un chiffre d'affaires ou un panier moyen par client ou par canal se calcule sur `commandes` et `clients` seules.\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"ca\"], \"rows\": [[331499.0]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : agent système écarté (incident fdff811d) — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT SUM(c.montant_total_eur) as ca\nFROM commandes c\nJOIN clients cl ON c.client_id = cl.client_id\nWHERE cl.canal = 'en ligne' AND c.statut <> 'ANN'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 12,
+  "duree_ms": 27772
+ },
+ {
+  "question": "magasins-t1-les-deux",
+  "tirage": 1,
+  "verdict": "faux",
+  "phrase_seule": false,
+  "pourquoi": "24 absent",
+  "reponse": "De janvier à mars 2025, les magasins ont passé **21 commandes**, avec un panier moyen de **9 507,76 €** (arrondi à deux décimales).\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"nb_commandes\", \"panier_moyen\"], \"rows\": [[21, 9507.761904761905]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT \n    COUNT(*) AS nb_commandes,\n    AVG(montant_total_eur) AS panier_moyen\nFROM commandes c\nJOIN clients cl ON c.client_id = cl.client_id\nWHERE c.date_commande >= '2025-01-01'\n  AND c.date_commande <= '2025-03-31'\n  AND cl.canal = 'magasin'\n  AND c.statut <> 'ANN'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 17755
+ },
+ {
+  "question": "charrette-les-deux",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Il y a **36 commandes** comprenant un Vélo cargo Charrette. Leur montant moyen est de **16 239,06 €** (hors annulées).\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"round\"], \"rows\": [[16239.06]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT ROUND(AVG(c.montant_total_eur), 2) \nFROM commandes c\nJOIN lignes_commande l ON l.commande_id = c.commande_id\nJOIN produits p ON p.produit_id = l.produit_id\nWHERE p.libelle = 'Vélo cargo Charrette' AND c.statut <> 'ANN'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 9,
+  "duree_ms": 23593
+ }
+]

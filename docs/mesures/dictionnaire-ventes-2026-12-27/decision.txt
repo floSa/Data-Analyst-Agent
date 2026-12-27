@@ -1,0 +1,33 @@
+sommes A : {'juste': 50, 'fausse': 16, 'ne sait pas': 6}, dont averties 0, erreurs de filtre 2 ; 23.6 s
+sommes B : {'juste': 57, 'fausse': 14, 'ne sait pas': 1}, dont averties 0, erreurs de filtre 2 ; 21.2 s
+  sommes, juste, B - A : +9.7 points (de -2.8 à +22.2)
+  sommes, fausse, B - A : -2.8 points (de -15.3 à +8.3)
+  sommes, ne sait pas, B - A : -6.9 points (de -15.3 à +0.0)
+temoins A : {'juste': 50, 'fausse': 6, 'ne sait pas': 0}, dont averties 0, erreurs de filtre 0 ; 16.0 s
+temoins B : {'juste': 53, 'fausse': 3, 'ne sait pas': 0}, dont averties 0, erreurs de filtre 0 ; 14.0 s
+  temoins, juste, B - A : +5.4 points (de -1.8 à +14.3)
+  temoins, fausse, B - A : -5.4 points (de -14.3 à +1.8)
+  temoins, ne sait pas, B - A : +0.0 points (de +0.0 à +0.0)
+  tout, juste, B - A : +7.8 points (de +0.0 à +16.4)
+  tout, fausse, B - A : -3.9 points (de -11.7 à +3.9)
+  tout, ne sait pas, B - A : -3.9 points (de -8.6 à +0.0)
+  sommes velos-fevrier : A juste, juste ; B fausse, fausse
+  sommes ca-derailleur : A juste, juste ; B juste, ne sait pas
+  sommes ca-juin : A juste, ne sait pas ; B juste, juste
+  sommes montant-avec-ville : A fausse, fausse ; B juste, juste
+  sommes cumul-avec-origami : A juste, ne sait pas ; B juste, juste
+  sommes panier-trois-lignes : A fausse, fausse ; B juste, juste
+  sommes panier-une-ligne : A ne sait pas, fausse ; B fausse, fausse
+  sommes panier-sans-accessoire : A ne sait pas, ne sait pas ; B juste, juste
+  sommes montant-antivol-s2 : A juste, juste ; B fausse, fausse
+  sommes echappee-les-deux : A fausse, fausse ; B juste, juste
+  sommes magasins-t1-les-deux : A ne sait pas, fausse ; B fausse, fausse
+  sommes charrette-les-deux : A fausse, fausse ; B juste, juste
+  temoins n-lignes-fevrier : A fausse, fausse ; B juste, juste
+  temoins lignes-par-commande-magasins : A fausse, fausse ; B juste, juste
+  temoins n-dossiers-t3 : A juste, juste ; B juste, fausse
+tenue     mesure complète (256)
+tenue     ensemble : pas moins de justes
+tenue     ensemble : pas plus de fausses
+tenue     témoins, 0 points au plus (gain non prouvé)
+RETENU
