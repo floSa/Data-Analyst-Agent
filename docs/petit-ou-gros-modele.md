@@ -153,7 +153,7 @@ la mémoire, pas sur la justesse, à confirmer en local et compressé.
 | Question | Qui | Case |
 |---|---|---|
 | `passager-puis-prediction` | les deux, deux fois (et tous les autres) | défaut de l'agent : il rend la prédiction sans la comparer au sort réel ; [corrigé après le comparatif](releve-de-livraison.md#donnée-réelle-et-prédiction-dans-la-même-question-27-décembre-2026) |
-| `heures-rouen` | Muse, deux fois | défaut de l'agent : table coupée à 10 000 lignes ; la réponse le dit, mais compte comme fausse |
+| `heures-rouen` | Muse, deux fois | défaut de l'agent : table coupée à 10 000 lignes ; la réponse le dit, mais en pied seulement, et compte comme fausse. Annoncé en tête depuis, [mesure à faire](../scripts/questions_table_coupee.py) ; la coupe elle-même reste |
 | `classe-puis-part` | Gemma deux fois, Muse une fois | erreur du modèle : part prise sur le mauvais total |
 | `rennes-les-deux` | Gemma, deux fois | erreur du modèle : commandes annulées ôtées aussi du comptage |
 
