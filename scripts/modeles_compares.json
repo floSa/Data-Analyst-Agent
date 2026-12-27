@@ -1,0 +1,17 @@
+{
+ "petit": {"modele": "chat", "fichier_go": 2.7, "contexte_go": 0.3, "classe": true, "reglages": {}, "reflexion_par": "gabarit",
+  "note": "Qwen3.5-4B tel que le service le sert à l'agent : température 0, presence_penalty 1,5 du serveur"},
+ "petit-conseille": {"modele": "chat", "fichier_go": 2.7, "contexte_go": 0.3, "classe": false, "reglages": {"temperature": 0.7, "top_p": 0.8, "top_k": 20, "min_p": 0.0, "presence_penalty": 1.5}, "reflexion_par": "gabarit",
+  "note": "le même, avec les réglages conseillés par Qwen sans réflexion : sépare l'effet du modèle de celui des réglages"},
+ "gemma-26b-local": {"modele": "gemma-4-26b", "fichier_go": 16.8, "contexte_go": 0.4, "classe": true, "reglages": {"temperature": 1.0, "top_p": 0.95, "top_k": 64}, "reflexion_par": "gabarit",
+  "note": "Gemma 4 26B-A4B, Q4_K_M, en local seulement"},
+ "qwen4-35b-a3b": {"modele": "qwen/qwen4-35b-a3b", "rang": 1, "fichier_go": 20.5, "contexte_go": 0.2, "classe": true, "reglages": {"temperature": 0.7, "top_p": 0.8, "top_k": 20, "min_p": 0.0, "presence_penalty": 1.5}, "reflexion_par": "openrouter", "fournisseur": null, "precision": null, "prix": null,
+  "note": "taille en IQ4_XS ; 11,5 Go de table n-gram en plus, hors de la carte"},
+ "qwen3.8-27b": {"modele": "qwen/qwen3.8-27b", "rang": 2, "fichier_go": 16.6, "contexte_go": 0.6, "classe": true, "reglages": {"temperature": 0.7, "top_p": 0.8, "top_k": 20, "min_p": 0.0, "presence_penalty": 1.5}, "reflexion_par": "openrouter", "fournisseur": null, "precision": null, "prix": null},
+ "gemma-4-31b": {"modele": "google/gemma-4-31b-it", "rang": 3, "fichier_go": 18.3, "contexte_go": 1.4, "classe": true, "reglages": {"temperature": 1.0, "top_p": 0.95, "top_k": 64}, "reflexion_par": "openrouter", "fournisseur": null, "precision": null, "prix": null},
+ "gpt-oss-20b": {"modele": "openai/gpt-oss-20b", "rang": 4, "fichier_go": 11.6, "contexte_go": 0.2, "classe": true, "reglages": {"temperature": 1.0, "top_p": 1.0}, "reflexion_par": "openrouter-basse", "fournisseur": null, "precision": null, "prix": null,
+  "note": "la réflexion ne se coupe pas : niveau bas"},
+ "qwen3.5-9b": {"modele": "qwen/qwen3.5-9b", "rang": 5, "fichier_go": 5.7, "contexte_go": 0.3, "classe": true, "reglages": {"temperature": 0.7, "top_p": 0.8, "top_k": 20, "min_p": 0.0, "presence_penalty": 1.5}, "reflexion_par": "openrouter", "fournisseur": null, "precision": null, "prix": null},
+ "deepseek-v4.1-flash": {"modele": "deepseek/deepseek-v4.1-flash", "rang": 6, "fichier_go": null, "contexte_go": null, "classe": false, "reglages": {"temperature": 1.0, "top_p": 0.95}, "reflexion_par": "openrouter", "fournisseur": null, "precision": null, "prix": null,
+  "note": "repère hors classement : ne tient pas sur une carte de 24 Go"}
+}

@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Petit modèle du service contre gros modèle local ; relancée, chaque étape reprend.
+# Comparatif de modèles pour l'agent ; relancée, chaque étape reprend.
 #   bash scripts/mesurer_modeles.sh petit  [options de « poser »]
+#   bash scripts/mesurer_modeles.sh en-ligne   les modèles d'OpenRouter, 1,50 dollar au plus en tout
 #   bash scripts/mesurer_modeles.sh charger    décharge le petit, démarre le gros dans un conteneur à part
 #   bash scripts/mesurer_modeles.sh gros   [options de « poser »]
 #   bash scripts/mesurer_modeles.sh remettre   supprime le gros, recharge le petit, vérifie qu'il répond
 #   bash scripts/mesurer_modeles.sh fin        révoque la clé, supprime la base d'essai
-# COUCHES : couches dont les experts restent en mémoire vive (30 en tout). RELEVE : nom du relevé.
+# COUCHES : couches dont les experts restent en mémoire vive (30 en tout).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 PY=${PY:-$PWD/../data-analyst-durees/.venv/bin/python}
@@ -27,14 +28,24 @@ cle() {
     set -a; . var/cle.env; set +a
 }
 poser() {
-    local releve=$1; shift
-    "$PY" scripts/mesure_modeles.py poser "$SORTIE/$releve.jsonl" "$@" 2>&1 | tee -a "$SORTIE/$releve.log"
+    "$PY" scripts/mesure_modeles.py poser "$@" 2>&1 | tee -a "$SORTIE/$1.log"
 }
 
 case "${1:-}" in
 petit)
     shift; cle
-    poser "${RELEVE:-petit}" --adresse "$ADRESSE_SERVICE" --modele chat --cle-env CLE_SERVICE "$@" ;;
+    for nom in petit petit-conseille; do
+        poser "$nom" --adresse "$ADRESSE_SERVICE" --cle-env CLE_SERVICE "$@"
+    done ;;
+en-ligne)
+    # Un passage de chaque modèle dans l'ordre fixé, puis le second ; le budget arrête tout.
+    set -a; . "$HOME/.openrouter.env"; set +a
+    for passage in 1 2; do
+        for nom in qwen4-35b-a3b qwen3.8-27b gemma-4-31b gpt-oss-20b qwen3.5-9b deepseek-v4.1-flash; do
+            poser "$nom" --adresse https://openrouter.ai/api/v1 --cle-env OPENROUTER_API_KEY \
+                --passage "$passage" --en-parallele 3
+        done
+    done ;;
 charger)
     [ "$(libre)" -ge 11 ] || { echo "Seulement $(libre) Go de mémoire vive libre : refusé."; exit 3; }
     curl -fsS -X POST "$LLAMA_SWAP/api/models/unload/chat" >/dev/null
@@ -52,7 +63,7 @@ charger)
     echo "$(libre) Go de mémoire vive libre"; free -m | awk '/Swap/ {print "échange disque : " $3 " Mo"}' ;;
 gros)
     shift
-    poser "${RELEVE:-gros}" --adresse http://127.0.0.1:18096/v1 --modele gemma-4-26b "$@" ;;
+    poser gemma-26b-local --adresse http://127.0.0.1:18096/v1 "$@" ;;
 remettre)
     docker rm -f "$GROS" >/dev/null 2>&1 || true
     cle
@@ -63,5 +74,5 @@ remettre)
 fin)
     "$CLE" revoquer "$NOM_CLE"; rm -f var/cle.env
     docker rm -fv "$BASE" >/dev/null ;;
-*) sed -n '2,9p' "$0"; exit 2 ;;
+*) sed -n '2,10p' "$0"; exit 2 ;;
 esac

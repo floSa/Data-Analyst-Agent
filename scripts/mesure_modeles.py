@@ -1,16 +1,16 @@
-"""Pose les mêmes 60 questions au même agent, avec un modèle ou un autre, et compare.
+"""Pose les mêmes 60 questions au même agent avec plusieurs modèles, et les compare.
 
 Les questions sont tirées au sort (graine fixe) dans les jeux déjà mesurés ; la règle de lecture est
-écrite avant toute mesure dans docs/petit-ou-gros-modele.md. Le fournisseur n'est qu'une adresse, un
-nom de modèle et le NOM de la variable d'environnement qui porte la clé :
+écrite avant toute mesure dans docs/petit-ou-gros-modele.md. Les modèles et leurs réglages sont dans
+modeles_compares.json ; adresse et clé se donnent en paramètres, la clé par le NOM de sa variable.
 
     uv run python scripts/mesure_modeles.py tirer > scripts/questions_modeles.json
-    uv run python scripts/mesure_modeles.py poser var/modeles/petit.jsonl \\
-        --adresse http://127.0.0.1:8080/v1 --modele chat --cle-env CLE_SERVICE
-    uv run python scripts/mesure_modeles.py poser var/modeles/enligne.jsonl \\
-        --adresse https://openrouter.ai/api/v1 --modele <nom> --cle-env CLE_OPENROUTER \\
-        --reflexion-par openrouter
-    uv run python scripts/mesure_modeles.py comparer var/modeles/petit.jsonl var/modeles/gros.jsonl
+    uv run python scripts/mesure_modeles.py poser petit --adresse http://127.0.0.1:8080/v1 \\
+        --cle-env CLE_SERVICE
+    uv run python scripts/mesure_modeles.py offres
+    uv run python scripts/mesure_modeles.py poser qwen3.8-27b --cle-env OPENROUTER_API_KEY \\
+        --adresse https://openrouter.ai/api/v1 --en-parallele 3
+    uv run python scripts/mesure_modeles.py comparer petit gemma-26b-local qwen3.8-27b
 
 Chaque réponse est écrite aussitôt, sur une ligne. La même commande reprend où elle s'est arrêtée.
 """
@@ -18,8 +18,10 @@ Chaque réponse est écrite aussitôt, sur une ligne. La même commande reprend 
 from __future__ import annotations
 
 import argparse
+import asyncio
 import importlib
 import json
+import math
 import os
 import random
 import re
@@ -32,8 +34,11 @@ from concurrent.futures import ThreadPoolExecutor
 from functools import cache
 from pathlib import Path
 
+import httpx
 import mesure_questions_en_etapes as etapes
 from decision_filtre import classe, ecart
+from guichet import Guichet, credit_restant
+from pydantic_ai.exceptions import ModelAPIError, ModelHTTPError
 
 from data_analyst_agent.agents.inference.registry import Registry
 from data_analyst_agent.agents.retrieval.catalog import load_catalog
@@ -43,6 +48,7 @@ from data_analyst_agent.orchestrator.graph import Orchestrator
 
 GRAINE = 20261227
 TIRAGE = Path(__file__).with_name("questions_modeles.json")
+FICHES = json.loads(Path(__file__).with_name("modeles_compares.json").read_text(encoding="utf-8"))
 CATALOGUES = {
     "metier": "sources/metier/catalogue.yaml",
     "demo": "sources/demonstration/catalogue.yaml",
@@ -144,14 +150,23 @@ def tirer() -> list[dict[str, str]]:
 
 
 class Compteur(etapes.ModeleCompteur):
-    """Compte aussi les jetons, et la plus grosse requête."""
+    """Compte aussi les jetons et la plus grosse requête ; en ligne, repose un appel refusé."""
 
-    def __init__(self, modele) -> None:
+    def __init__(self, modele, guichet: Guichet) -> None:
         super().__init__(modele)
+        self.guichet = guichet
         self.lus = self.ecrits = self.plus_grosse = 0
 
     async def request(self, *args):
-        reponse = await super().request(*args)
+        for attente in (5, 15, 40, None):
+            try:
+                reponse = await super().request(*args)
+                break
+            except (ModelHTTPError, ModelAPIError) as erreur:
+                passagere = getattr(erreur, "status_code", 0) in (0, 408, 429, 500, 502, 503, 529)
+                if self.guichet.arret or not passagere or attente is None:
+                    raise
+                await asyncio.sleep(attente)
         self.lus += reponse.usage.input_tokens
         self.ecrits += reponse.usage.output_tokens
         self.plus_grosse = max(
@@ -160,56 +175,80 @@ class Compteur(etapes.ModeleCompteur):
         return reponse
 
 
-def modele(args: argparse.Namespace, reglages: Settings) -> Compteur:
+def modele(fiche: dict, reglages: Settings, guichet: Guichet) -> Compteur:
     base = build_model(reglages)
-    corps = {
-        "gabarit": {"chat_template_kwargs": {"enable_thinking": args.penser}},
-        "openrouter": {"reasoning": {"enabled": args.penser}},
-        "rien": {},
-    }[args.reflexion_par]
-    base.settings["extra_body"] = corps
-    if args.penalite is not None:
-        base.settings["presence_penalty"] = args.penalite
-    return Compteur(base)
+    guichet.brancher(base.client._client)
+    voulus = dict(fiche["reglages"])
+    corps = {k: voulus.pop(k) for k in ("top_k", "min_p") if k in voulus}
+    match fiche["reflexion_par"]:
+        case "gabarit":
+            corps["chat_template_kwargs"] = {"enable_thinking": False}
+        case "openrouter":
+            corps["reasoning"] = {"enabled": False}
+        case "openrouter-basse":
+            corps |= voulus  # la bibliothèque retire la température aux modèles qui réfléchissent
+            voulus, corps["reasoning"] = {}, {"effort": "low"}
+    if fiche.get("fournisseur"):
+        corps["provider"] = {
+            "only": [fiche["fournisseur"]],
+            "quantizations": [fiche["precision"]],
+            "allow_fallbacks": False,
+            "data_collection": "deny",
+        }
+        corps["usage"] = {"include": True}
+    base.settings.update(voulus, extra_body=corps)
+    return Compteur(base, guichet)
 
 
 def poser(args: argparse.Namespace) -> None:
-    if not args.adresse.startswith(("http://127.0.0.1", "http://localhost", "https://")):
+    fiche = FICHES[args.nom]
+    en_ligne = args.adresse.startswith("https://")
+    if not en_ligne and not args.adresse.startswith(("http://127.0.0.1", "http://localhost")):
         sys.exit("Adresse en clair vers une autre machine : refusé, la clé circulerait lisible.")
     cle = os.environ.get(args.cle_env, "") if args.cle_env else ""
     if args.cle_env and not cle:
         sys.exit(f"La variable {args.cle_env} est vide.")
-    args.releve.parent.mkdir(parents=True, exist_ok=True)
+    if en_ligne and not (fiche.get("fournisseur") and fiche.get("precision") and fiche.get("prix")):
+        sys.exit("Fournisseur, précision et prix doivent être écrits dans la fiche avant l'appel.")
+    args.sortie.mkdir(parents=True, exist_ok=True)
     questions = json.loads(args.questions.read_text(encoding="utf-8"))
-    if args.seulement:
-        questions = [q for q in questions if q["cle"] in args.seulement]
     for q in questions:  # avant les fils : charger un jeu touche un dictionnaire partagé
         jeu(q["jeu"])
-    faites = {(r["jeu"], r["cle"], r["passage"]) for r in lire(args.releve)}
+    releve = args.sortie / f"{args.nom}.jsonl"
+    faites = {(r["jeu"], r["cle"], r["passage"]) for r in lire(releve)}
     reste = [
         (q, passage)
-        for passage in range(1, args.passages + 1)
+        for passage in ([args.passage] if args.passage else range(1, args.passages + 1))
         for q in questions
         if (q["jeu"], q["cle"], passage) not in faites
     ]
-    print(f"{args.modele} : {len(reste)} à poser, {len(faites)} déjà faites", flush=True)
-    fichier = args.releve.open("a", encoding="utf-8")
+    print(f"{args.nom} : {len(reste)} à poser, {len(faites)} déjà faites", flush=True)
+    if not reste:
+        return
+    credit = credit_restant(args.adresse, cle) if en_ligne else None
+    guichet = Guichet(args.sortie / "depenses.jsonl", fiche.get("prix"), credit)
+    if en_ligne:
+        print(
+            f"crédit {credit:.3f} $, déjà {guichet.depense:.3f} $, plafond {guichet.plafond:.3f} $"
+        )
+    fichier = releve.open("a", encoding="utf-8")
 
     def une(tache) -> None:
         q, passage = tache
         question = jeu(q["jeu"])[q["cle"]]
         reglages = Settings(
             llm_base_url=args.adresse,
-            llm_model=args.modele,
+            llm_model=fiche["modele"],
             llm_api_key=cle,
-            llm_thinking=args.penser,
             llm_timeout=args.attente,
-            llm_max_tokens=args.jetons_ecrits,
+            llm_max_retries=0,  # les reprises se font dans Compteur, où elles se voient
             catalog_path=Path(CATALOGUES[catalogue(q["jeu"])]),
         )
-        for essai in range(1, ESSAIS + 1):
+        for essai in range(1, ESSAIS + 1):  # noqa: B007 — relu après la boucle
+            if guichet.arret:
+                return
             # Un agent neuf par question : aucun compteur partagé, aucune mémoire d'une autre.
-            compteur = modele(args, reglages)
+            compteur = modele(fiche, reglages, guichet)
             agent = Orchestrator(
                 settings=reglages,
                 model=compteur,
@@ -223,18 +262,23 @@ def poser(args: argparse.Namespace) -> None:
                 source_de_travail=question.source,
             )
             secondes = time.monotonic() - depart
+            if guichet.arret:  # la réponse a été coupée par l'arrêt : elle ne compte pas
+                return
             trace = [f"{s.node} : {s.detail}" for s in r.trace]
             panne = bool(PANNE.search("\n".join([r.error or "", *trace])))
             if not panne:
                 break
-            time.sleep(5 * essai)
         tableaux = [a.data for a in r.artifacts if a.mime == "application/json"]
         verdict, pourquoi = etapes.classer(
             question, r.error, r.answer, "\n".join(tableaux), "\n".join(trace)
         )
+        prix = fiche.get("prix")
         ligne = q | {
             "passage": passage,
-            "modele": args.modele,
+            "modele": fiche["modele"],
+            "fournisseur": fiche.get("fournisseur") or "local",
+            "precision": fiche.get("precision") or "Q4_K_M",
+            "fournisseurs_vus": sorted(guichet.fournisseurs),
             "attendu": question.attendu,
             "verdict": verdict,
             "avertie": "Avertissement sur" in r.answer,
@@ -244,6 +288,10 @@ def poser(args: argparse.Namespace) -> None:
             "jetons_lus": compteur.lus,
             "jetons_ecrits": compteur.ecrits,
             "plus_grosse_requete": compteur.plus_grosse,
+            # Au prix affiché ; le coût réel, cache compris, est dans depenses.jsonl.
+            "cout_affiche": (compteur.lus * prix["entree"] + compteur.ecrits * prix["sortie"]) / 1e6
+            if prix
+            else 0,
             "essais": essai,
             "panne": panne,
             "reponse": r.answer,
@@ -255,9 +303,28 @@ def poser(args: argparse.Namespace) -> None:
         os.fsync(fichier.fileno())
         print(f"{q['cle']}·{passage} {verdict} {pourquoi} ({secondes:.0f} s)", flush=True)
 
-    with fichier, ThreadPoolExecutor(args.en_parallele) as places:
-        for fait in [places.submit(une, tache) for tache in reste]:
-            fait.result()
+    try:
+        with fichier, ThreadPoolExecutor(args.en_parallele) as places:
+            for fait in [places.submit(une, tache) for tache in reste]:
+                fait.result()
+    finally:
+        guichet.fermer()
+    if guichet.arret:
+        sys.exit(f"ARRÊT : {guichet.arret}")
+
+
+def offres(args: argparse.Namespace) -> None:
+    """Fournisseurs, précisions et prix des modèles en ligne : à recopier dans les fiches."""
+    for nom, fiche in FICHES.items():
+        if "rang" in fiche:
+            r = httpx.get(f"{args.adresse}/models/{fiche['modele']}/endpoints", timeout=20)
+            for o in r.raise_for_status().json()["data"]["endpoints"]:
+                entree, sortie = (1e6 * float(o["pricing"][k]) for k in ("prompt", "completion"))
+                manque = {"tools", "reasoning", *fiche["reglages"]} - {*o["supported_parameters"]}
+                print(
+                    f"{nom:20} {o['tag']:28} {o['quantization']:8} {entree:.3f} / {sortie:.3f} $ "
+                    f"contexte {o['context_length']} ; ne règle pas : {sorted(manque)}"
+                )
 
 
 def lire(releve: Path) -> list[dict]:
@@ -272,82 +339,114 @@ def lire(releve: Path) -> list[dict]:
     return lignes
 
 
-def comparer(args: argparse.Namespace) -> None:
-    cotes = {"A": lire(args.a), "B": lire(args.b)}
-    if args.passage:
-        cotes = {v: [r for r in lot if r["passage"] == args.passage] for v, lot in cotes.items()}
-    par_question: dict = defaultdict(lambda: {"A": [], "B": []})
-    for version, lot in cotes.items():
+def signe(gagnees: int, perdues: int) -> float:
+    """Test du signe exact, des deux côtés : la chance d'un tel partage si rien ne les sépare."""
+    n = gagnees + perdues
+    queue = sum(math.comb(n, k) for k in range(max(gagnees, perdues), n + 1)) / 2**n
+    return min(1.0, 2 * queue)
+
+
+def face_a_face(a: list[dict], b: list[dict]) -> tuple[list, list, list]:
+    """Questions gagnées, perdues par b, et paires de classes ; mêmes passages des deux côtés."""
+    communs = {r["passage"] for r in a} & {r["passage"] for r in b}
+    paires: dict = defaultdict(lambda: {"A": [], "B": []})
+    for version, lot in (("A", a), ("B", b)):
         for r in lot:
-            par_question[r["genre"], r["jeu"], r["cle"]][version].append(classe(r))
-    communes = {k: q for k, q in par_question.items() if q["A"] and q["B"]}
-    print(f"{len(communes)} questions posées aux deux ; A = {args.a.stem}, B = {args.b.stem}")
-    for version, lot in cotes.items():
-        lot = [r for r in lot if (r["genre"], r["jeu"], r["cle"]) in communes]
-        comptes = Counter(classe(r) for r in lot)
-        temps = sorted(r["secondes"] for r in lot if not r["panne"])
-        p95 = temps[min(len(temps) - 1, int(0.95 * len(temps)))]
+            if r["passage"] in communs:
+                paires[r["jeu"], r["cle"]][version].append(classe(r))
+    paires = {k: p for k, p in paires.items() if len(p["A"]) == len(p["B"])}
+    justes = {k: [p[v].count("juste") for v in "AB"] for k, p in paires.items()}
+    return (
+        [k for k, (x, y) in justes.items() if y > x],
+        [k for k, (x, y) in justes.items() if y < x],
+        [*paires.values()],
+    )
+
+
+def comparer(args: argparse.Namespace) -> None:
+    releves = {nom: lire(args.sortie / f"{nom}.jsonl") for nom in args.noms}
+    reference, *autres = args.noms
+    for nom, lot in releves.items():
+        for passage in sorted({r["passage"] for r in lot}):
+            du = [r for r in lot if r["passage"] == passage]
+            vus = Counter(classe(r) for r in du)
+            temps = sorted(r["secondes"] for r in du if not r["panne"]) or [0]
+            print(
+                f"{nom} ({du[0]['fournisseur']}, {du[0]['precision']}) passage {passage} : "
+                f"{vus['juste']} justes sur {len(du)}, {vus['fausse']} fausses sans avertissement, "
+                f"{vus['avertie']} averties, {vus['ne sait pas']} sans réponse dont "
+                f"{sum(r['panne'] for r in du)} pannes ; médiane {statistics.median(temps):.0f} s, "
+                f"p95 {temps[math.ceil(0.95 * len(temps)) - 1]:.0f} s ; "
+                f"{sum(r['jetons_lus'] for r in du)} jetons lus, "
+                f"{sum(r['jetons_ecrits'] for r in du)} écrits, "
+                f"{sum(r['cout_affiche'] for r in du):.3f} $ au prix affiché ; "
+                f"plus grosse requête {max(r['plus_grosse_requete'] for r in du)}"
+            )
+            genres = {g: [classe(r) for r in du if r["genre"] == g] for g in GENRES}
+            print("   ", ", ".join(f"{g} {c.count('juste')}/{len(c)}" for g, c in genres.items()))
+
+    print(f"\nContre {reference} :")
+    chances = {}
+    for nom in autres:
+        gagnees, perdues, paires = face_a_face(releves[reference], releves[nom])
+        if not paires:
+            continue
+        chances[nom] = signe(len(gagnees), len(perdues))
+        justes, bas, haut = ecart(paires, "juste")
+        fausses, *_ = ecart(paires, "fausse")
+        manque = 100 - 100 * statistics.mean(p["A"].count("juste") / len(p["A"]) for p in paires)
         print(
-            f"{version} {len(lot)} réponses : {comptes['juste']} justes, {comptes['fausse']} "
-            f"fausses sans avertissement, {comptes['avertie']} averties, "
-            f"{comptes['ne sait pas']} sans réponse, dont {sum(r['panne'] for r in lot)} pannes ; "
-            f"médiane {statistics.median(temps):.0f} s, p95 {p95:.0f} s ; "
-            f"{statistics.mean(r['appels'] for r in lot):.1f} appels, "
-            f"{statistics.mean(r['jetons_lus'] for r in lot):.0f} jetons lus, "
-            f"{statistics.mean(r['jetons_ecrits'] for r in lot):.0f} écrits, "
-            f"plus grosse requête {max(r['plus_grosse_requete'] for r in lot)}"
+            f"  {nom} : {len(gagnees)} gagnées, {len(perdues)} perdues sur {len(paires)} "
+            f"(p = {chances[nom]:.4f}) ; justes {justes:+.1f} points, de {bas:+.1f} à {haut:+.1f}, "
+            f"soit {justes / manque if manque else 0:.0%} de ce que {reference} manque ; "
+            f"fausses {fausses:+.1f}"
         )
-        for genre in GENRES:
-            vus = Counter(classe(r) for r in lot if r["genre"] == genre)
-            print(f"    {genre:18} {vus['juste']}/{vus.total()} justes, {vus['fausse']} fausses")
-    for quoi in ("juste", "fausse", "ne sait pas"):
         print(
-            f"{quoi} : B - A = %+.1f points, de %+.1f à %+.1f" % ecart([*communes.values()], quoi)
+            "    gagnées :", *(c for _, c in gagnees), "\n    perdues :", *(c for _, c in perdues)
         )
-    justes_a = 100 * statistics.mean(q["A"].count("juste") / len(q["A"]) for q in communes.values())
-    gain, bas, _ = ecart([*communes.values()], "juste")
-    part = gain / (100 - justes_a) if justes_a < 100 else 0
-    print(f"B répare, net, {part:.0%} de ce que A manque")
-    if bas <= 0:
-        print("VERDICT : non démontré, l'écart peut venir du hasard")
-    elif part >= 0.5:
-        print("VERDICT : oui, surtout le modèle")
-    else:
-        print("VERDICT : en partie seulement, le reste vient d'ailleurs")
-    for (genre, _, cle), q in sorted(communes.items()):
-        if q["A"] != q["B"] or {*q["A"]} != {"juste"}:
-            a, b = (q[v].count("juste") / len(q[v]) for v in "AB")
-            sens = "gagnée" if b > a else "perdue" if b < a else "égale"
-            print(f"  {sens:7} {genre} {cle} : {', '.join(q['A'])} -> {', '.join(q['B'])}")
+    # Holm : la plus petite chance d'abord, comparée au seuil divisé par ce qu'il reste à juger.
+    classes = sorted((n for n in chances if FICHES[n]["classe"]), key=chances.get)
+    for rang, nom in enumerate(classes):
+        if chances[nom] > 0.05 / (len(classes) - rang):
+            print("  écart non démontré :", ", ".join(classes[rang:]))
+            break
+        print("  écart démontré :", nom)
+
+    print("\nPar carte (fichier + contexte de 16 384 jetons + 1 Go de calcul) :")
+    for carte in (8, 12, 16, 24):
+        for nom, lot in releves.items():
+            fiche = FICHES[nom]
+            if fiche["classe"] and lot:
+                place = fiche["fichier_go"] + fiche["contexte_go"] + 1
+                if place <= carte and not any(place <= c < carte for c in (8, 12, 16)):
+                    justes = sum(classe(r) == "juste" for r in lot) / len(lot)
+                    print(f"  {carte} Go : {nom}, {place:.1f} Go, {justes:.0%} de justes")
 
 
 def main() -> None:
     parseur = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     actions = parseur.add_subparsers(dest="action", required=True)
     actions.add_parser("tirer")
+    p = actions.add_parser("offres")
+    p.add_argument("--adresse", default="https://openrouter.ai/api/v1")
     p = actions.add_parser("poser")
-    p.add_argument("releve", type=Path)
+    p.add_argument("nom", choices=FICHES)
     p.add_argument("--adresse", required=True, help="adresse compatible OpenAI, finissant par /v1")
-    p.add_argument("--modele", required=True)
     p.add_argument("--cle-env", default="", help="NOM de la variable qui porte la clé, pas la clé")
-    p.add_argument("--reflexion-par", choices=("gabarit", "openrouter", "rien"), default="gabarit")
-    p.add_argument("--penser", action="store_true", help="laisse le modèle réfléchir")
-    p.add_argument("--penalite", type=float, help="presence_penalty ; sinon celle du serveur")
-    p.add_argument("--passages", type=int, default=1)
+    p.add_argument("--passages", type=int, default=1, help="poser les passages 1 à N")
+    p.add_argument("--passage", type=int, help="poser ce seul passage")
     p.add_argument("--en-parallele", type=int, default=1)
     p.add_argument("--attente", type=float, default=600, help="secondes par appel au modèle")
-    p.add_argument("--jetons-ecrits", type=int, default=4096)
     p.add_argument("--questions", type=Path, default=TIRAGE)
-    p.add_argument("--seulement", nargs="*")
+    p.add_argument("--sortie", type=Path, default=Path("var/modeles"))
     p = actions.add_parser("comparer")
-    p.add_argument("a", type=Path)
-    p.add_argument("b", type=Path)
-    p.add_argument("--passage", type=int, help="un seul passage ; sinon tous")
+    p.add_argument("noms", nargs="+", choices=FICHES, help="la référence d'abord")
+    p.add_argument("--sortie", type=Path, default=Path("var/modeles"))
     args = parseur.parse_args()
     if args.action == "tirer":
         print("[\n" + ",\n".join(json.dumps(q, ensure_ascii=False) for q in tirer()) + "\n]")
     else:
-        {"poser": poser, "comparer": comparer}[args.action](args)
+        {"poser": poser, "offres": offres, "comparer": comparer}[args.action](args)
 
 
 if __name__ == "__main__":

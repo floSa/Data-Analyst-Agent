@@ -1,47 +1,86 @@
-# Les réponses fausses viennent-elles du petit modèle ?
+# Quel modèle pour l'agent, sur une carte de moins de 24 Go ?
 
-Même agent, mêmes questions, mêmes sources ; seul le modèle change. A : `chat` du service central
-(Qwen3.5-4B). B : Gemma 4 26B-A4B, sur la même machine.
+Deux questions : les réponses fausses viennent-elles du petit modèle (Qwen3.5-4B, en service), et
+quel modèle le remplacerait selon la carte ? Même agent, mêmes questions, mêmes sources : seul le
+modèle change, avec les réglages que son éditeur conseille.
 
-## Règle de lecture, écrite avant toute mesure (27 décembre 2026)
+Première version de cette règle : commit `626da2c` (petit contre Gemma 26B seulement). Élargie le
+27 décembre 2026, toujours avant toute mesure sur les 60 questions.
+
+## Règle de lecture, écrite avant toute mesure
 
 **Questions.** 60, tirées au sort (graine 20261227) dans les jeux déjà mesurés dont la valeur
-attendue est un nombre connu : 13 comptages, 8 « nombre et montant », 13 en étapes, 13 durées,
-13 sur le dictionnaire de `ventes`. Il n'existe que huit questions « nombre et montant » : toutes
-sont prises. Ont été écartées avant le tirage les trois questions qui demandent une seconde source,
-et celles dont la bonne réponse est « absent ». Personne n'a regardé lesquelles le petit réussit.
+attendue est un nombre connu : 13 comptages, 8 « nombre et montant » (il n'en existe que huit),
+13 en étapes, 13 durées, 13 sur le dictionnaire de `ventes`. Écartées avant le tirage : trois
+questions qui demandent une seconde source, et celles dont la bonne réponse est « absent ».
+Personne n'a regardé lesquelles le petit réussit.
 
-**Biais connu.** Ces questions, les consignes et les contrôles de l'agent ont été réglés avec le
-petit modèle. Cela joue contre le gros : un gain mesuré est plutôt sous-estimé, et une absence de
-gain ne prouve pas que le gros serait inutile avec des consignes écrites pour lui.
+**Biais connu.** Questions, consignes et contrôles ont été réglés avec le petit modèle. Cela joue
+contre tous les autres : un gain est plutôt sous-estimé, une absence de gain ne prouve pas grand-chose.
 
-**Réglages.** Réflexion coupée, température 0, 4 096 jetons écrits au plus, 16 384 jetons de
-contexte, une question à la fois, 600 s par appel pour les deux. Le code est celui de `979293b`.
-Une différence reste : le service donne au petit une pénalité de répétition (`presence_penalty`
-1,5) que le gros n'a pas. Elle fait partie du service tel qu'il est. Si le temps le permet, le
-petit est reposé sans elle, pour information : cela ne change pas le verdict.
+**Modèles.** Fiches dans `scripts/modeles_compares.json`.
 
-**Classes.** Celles des mesures précédentes (`classer`, puis `decision_filtre.classe`) : juste,
-fausse sans avertissement, avertie, sans réponse. Une panne du serveur se repose deux fois, puis
-compte « sans réponse ».
+| Modèle | Où | Fichier 4 bits | Contexte 16 384 (calculé) | Place, avec 1 Go de calcul | Carte |
+|---|---|---|---|---|---|
+| Qwen3.5-4B | service | 2,7 Go | 0,3 | 4,0 | 8 Go |
+| Qwen3.5-9B | en ligne | 5,7 | 0,3 | 7,0 | 8 Go |
+| gpt-oss-20b | en ligne | 11,6 | 0,2 | 12,8 | 16 Go |
+| Qwen3.8-27B | en ligne | 16,6 | 0,6 | 18,2 | 24 Go |
+| Gemma 4 26B-A4B | local | 16,8 | 0,4 | 18,2 | 24 Go |
+| Gemma 4 31B | en ligne | 18,3 | 1,4 | 20,7 | 24 Go |
+| Qwen4-35B-A3B | en ligne | 20,5 (IQ4_XS) | 0,2 | 21,7, plus 11,5 hors de la carte | 24 Go |
+| DeepSeek V4.1 Flash | en ligne | — | — | ne tient pas | repère, hors classement |
 
-**Verdict.** Écart apparié, question par question, sur les justes, avec 95 % de chaque côté :
+La plus grosse requête relevée sur deux jours fait 8 932 jetons, prompt et réponse : 16 384 suffisent.
+Le contexte est calculé pour une requête à la fois, en précision q8, depuis l'architecture publiée ;
+le Go de calcul est une estimation. Rien n'est prévu pour l'écran ni pour les deux autres modèles du
+service. Muse-Glimmer-30B est mis de côté pour son prix.
 
-| Condition | Réponse à la question |
+**Réglages.** Ceux des éditeurs, relevés sur leurs fiches le 27 décembre 2026, sans réflexion.
+Qwen : température 0,7, top_p 0,8, top_k 20, presence_penalty 1,5. Gemma : 1,0, 0,95, top_k 64.
+DeepSeek : 1,0, 0,95. gpt-oss ne coupe pas sa réflexion : niveau « low », température 1,0. L'agent
+en service tourne, lui, à température 0. Le petit est donc posé deux fois : `petit`, tel qu'en
+service, et `petit-conseille`, avec les réglages de Qwen, pour séparer l'effet du modèle de celui
+des réglages. Pour tous : 4 096 jetons écrits au plus, code de `979293b`.
+
+**En ligne.** Un seul fournisseur et une seule précision par modèle, 4 bits quand elle existe, sans
+repli, `data_collection: deny` ; écrits dans la fiche avant l'appel et dans chaque relevé. Une version
+4 bits d'un fournisseur n'est pas le fichier qui tournerait en local : le résultat reste optimiste.
+Gemma 26B n'étant posé qu'en local, l'effet de la compression n'est pas mesuré. Les délais en ligne
+sont ceux du fournisseur : ils ne se comparent pas aux délais locaux.
+
+**Budget.** 1,50 dollar en tout, et jamais plus que le crédit lu avant le premier appel. Le pire coût
+de chaque requête est réservé avant l'envoi, le coût réel est journalisé après
+(`scripts/guichet.py`). Ordre : un passage de Qwen4, Qwen3.8, Gemma 31B, gpt-oss, Qwen3.5-9B,
+DeepSeek, puis le second dans le même ordre tant que le budget tient.
+
+**Classes.** Celles des mesures précédentes : juste, fausse sans avertissement, avertie, sans réponse.
+Une panne se repose deux fois, puis compte « sans réponse ».
+
+**Lecture.** Une question est gagnée si le candidat y est juste plus souvent que le petit, sur les
+mêmes passages ; perdue dans l'autre sens. Un écart n'est « démontré » que par un test du signe exact
+sur gagnées contre perdues, à 5 %, corrigé pour le nombre de candidats (Holm). Avec un seul passage,
+ou un passage incomplet, le résultat est dit provisoire.
+
+| Constat, contre `petit` | Réponse à « est-ce le petit modèle ? » |
 |---|---|
-| borne basse de l'écart à 0 ou moins | non démontré : l'écart peut venir du hasard |
-| borne basse au-dessus de 0, et le gros répare au moins la moitié de ce que le petit manque, pertes déduites | oui, surtout le modèle |
-| borne basse au-dessus de 0, moins de la moitié | en partie seulement |
+| aucun candidat démontré | non démontré |
+| un candidat démontré, qui répare net au moins la moitié de ce que le petit manque | oui, surtout le modèle |
+| un candidat démontré, moins de la moitié | en partie seulement |
 
-Avec deux passages complets des deux modèles, le verdict porte sur les deux ; sinon sur le premier.
-Les fausses sans avertissement sont données à part, avec le même calcul. Les genres (8 à 13
-questions) ne donnent lieu à aucun verdict séparé.
+Un candidat démontré contre `petit` mais pas contre `petit-conseille`, ou l'inverse, est signalé : les
+réglages comptent alors autant que le modèle.
 
-**Échecs restants du gros.** Chacun est lu en entier et rangé dans une seule case : erreur du
-modèle ; défaut de l'agent (consigne, contrôle, étape perdue) ; document de la source ; question ou
-valeur attendue discutable. Le verdict chiffré ne change pas après cette lecture.
+**Choix par carte** (8, 12, 16, 24 Go). Le plus de justes parmi ceux qui tiennent. Entre deux
+candidats que le test du signe ne sépare pas à 5 %, le moins gourmand en mémoire l'emporte. Un
+candidat qui donne plus de fausses sans avertissement que le petit n'est pas recommandé. Le ou les
+deux meilleurs sont à confirmer en local, compressés, avant toute mise en service.
+
+**Échecs restants.** Ceux de Gemma 26B et du meilleur candidat sont lus en entier et rangés dans une
+seule case : erreur du modèle ; défaut de l'agent (consigne, contrôle, étape perdue) ; document de la
+source ; question ou valeur attendue discutable. Le verdict ne change pas après cette lecture.
 
 ## Rejouer
 
-`scripts/mesurer_modeles.sh` (service et conteneur d'essai) ou `scripts/mesure_modeles.py` seul,
-qui accepte n'importe quelle adresse compatible OpenAI.
+`scripts/mesurer_modeles.sh` ; ou `scripts/mesure_modeles.py` seul, avec n'importe quelle adresse
+compatible OpenAI et le nom de la variable qui porte la clé.
