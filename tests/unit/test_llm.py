@@ -149,7 +149,9 @@ def test_temoin_un_client_partage_entre_deux_boucles_finit_par_rompre():
     try:
         for _ in range(5):  # la reprise croisée n'est pas garantie à chaque tour
             verdicts.clear()
-            depart = threading.Barrier(2)
+            # Dès le 2e essai, un fil peut rompre à son PREMIER appel : sans délai, l'autre l'attend
+            # pour toujours et la suite de tests se bloque.
+            depart = threading.Barrier(2, timeout=5)
             fils = [threading.Thread(target=deux_tours, args=(f"t{i}",)) for i in range(2)]
             for fil in fils:
                 fil.start()
