@@ -135,15 +135,20 @@ def test_temoin_un_client_partage_entre_deux_boucles_finit_par_rompre():
     verdicts: dict[str, str] = {}
     depart = threading.Barrier(2)
 
+    async def demander() -> None:
+        # La boucle croisée ne rompt pas toujours : elle peut aussi attendre pour toujours un réveil
+        # donné à l'autre boucle, et la suite de tests se bloquait environ une fois sur soixante.
+        await asyncio.wait_for(partage.get(url), timeout=5)
+
     def deux_tours(nom: str) -> None:
         boucle = asyncio.new_event_loop()  # une boucle par thread, comme run_sync
         asyncio.set_event_loop(boucle)
         try:
-            boucle.run_until_complete(partage.get(url))  # ouvre et garde
+            boucle.run_until_complete(demander())  # ouvre et garde
             depart.wait()
-            boucle.run_until_complete(partage.get(url))  # reprend… celle de l'autre
+            boucle.run_until_complete(demander())  # reprend… celle de l'autre
             verdicts[nom] = "ok"
-        except RuntimeError as rupture:
+        except (RuntimeError, TimeoutError) as rupture:
             verdicts[nom] = str(rupture)
 
     try:
@@ -152,11 +157,14 @@ def test_temoin_un_client_partage_entre_deux_boucles_finit_par_rompre():
             # Dès le 2e essai, un fil peut rompre à son PREMIER appel : sans délai, l'autre l'attend
             # pour toujours et la suite de tests se bloque.
             depart = threading.Barrier(2, timeout=5)
-            fils = [threading.Thread(target=deux_tours, args=(f"t{i}",)) for i in range(2)]
+            partage = httpx.AsyncClient()  # neuf : un essai bloqué ne gêne pas le suivant
+            fils = [
+                threading.Thread(target=deux_tours, args=(f"t{i}",), daemon=True) for i in range(2)
+            ]
             for fil in fils:
                 fil.start()
             for fil in fils:
-                fil.join()
+                fil.join(timeout=20)
             if any("different event loop" in v for v in verdicts.values()):
                 return
     finally:

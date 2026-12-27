@@ -1,0 +1,78 @@
+[
+ {
+  "question": "ca-en-ligne-t3",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le canal en ligne a réalisé **132 082,00 €** de chiffre d'affaires entre juillet et septembre 2025, excluant les commandes annulées selon le dictionnaire de la source.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> `canal` : `magasin` (détaillant physique), `grossiste`, `en ligne`.\n> **Ne joindre QUE ce dont on a besoin.** Un chiffre d'affaires ou un panier moyen par client ou par canal se calcule sur `commandes` et `clients` seules.",
+  "tableaux": [
+   "{\"columns\": [\"chiffre_affaires\"], \"rows\": [[132082.0]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT SUM(c.montant_total_eur) AS chiffre_affaires\nFROM commandes c\nJOIN clients cl ON c.client_id = cl.client_id\nWHERE c.date_commande >= '2025-07-01'\n  AND c.date_commande < '2025-10-01'\n  AND cl.canal = 'en ligne'\n  AND c.statut <> 'ANN'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 18719
+ },
+ {
+  "question": "panier-pedalier",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le panier moyen de pedalier-online.fr est de **12 977,40 €**.",
+  "tableaux": [
+   "{\"columns\": [\"panier_moyen_eur\"], \"rows\": [[12977.4]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT AVG(c.montant_total_eur) AS panier_moyen_eur\nFROM commandes c\nJOIN clients cl ON c.client_id = cl.client_id\nWHERE cl.raison_sociale = 'pedalier-online.fr' AND c.statut <> 'ANN'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 12260
+ },
+ {
+  "question": "ca-en-ligne-t3",
+  "tirage": 2,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le canal en ligne a réalisé **132 082,00 €** de chiffre d'affaires entre juillet et septembre 2025, excluant les commandes annulées selon le dictionnaire de la source.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> `canal` : `magasin` (détaillant physique), `grossiste`, `en ligne`.\n> **Ne joindre QUE ce dont on a besoin.** Un chiffre d'affaires ou un panier moyen par client ou par canal se calcule sur `commandes` et `clients` seules.",
+  "tableaux": [
+   "{\"columns\": [\"chiffre_affaires\"], \"rows\": [[132082.0]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT SUM(c.montant_total_eur) AS chiffre_affaires\nFROM commandes c\nJOIN clients cl ON c.client_id = cl.client_id\nWHERE c.date_commande >= '2025-07-01'\n  AND c.date_commande < '2025-10-01'\n  AND cl.canal = 'en ligne'\n  AND c.statut <> 'ANN'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 16930
+ },
+ {
+  "question": "panier-pedalier",
+  "tirage": 2,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le panier moyen de pedalier-online.fr est de **12 977,40 €**.",
+  "tableaux": [
+   "{\"columns\": [\"panier_moyen_eur\"], \"rows\": [[12977.4]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT AVG(c.montant_total_eur) AS panier_moyen_eur\nFROM commandes c\nJOIN clients cl ON c.client_id = cl.client_id\nWHERE cl.raison_sociale = 'pedalier-online.fr' AND c.statut <> 'ANN'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 11834
+ }
+]

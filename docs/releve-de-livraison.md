@@ -1604,3 +1604,42 @@ conditions sont tenues.
   joint plusieurs tables et que la colonne sommée n'a pas d'alias (`SUM(montant_total_eur)` et non
   `SUM(c.montant_total_eur)`). `rennes-les-deux` sert ainsi 61 157 € au lieu de 53 789 €, sans
   avertissement, avec les deux dictionnaires.
+
+## Sommes sans alias : règle écrite avant le rejeu (27 décembre 2026)
+
+**Le défaut.** Les deux contrôles des sommes (filtre déclaré, multiplication par une jointure) se
+taisaient dès qu'une colonne sommée n'avait pas d'alias dans une requête à plusieurs tables.
+**La réparation.** La colonne est rattachée à la seule table lue qui la porte, d'après le schéma ; si
+plusieurs la portent, silence. Les colonnes de jointure sans alias se lisent de la même façon.
+
+**Preuve, sans modèle.** Rejeu sur toutes les réponses gardées, avant contre après
+(`rejouer_sans_alias.py`). **Retenu si** aucune réponse juste n'est signalée en plus, sauf si sa requête
+porte bien la faute et que son chiffre est juste par hasard : chaque cas est alors montré.
+Puis, avec le modèle, `rennes-les-deux` et cinq questions simples, deux fois chacune : la réponse
+finale doit être bonne.
+
+### Résultat : règle tenue, une seconde réparation nécessaire
+
+**Rejeu** ([détail](mesures/sommes-sans-alias-2026-12-27/rejeu.txt)) sur 4 426 réponses portant un SQL :
+7 fausses et 1 sans réponse signalées en plus, **0 juste sur 3 101**, aucun signalement perdu. Les
+8 portent toutes la faute du filtre. Le contrôle de la multiplication avait le même trou ; sa réparation
+est testée, mais aucune réponse gardée ne la met en jeu.
+
+**Avec le modèle.** Au premier essai, `rennes-les-deux` donnait le bon montant (53 789 €) et un mauvais
+nombre (7 commandes et non 8), deux fois sur deux : la remarque demandait le filtre dans le `WHERE`, ce
+qui filtrait aussi le comptage. Quand la requête compte à part, elle demande maintenant
+`CASE WHEN … THEN … END` dans la somme. Code final : **12 réponses justes sur 12**, dont
+`rennes-les-deux` deux fois.
+
+**Reste ouvert :**
+
+- Le modèle écrit `ELSE 0` malgré la remarque. Sans effet sur une somme, faux sur une moyenne, et le
+  contrôle ne le voit pas.
+- Si le modèle filtre lui-même toute la requête, le comptage reste faux sans signalement
+  (`avril-les-deux`).
+- Défaut antérieur : `statut = 'LIV'` écarte déjà les annulées, mais le contrôle réclame quand même le
+  filtre. La réparation étend ce faux signalement aux colonnes sans alias. Aucune réponse gardée n'est
+  dans ce cas ; 11 justes étaient déjà signalées avant elle, toutes causes confondues.
+- Faire taire le contrôle dans ce cas a été essayé, puis retiré : sur les réponses gardées, cela ne
+  libérait aucune juste et cachait deux fausses, dont un chiffre d'affaires limité aux livrées sans que
+  la question le demande.

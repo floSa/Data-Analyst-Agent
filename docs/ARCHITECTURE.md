@@ -248,10 +248,10 @@ Un résultat d'une seule ligne est présenté verticalement, un couple colonne-v
 Trois familles de questions : lister des lignes, calculer un agrégat, décrire une table (valeurs manquantes, distinctes, extrêmes de chaque colonne) en une seule requête.
 
 **Contrôles du SQL (`verification.py`).**
-Chaque somme est jugée dans sa portée : requête principale, sous-requête, `WITH`.
+Chaque somme est jugée dans sa portée : requête principale, sous-requête, `WITH`. Une colonne écrite sans alias est rattachée à la seule table lue qui la porte ; si plusieurs la portent, le contrôle se tait.
 
 1. **Somme multipliée** : pour chaque table jointe, la base indique si la colonne de jointure identifie une ligne. Une table atteinte sans clé unique multiplie la somme.
-2. **Filtre des sommes** : la règle `filtre_des_sommes` de la source s'applique au SQL comme au code d'analyse. Côté SQL, elle vaut aussi pour les moyennes. La remarque dit la condition exacte à ajouter. Une question qui parle elle-même des lignes écartées lève la règle (`sauf_si`).
+2. **Filtre des sommes** : la règle `filtre_des_sommes` de la source s'applique au SQL comme au code d'analyse. Côté SQL, elle vaut aussi pour les moyennes. La remarque dit la condition exacte à ajouter ; si la requête compte aussi des lignes, elle la demande dans la somme et non dans le `WHERE`. Une question qui parle elle-même des lignes écartées lève la règle (`sauf_si`).
 
 Une réponse fondée sur une requête encore fautive est renvoyée **une** fois au modèle ; s'il insiste, elle est servie avec l'avertissement.
 

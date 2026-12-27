@@ -118,6 +118,11 @@ class Cardinalite:
 Sonde = Callable[[str, str], Cardinalite | None]
 
 
+def colonnes_par_table(schema) -> dict[str, frozenset[str]]:
+    """Les colonnes de chaque table du schéma, tout en minuscules."""
+    return {t.name.lower(): frozenset(c.name.lower() for c in t.columns) for t in schema.tables}
+
+
 @dataclass(frozen=True)
 class Table:
     """Une table de la clause FROM : son alias dans la requête, son nom réel."""
@@ -158,6 +163,8 @@ class Requete:
     # (alias, colonne) pour chaque colonne sommée, dans l'ordre d'écriture.
     sommees: list[tuple[str, str]]
     contexte: str = ""
+    # Un comptage rendu à part, à côté de la somme : le filtre ne doit pas l'atteindre.
+    compte_a_part: bool = False
 
 
 @dataclass(frozen=True)
@@ -178,6 +185,7 @@ def lire_les_portees(
     sql: str,
     tables_connues: Mapping[str, str],
     agregats: tuple[type[exp.Expression], ...] = (exp.Sum,),
+    colonnes: Mapping[str, frozenset[str]] | None = None,
 ) -> Lecture:
     """Chaque ``SELECT`` du SQL, lu dans SA portée — les sommantes seulement.
 
@@ -200,6 +208,9 @@ def lire_les_portees(
     inconnue : le nom d'un ``WITH``, une fonction de table, un ``VALUES`` n'ont
     pas de cardinalité à mesurer, et conclure sur leur compte serait conclure
     sur rien.
+
+    ``colonnes`` (cf. ``colonnes_par_table``) vient du même schéma : il rattache une colonne
+    écrite sans alias à la seule table de la portée qui la porte.
     """
     if not sql or not sql.strip():
         return Lecture()
@@ -215,7 +226,7 @@ def lire_les_portees(
         sommes = list(_sommes_de_la_portee(select, agregats))
         if not sommes:
             continue  # rien à juger ici : un comptage, une projection, un rapprochement
-        lue = _lire_une_portee(select, sommes, tables_connues)
+        lue = _lire_une_portee(select, sommes, tables_connues, colonnes or {})
         if lue is None:
             illisibles += 1
             continue
@@ -224,20 +235,34 @@ def lire_les_portees(
 
 
 def _lire_une_portee(
-    select: exp.Select, sommes: list[exp.Expression], tables_connues: Mapping[str, str]
+    select: exp.Select,
+    sommes: list[exp.Expression],
+    tables_connues: Mapping[str, str],
+    colonnes: Mapping[str, frozenset[str]],
 ) -> Requete | None:
     tables = _tables_de_la_portee(select, tables_connues)
     if tables is None:
         return None
-    sommees = _colonnes_sommees(sommes, tables)
+    sommees = _colonnes_sommees(sommes, tables, colonnes)
     if sommees is None:
         return None
     return Requete(
         tables=tables,
-        egalites=_egalites(select, tables),
+        egalites=_egalites(select, tables, colonnes),
         sommees=sommees,
         contexte=_contexte(select),
+        compte_a_part=_compte_a_part(select),
     )
+
+
+def _compte_a_part(select: exp.Select) -> bool:
+    """Chaque ``COUNT`` de la portée est-il une colonne à lui seul ? — faux s'il n'y en a pas.
+
+    ``SUM(x) / COUNT(*)`` est une moyenne : somme et comptage doivent alors porter le même filtre.
+    """
+    seuls = [isinstance(p.unalias(), exp.Count) for p in select.expressions]
+    comptages = sum(isinstance(n, exp.Count) for p in select.expressions for n in _descendre(p))
+    return 0 < comptages == sum(seuls)
 
 
 def _descendre(noeud) -> Iterator[exp.Expression]:
@@ -294,7 +319,29 @@ def _tables_de_la_portee(
     return tables or None
 
 
-def _egalites(select: exp.Select, tables: dict[str, Table]) -> list[Egalite]:
+def _alias_de(
+    colonne: exp.Column, tables: dict[str, Table], colonnes: Mapping[str, frozenset[str]]
+) -> str | None:
+    """La table de la portée d'où sort cette colonne — ``None`` au doute.
+
+    Sans alias, c'est la seule table lue qui la porte d'après le schéma : « combien de commandes,
+    et pour quel chiffre d'affaires ? » servait 61 157 € au lieu de 53 789 €, sans un mot, sur un
+    ``SUM(montant_total_eur)`` joint aux clients. Portée par plusieurs tables, ou par aucune (elle
+    vient alors d'une requête qui l'enferme), on ne devine pas.
+    """
+    alias = sans_guillemets(colonne.table).lower()
+    if alias:
+        return alias if alias in tables else None
+    if len(tables) == 1:
+        return next(iter(tables))
+    nom = sans_guillemets(colonne.name).lower()
+    porteuses = [a for a, t in tables.items() if nom in colonnes.get(t.nom.lower(), ())]
+    return porteuses[0] if len(porteuses) == 1 else None
+
+
+def _egalites(
+    select: exp.Select, tables: dict[str, Table], colonnes: Mapping[str, frozenset[str]]
+) -> list[Egalite]:
     """Les égalités de colonnes qui relient les tables de cette portée.
 
     Les ``ON`` des jointures, et le ``WHERE`` — la jointure à l'ancienne, par
@@ -305,15 +352,15 @@ def _egalites(select: exp.Select, tables: dict[str, Table]) -> list[Egalite]:
     Un ``USING (colonne)`` relie la table qu'il suit à celle d'avant : il ne
     nomme pas les deux côtés, et c'est la seule lecture que la syntaxe permette.
 
-    Une égalité dont un côté n'est pas une colonne qualifiée d'une table de la
-    portée n'est pas retenue : ``ON t.code = (SELECT …)`` ne relie rien qu'on
-    sache lire, et c'est exactement le cas qui produit le pire des résultats —
-    une table qu'aucune égalité ne rattache, donc appariée à tout le reste.
+    Une égalité dont un côté n'est pas une colonne d'une table de la portée n'est
+    pas retenue : ``ON t.code = (SELECT …)`` ne relie rien qu'on sache lire, et
+    c'est exactement le cas qui produit le pire des résultats — une table
+    qu'aucune égalité ne rattache, donc appariée à tout le reste.
     """
     trouvees: list[Egalite] = []
     ordre = list(tables.values())
     for rang, jointure in enumerate(select.args.get("joins") or [], start=1):
-        trouvees += _egalites_du_texte(jointure.args.get("on"), tables)
+        trouvees += _egalites_du_texte(jointure.args.get("on"), tables, colonnes)
         utilisees = jointure.args.get("using") or []
         if rang < len(ordre):
             for colonne in utilisees:
@@ -323,11 +370,13 @@ def _egalites(select: exp.Select, tables: dict[str, Table]) -> list[Egalite]:
                 )
     clause = select.args.get("where")
     if clause is not None and not any(isinstance(n, exp.Or) for n in _descendre(clause)):
-        trouvees += _egalites_du_texte(clause, tables)
+        trouvees += _egalites_du_texte(clause, tables, colonnes)
     return trouvees
 
 
-def _egalites_du_texte(noeud, tables: dict[str, Table]) -> list[Egalite]:
+def _egalites_du_texte(
+    noeud, tables: dict[str, Table], colonnes: Mapping[str, frozenset[str]]
+) -> list[Egalite]:
     """Les ``a.x = b.y`` d'un fragment, sans descendre dans une portée fille."""
     trouvees = []
     for egalite in _descendre(noeud):
@@ -336,11 +385,8 @@ def _egalites_du_texte(noeud, tables: dict[str, Table]) -> list[Egalite]:
         gauche, droite = egalite.this, egalite.expression
         if not isinstance(gauche, exp.Column) or not isinstance(droite, exp.Column):
             continue
-        cle_g, cle_d = (
-            sans_guillemets(gauche.table).lower(),
-            sans_guillemets(droite.table).lower(),
-        )
-        if cle_g in tables and cle_d in tables:
+        cle_g, cle_d = _alias_de(gauche, tables, colonnes), _alias_de(droite, tables, colonnes)
+        if cle_g and cle_d:
             trouvees.append(
                 Egalite(cle_g, sans_guillemets(gauche.name), cle_d, sans_guillemets(droite.name))
             )
@@ -400,7 +446,9 @@ def _colonnes_sommables(noeud) -> Iterator[exp.Column]:
 
 
 def _colonnes_sommees(
-    sommes: list[exp.Expression], tables: dict[str, Table]
+    sommes: list[exp.Expression],
+    tables: dict[str, Table],
+    connues: Mapping[str, frozenset[str]],
 ) -> list[tuple[str, str]] | None:
     """``(alias, colonne)`` de chaque colonne sommée de la portée — ``None`` au doute.
 
@@ -413,10 +461,10 @@ def _colonnes_sommees(
     — le chiffre sans le filtre des annulées —, sans une remarque et sans un
     avertissement. La somme d'une expression reste une somme de ses colonnes.
 
-    Une colonne dont on ne sait pas de quelle table elle sort — non qualifiée
-    alors que la portée en porte plusieurs — rend ``None`` : elle décide du
-    verdict, et un verdict sur une table devinée ne vaut rien. Un argument sans
-    aucune colonne (``SUM(1)``) aussi : il n'y a rien à mesurer.
+    Une colonne dont on ne sait pas de quelle table elle sort (cf. ``_alias_de``)
+    rend ``None`` : elle décide du verdict, et un verdict sur une table devinée ne
+    vaut rien. Un argument sans aucune colonne (``SUM(1)``) aussi : il n'y a rien
+    à mesurer.
     """
     sommees: list[tuple[str, str]] = []
     for somme in sommes:
@@ -425,14 +473,9 @@ def _colonnes_sommees(
             return None  # SUM(1) : aucune colonne atteinte, rien à juger
         for argument in colonnes:
             colonne = sans_guillemets(argument.name)
-            alias = sans_guillemets(argument.table).lower()
-            if alias:
-                if alias not in tables:
-                    return None
-            elif len(tables) != 1:
-                return None  # colonne non qualifiée et plusieurs tables : on ne devine pas
-            else:
-                alias = next(iter(tables))
+            alias = _alias_de(argument, tables, connues)
+            if alias is None:
+                return None
             if (alias, colonne) not in sommees:
                 sommees.append((alias, colonne))
     return sommees or None
@@ -498,7 +541,10 @@ class SommeMultipliee:
 
 
 def somme_multipliee(
-    sql: str, tables_connues: Mapping[str, str], sonde: Sonde
+    sql: str,
+    tables_connues: Mapping[str, str],
+    sonde: Sonde,
+    colonnes: Mapping[str, frozenset[str]] | None = None,
 ) -> SommeMultipliee | None:
     """La somme de cette requête est-elle multipliée par une jointure ? — mesuré.
 
@@ -507,7 +553,7 @@ def somme_multipliee(
     entre une table de dimension et une table qui démultiplie, et c'est la seule
     façon de la faire — aucun nom de colonne ne la porte.
     """
-    for lue in lire_les_portees(sql, tables_connues).portees:
+    for lue in lire_les_portees(sql, tables_connues, colonnes=colonnes).portees:
         for alias, colonne in lue.sommees:
             verdict = _multipliee(lue, alias, colonne, sonde)
             if verdict is not None:
@@ -587,9 +633,17 @@ class SommeSqlNonFiltree:
     # requête qui la joint laissait le modèle croire la règle respectée : il répondait
     # « annulées exclues » sur le chiffre qui les comptait.
     alias_du_filtre: str = ""
+    compte_a_part: bool = False
 
     def pour_le_modele(self) -> str:
-        if self.alias_du_filtre:
+        if self.alias_du_filtre and self.compte_a_part:
+            geste = (
+                "Ta requête compte aussi des lignes : dans le WHERE, la condition fausserait ce "
+                "comptage. Mets-la DANS la somme ou la moyenne : `CASE WHEN "
+                f"{self.alias_du_filtre}.{self.colonne} <> '{self.exclure}' THEN … END`, "
+                "sans ELSE : un zéro fausserait une moyenne."
+            )
+        elif self.alias_du_filtre:
             geste = (
                 f"`{self.table_du_filtre}` est déjà dans ta requête : il manque la condition "
                 f"`{self.alias_du_filtre}.{self.colonne} <> '{self.exclure}'` dans le WHERE."
@@ -614,7 +668,10 @@ class SommeSqlNonFiltree:
 
 
 def somme_sql_sans_son_filtre(
-    sql: str, tables_connues: Mapping[str, str], filtres: Sequence[FiltreMonte]
+    sql: str,
+    tables_connues: Mapping[str, str],
+    filtres: Sequence[FiltreMonte],
+    colonnes: Mapping[str, frozenset[str]] | None = None,
 ) -> SommeSqlNonFiltree | None:
     """Ce qui manque à cette requête si elle somme sans le filtre déclaré, sinon ``None``.
 
@@ -625,7 +682,7 @@ def somme_sql_sans_son_filtre(
     """
     if not filtres:
         return None
-    for lue in lire_les_portees(sql, tables_connues, (exp.Sum, exp.Avg)).portees:
+    for lue in lire_les_portees(sql, tables_connues, (exp.Sum, exp.Avg), colonnes).portees:
         manquant = _sans_son_filtre(lue, filtres)
         if manquant is not None:
             return manquant
@@ -656,6 +713,7 @@ def _sans_son_filtre(lue: Requete, filtres: Sequence[FiltreMonte]) -> SommeSqlNo
             exclure=regle.exclure,
             table_du_filtre=montee,
             alias_du_filtre=alias,
+            compte_a_part=lue.compte_a_part,
         )
     return None
 
