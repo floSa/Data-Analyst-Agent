@@ -569,6 +569,11 @@ Les variables `DAA_PG_*` ne sont pas des champs de `Settings` : elles sont subst
 Liste destinée à l'utilisateur : [LIVRAISON.md](LIVRAISON.md#3-les-limites-connues). Vue technique :
 
 - **Périmètre d'une conversation liée.** Une relecture qui désigne une seule autre source n'élargit pas le périmètre : une conversation liée à `ventes` ne répond pas sur `production` seule. Une première version de cet élargissement a été retirée : elle croisait les sources sans que la question le demande, et le croisement, tronqué à `DAA_ANALYSIS_TABLE_MAX_ROWS`, faussait les sommes sur le catalogue de démonstration. Conditions pour la reprendre : ne croiser que si la question porte sur les deux sources, et mesurer le parcours de démonstration.
+- **Table coupée dans un croisement.** Un chiffre calculé sur une table de plus de 10 000 lignes est annoncé partiel, il n'est pas juste. Trois remèdes, non tranchés :
+  1. ne plus couper dans un croisement : juste, mais 547 200 relevés seraient recopiés en mémoire à chaque question ; durée et mémoire à mesurer d'abord ;
+  2. ne recopier que les tables et colonnes que la requête lit : moins cher, mais la copie se ferait après l'écriture du SQL ;
+  3. ne pas croiser quand une seule source suffit (`heures-rouen` : `exploitation` seule donne 17,92) : règle le cas d'origine, pas les vrais croisements.
+  Ordre proposé : mesurer 1, puis 2 s'il est trop lourd. Le chemin d'analyse (fichiers CSV) a la même limite.
 - **Contexte conversationnel limité au tour précédent.** `ConversationContext` est reconstruit à chaque tour ; la transcription n'est pas renvoyée au modèle. Les résultats, eux, restent disponibles pour toute la conversation (§4.12).
 - **Budget de tokens.** Seul le prompt du planificateur est budgété ; les autres agents sont bornés par leur nombre d'appels. Un débordement chez eux n'est constaté qu'au retour du serveur.
 - **Stockage local.** Une conversation est un dossier sur le disque de l'instance ; ni purge ni quota. À externaliser pour plusieurs instances.
