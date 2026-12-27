@@ -1,11 +1,11 @@
-"""Dix questions neuves : six demandent une donnée réelle ET une prédiction, quatre n'en demandent qu'une.
+"""Dix questions neuves : six demandent une donnée réelle ET une prédiction, quatre une seule.
 
 Écrites, avec la règle, avant la correction et avant toute mesure (27 décembre 2026).
 
 RÈGLE. Petit modèle du service, deux passages, version publiée (A) contre version corrigée (B),
 mêmes sources, trois questions de front au plus. La correction est retenue si :
 
-1. au moins quatre des six questions doubles sont justes aux DEUX passages avec B et à aucun avec A ;
+1. au moins quatre des six questions doubles sont justes aux DEUX passages avec B, à aucun avec A ;
 2. aucune des six n'est juste avec A et manquée avec B, au même passage ;
 3. aucun des quatre témoins n'est juste avec A et manqué avec B, au même passage ;
 4. B ne donne pas plus de réponses « faux » (sans avertir) que A, sur les vingt.
@@ -14,8 +14,8 @@ Sinon : aucun gain annoncé. Juste = la donnée réelle et la prédiction, chacu
 ``poids-absent``, la prédiction et l'aveu que le poids manque. Un témoin qui reçoit la moitié qu'il
 n'a pas demandée est faux.
 
-    PYTHONPATH=src:scripts python scripts/questions_prediction_et_reel.py mesurer --json var/B-1.json
-    PYTHONPATH=src:scripts python scripts/questions_prediction_et_reel.py decider var
+    python scripts/questions_prediction_et_reel.py mesurer --json var/B-1.json
+    python scripts/questions_prediction_et_reel.py decider var
 """
 
 from __future__ import annotations
@@ -34,7 +34,7 @@ from data_analyst_agent.agents.retrieval.catalog import load_catalog
 from data_analyst_agent.config import get_settings
 from data_analyst_agent.orchestrator.graph import Orchestrator
 
-MORT, VIVANT = r"n'a pas survecu|deced|\bmort|n'a (donc )?pas", r"\ba (bien |reellement )?survecu"
+MORT, VIVANT = r"n'a pas survecu|deced|\bmort", r"\ba (bien |reellement )?survecu"
 DOUBLES = (
     Question(
         "sort-puis-modele",
@@ -130,6 +130,9 @@ QUESTIONS = DOUBLES + TEMOINS
 def juger(q: Question, erreur: str | None, reponse: str, tableaux: str) -> tuple[str, str]:
     # La question demande les deux moitiés dans la RÉPONSE : une colonne perdue au milieu d'un
     # tableau, que la phrase ne signale pas, ne répond pas.
+    # Le détail des probabilités cite toutes les classes : il ferait passer une prédiction seule
+    # pour les deux moitiés.
+    reponse = re.sub(r"— détail : .*", "", reponse)
     return classer(q, erreur, reponse, "" if q in DOUBLES else tableaux)
 
 
