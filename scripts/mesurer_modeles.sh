@@ -69,7 +69,7 @@ en-ligne)
             --passage "$2" --en-parallele 3
     }
     for passage in 1 2; do
-        for nom in qwen4-35b-a3b qwen3.8-27b inkling-2-mini nemotron-3.5-lightning gemma-4-31b \
+        for nom in qwen4-35b-a3b qwen3.8-27b inkling-2-mini nemotron-3.5-lightning \
             deepseek-v4.1-flash; do lancer "$nom" "$passage"; done
     done
     lancer muse-glimmer-1.5 1 ;;  # le plus cher, en dernier : il ne prive aucun autre

@@ -26,13 +26,11 @@ contre tous les autres : un gain est plutôt sous-estimé, une absence de gain n
 | Modèle | Où | Fichier 4 bits | Contexte 16 384 (calculé) | Place, avec 1 Go de calcul | Carte |
 |---|---|---|---|---|---|
 | Qwen3.5-4B | service | 2,7 Go | 0,3 | 4,0 | 8 Go |
-| Gemma 4 12B | local, pas téléchargé | 7,1 | 0,4 | 8,5 | 12 Go |
 | Muse-Glimmer-1.5-30B | en ligne | 15,7 (UD-Q4_K_XL) | 0,2 | 16,9 | 24 Go |
 | Inkling-2-Mini | en ligne | 16,6 | 0,4 | 18,0 | 24 Go |
 | Qwen3.8-27B | en ligne | 16,6 | 0,6 | 18,2 | 24 Go |
 | Gemma 4 26B-A4B | local | 16,8 | 0,4 | 18,2 | 24 Go |
 | Nemotron-3.5-Lightning-30B-A3B | en ligne | 18,9 (IQ4_XS) | 0,1 | 20,0 | 24 Go |
-| Gemma 4 31B | en ligne | 18,3 | 1,4 | 20,7 | 24 Go |
 | Qwen4-35B-A3B | en ligne | 20,5 (IQ4_XS) | 0,2 | 21,7, plus 11,5 hors de la carte | 24 Go |
 | DeepSeek V4.1 Flash (décembre) | en ligne | — | — | ne tient pas | repère, hors classement |
 
@@ -69,7 +67,7 @@ sont ceux du fournisseur : ils ne se comparent pas aux délais locaux.
 
 **Budget.** 3 dollars en tout, et jamais plus que le crédit lu avant le premier appel. Le pire coût
 de chaque requête est réservé avant l'envoi, le coût réel est journalisé après
-(`scripts/guichet.py`). Ordre : un passage de Qwen4, Qwen3.8, Inkling, Nemotron, Gemma 31B et
+(`scripts/guichet.py`). Ordre : un passage de Qwen4, Qwen3.8, Inkling, Nemotron et
 DeepSeek, qui suffit pour un premier classement ; un second passage dans le même ordre avec ce qui
 reste ; enfin Muse, une seule fois, le plus cher et le moins prévisible puisqu'il réfléchit. Il ne
 commence que s'il reste 1 dollar, pour environ 0,70 attendu.
@@ -77,8 +75,7 @@ commence que s'il reste 1 dollar, pour environ 0,70 attendu.
 **Version gratuite.** Nemotron passe par sa version gratuite (Nvidia, nvfp4, 20 requêtes par minute)
 si la clé a droit à 1 000 requêtes gratuites par jour, sinon par la version payante ; jamais les deux
 dans un même relevé. Le fournisseur gratuit peut garder les requêtes, sans `data_collection: deny` :
-seules des bases inventées partent. Gemma 31B reste payant : sa version gratuite n'annonce pas sa
-précision.
+seules des bases inventées partent.
 
 **Classes.** Celles des mesures précédentes : juste, fausse sans avertissement, avertie, sans réponse.
 Une panne se repose deux fois, puis compte « sans réponse ». Un quota épuisé arrête la mesure sans rien

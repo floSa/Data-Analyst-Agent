@@ -68,7 +68,7 @@ def test_un_seul_reglage_et_un_ordre_sans_trou():
     chemin = Path(__file__).parents[2] / "scripts" / "modeles_compares.json"
     fiches = json.loads(chemin.read_text(encoding="utf-8")).values()
     assert all(f["reglages"] == {"temperature": 0.0} for f in fiches)
-    assert [f["rang"] for f in fiches if "rang" in f] == [1, 2, 3, 4, 5, 6, 7]
+    assert [f["rang"] for f in fiches if "rang" in f] == [1, 2, 3, 4, 5, 6]
 
 
 @pytest.mark.parametrize(
