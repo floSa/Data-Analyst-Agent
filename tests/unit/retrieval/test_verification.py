@@ -686,7 +686,7 @@ def test_une_colonne_sans_alias_se_rattache_a_la_seule_table_qui_la_porte(lire_l
     multiplication, manquant = lire_la_base(SANS_ALIAS)
     assert multiplication is None
     assert "`montant_total_eur` (sommée dans `ventes_commandes`)" in manquant.pour_le_modele()
-    assert "`c.statut <> 'ANN'`" in manquant.pour_le_modele()
+    assert "c.statut <> 'ANN'" in manquant.pour_le_modele()
 
 
 def test_sans_alias_mais_filtree_ne_declenche_rien(lire_la_base):
@@ -782,3 +782,23 @@ def test_la_recuperation_renvoie_la_somme_sans_alias(base):
     assert "sans écarter `statut = 'ANN'`" in "\n".join(recus)
     assert issue.sql == corrigee
     assert "sans écarter" not in issue.avertissement
+
+
+def test_un_comptage_a_cote_de_la_somme_garde_toutes_ses_lignes(lire_la_base, base):
+    """Filtrer dans le WHERE corrigeait le montant et faussait le nombre : 7 commandes, non 8."""
+    dit = lire_la_base(SANS_ALIAS)[1].pour_le_modele()
+    assert "`CASE WHEN c.statut <> 'ANN' THEN … END`" in dit
+    assert "sans ELSE" in dit
+    assert "dans le WHERE." not in dit
+    corrigee = SANS_ALIAS.replace(
+        "SUM(montant_total_eur)", "SUM(CASE WHEN c.statut <> 'ANN' THEN montant_total_eur END)"
+    )
+    assert lire_la_base(corrigee) == (None, None)
+    assert base.run(corrigee).rows == [[1, None]]
+
+
+@pytest.mark.parametrize("mesure", ["SUM(montant_total_eur) / COUNT(*)", "AVG(montant_total_eur)"])
+def test_sans_comptage_a_part_le_filtre_va_dans_le_where(lire_la_base, mesure):
+    """Diviser la somme filtrée par le nombre non filtré donnerait une moyenne fausse."""
+    sql = SANS_ALIAS.replace("COUNT(*) AS nb_commandes, SUM(montant_total_eur)", mesure)
+    assert "dans le WHERE." in lire_la_base(sql)[1].pour_le_modele()

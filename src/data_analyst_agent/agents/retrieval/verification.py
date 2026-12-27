@@ -163,6 +163,8 @@ class Requete:
     # (alias, colonne) pour chaque colonne sommée, dans l'ordre d'écriture.
     sommees: list[tuple[str, str]]
     contexte: str = ""
+    # Un comptage rendu à part, à côté de la somme : le filtre ne doit pas l'atteindre.
+    compte_a_part: bool = False
 
 
 @dataclass(frozen=True)
@@ -249,7 +251,18 @@ def _lire_une_portee(
         egalites=_egalites(select, tables, colonnes),
         sommees=sommees,
         contexte=_contexte(select),
+        compte_a_part=_compte_a_part(select),
     )
+
+
+def _compte_a_part(select: exp.Select) -> bool:
+    """Chaque ``COUNT`` de la portée est-il une colonne à lui seul ? — faux s'il n'y en a pas.
+
+    ``SUM(x) / COUNT(*)`` est une moyenne : somme et comptage doivent alors porter le même filtre.
+    """
+    seuls = [isinstance(p.unalias(), exp.Count) for p in select.expressions]
+    comptages = sum(isinstance(n, exp.Count) for p in select.expressions for n in _descendre(p))
+    return 0 < comptages == sum(seuls)
 
 
 def _descendre(noeud) -> Iterator[exp.Expression]:
@@ -620,9 +633,17 @@ class SommeSqlNonFiltree:
     # requête qui la joint laissait le modèle croire la règle respectée : il répondait
     # « annulées exclues » sur le chiffre qui les comptait.
     alias_du_filtre: str = ""
+    compte_a_part: bool = False
 
     def pour_le_modele(self) -> str:
-        if self.alias_du_filtre:
+        if self.alias_du_filtre and self.compte_a_part:
+            geste = (
+                "Ta requête compte aussi des lignes : dans le WHERE, la condition fausserait ce "
+                "comptage. Mets-la DANS la somme ou la moyenne : `CASE WHEN "
+                f"{self.alias_du_filtre}.{self.colonne} <> '{self.exclure}' THEN … END`, "
+                "sans ELSE : un zéro fausserait une moyenne."
+            )
+        elif self.alias_du_filtre:
             geste = (
                 f"`{self.table_du_filtre}` est déjà dans ta requête : il manque la condition "
                 f"`{self.alias_du_filtre}.{self.colonne} <> '{self.exclure}'` dans le WHERE."
@@ -692,6 +713,7 @@ def _sans_son_filtre(lue: Requete, filtres: Sequence[FiltreMonte]) -> SommeSqlNo
             exclure=regle.exclure,
             table_du_filtre=montee,
             alias_du_filtre=alias,
+            compte_a_part=lue.compte_a_part,
         )
     return None
 

@@ -109,7 +109,8 @@ def main() -> None:
         trace = "\n".join(map(str, trace)) if isinstance(trace, list) else str(trace)
         if "retrieval : " not in trace and re.match(r"\s*(SELECT|WITH)\b", trace, re.IGNORECASE):
             trace = f"retrieval : {trace}"
-        cle = (r.get("question") or r.get("cle"), trace, str(r.get("reponse"))[:300], str(r.get("duree_ms")))
+        nom = str(r.get("question") or r.get("cle") or "")
+        cle = (nom, trace, str(r.get("reponse"))[:300], str(r.get("duree_ms")))
         if cle in vus:
             continue
         vus.add(cle)
@@ -129,7 +130,6 @@ def main() -> None:
         verdict = {"conforme": "juste", "fausse": "faux", "avertie": "averti"}.get(
             r["verdict"], r["verdict"]
         )
-        nom = str(r.get("question") or r.get("cle") or "")
         question = nom if " " in nom else connues.get((nom, choisie[1])) or par_cle.get(nom, "")
         avant = {q for s in lues for q in juger(s, question, sources[choisie], False)}
         apres = {q for s in lues for q in juger(s, question, sources[choisie], True)}

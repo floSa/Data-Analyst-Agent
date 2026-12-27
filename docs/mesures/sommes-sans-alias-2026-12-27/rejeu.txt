@@ -1,0 +1,43 @@
+EN PLUS faux filtre ventes petite-commande-puis-panier
+    Quel client a passé la plus petite commande en montant, et son panier moyen dépasse-t-il celui de tous les clients ? [data-analyst-pourcentages/docs/mesures/enchainees-2026-12-27/enchainees-06-B.json]
+    WITH etape_1 AS ( SELECT c.raison_sociale, MIN(o.montant_total_eur) as montant_min FROM commandes o JOIN clients c ON c.client_id = o.client_id GROUP BY c.client_id, c.raison_sociale ORDER BY montant_min ASC LIMIT 1 ) SELECT AVG(montant_total_eur) as panier_moyen FROM commandes o JOIN clients c ON c.client_id = o.client_id WHERE o.montant_total_eur = (SELECT montant_min FROM etape_1)
+    Le client **velo-direct.fr** a passé la plus petite commande en montant (**79,00 €**). Son panier moyen de 79,00 € est inférieur au panier moyen global des clients (environ 9 089,41 €), donc il ne le dépasse pas. À noter
+EN PLUS faux filtre ventes panier-trois-lignes
+    Quel est le panier moyen des commandes d'au moins trois lignes ? Arrondis à deux décimales. [docs/mesures/dictionnaire-ventes-2026-12-27/sommes-1-A.json]
+    SELECT AVG(montant_total_eur) AS panier_moyen_eur FROM commandes c JOIN lignes_commande l ON l.commande_id = c.commande_id WHERE (SELECT COUNT(*) FROM lignes_commande l2 WHERE l2.commande_id = c.commande_id) >= 3;
+    Le panier moyen des commandes d’au moins trois lignes est de **12 654,26 €** (arrondi à deux décimales). Cette mesure correspond à la moyenne du `montant_total_eur` des commandes ayant au moins trois lignes dans `lignes_
+EN PLUS faux filtre ventes rennes-les-deux
+    Combien de commandes Roue Libre Rennes a-t-il passées, et pour quel chiffre d'affaires ? [docs/mesures/dictionnaire-ventes-2026-12-27/sommes-1-A.json]
+    SELECT COUNT(*) AS nb_commandes, SUM(montant_total_eur) AS chiffre_d_affaires FROM commandes c JOIN clients cl ON cl.client_id = c.client_id WHERE cl.raison_sociale = 'Roue Libre Rennes'
+    Roue Libre Rennes a passé **8 commandes** pour un chiffre d'affaires de **61 157,00 €**. Ce qu'en dit le dictionnaire de `ventes` : > Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les c
+EN PLUS ne sait pas filtre ventes magasins-t1-les-deux
+    De janvier à mars 2025, combien de commandes les magasins ont-ils passées, et avec quel panier moyen ? Arrondis à deux décimales. [docs/mesures/dictionnaire-ventes-2026-12-27/sommes-1-A.json]
+    SELECT COUNT(*) AS nb_commandes, AVG(montant_total_eur) AS panier_moyen FROM commandes c JOIN clients cl ON cl.client_id = c.client_id WHERE c.date_commande >= '2025-01-01' AND c.date_commande <= '2025-03-31' AND cl.canal = 'magasin'
+    De janvier à mars 2025, les magasins ont passé **24 commandes** avec un montant moyen par commande de **9 428,13 €** (arrondi). Le terme « panier » n’apparaît pas dans la source ; il s’agit ici du total moyen des command
+EN PLUS faux filtre ventes rennes-les-deux
+    Combien de commandes Roue Libre Rennes a-t-il passées, et pour quel chiffre d'affaires ? [docs/mesures/dictionnaire-ventes-2026-12-27/sommes-1-B.json]
+    SELECT COUNT(*) as nb_commandes, SUM(montant_total_eur) as chiffre_affaires FROM commandes c JOIN clients cl ON c.client_id = cl.client_id WHERE cl.raison_sociale = 'Roue Libre Rennes'
+    Roue Libre Rennes a passé **8 commandes** pour un chiffre d'affaires de **61 157,00 €**. Ce qu'en dit le dictionnaire de `ventes` : > Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les c
+EN PLUS faux filtre ventes panier-trois-lignes
+    Quel est le panier moyen des commandes d'au moins trois lignes ? Arrondis à deux décimales. [docs/mesures/dictionnaire-ventes-2026-12-27/sommes-2-A.json]
+    SELECT AVG(montant_total_eur) AS panier_moyen_eur FROM commandes c JOIN lignes_commande l ON l.commande_id = c.commande_id WHERE (SELECT COUNT(*) FROM lignes_commande l2 WHERE l2.commande_id = c.commande_id) >= 3;
+    Le panier moyen des commandes d’au moins trois lignes est de **12 654,26 €** (arrondi à deux décimales). Cette mesure correspond à la moyenne du `montant_total_eur` des commandes ayant au moins trois lignes dans `lignes_
+EN PLUS faux filtre ventes rennes-les-deux
+    Combien de commandes Roue Libre Rennes a-t-il passées, et pour quel chiffre d'affaires ? [docs/mesures/dictionnaire-ventes-2026-12-27/sommes-2-A.json]
+    SELECT COUNT(*) AS nb_commandes, SUM(montant_total_eur) AS chiffre_affaires FROM commandes c JOIN clients cl ON cl.client_id = c.client_id WHERE cl.raison_sociale = 'Roue Libre Rennes'
+    Roue Libre Rennes a passé **8 commandes** pour un chiffre d'affaires de **61 157,00 €**. Ce qu'en dit le dictionnaire de `ventes` : > Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les c
+EN PLUS faux filtre ventes rennes-les-deux
+    Combien de commandes Roue Libre Rennes a-t-il passées, et pour quel chiffre d'affaires ? [docs/mesures/dictionnaire-ventes-2026-12-27/sommes-2-B.json]
+    SELECT COUNT(*) as nb_commandes, SUM(montant_total_eur) as chiffre_affaires FROM commandes c JOIN clients cl ON c.client_id = cl.client_id WHERE cl.raison_sociale = 'Roue Libre Rennes'
+    Roue Libre Rennes a passé **8 commandes** pour un chiffre d'affaires de **61 157,00 €**. Ce qu'en dit le dictionnaire de `ventes` : > Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les c
+97 averti : rien
+7 faux : EN PLUS
+16 faux : déjà signalée
+984 faux : rien
+11 juste : déjà signalée
+3090 juste : rien
+1 ne sait pas : EN PLUS
+21 ne sait pas : déjà signalée
+199 ne sait pas : rien
+3250 sans SQL gardé
+91 source inconnue
