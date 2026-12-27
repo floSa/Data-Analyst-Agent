@@ -61,6 +61,7 @@ from data_analyst_agent.agents.retrieval.sql import (
 )
 from data_analyst_agent.agents.retrieval.verification import (
     Sonde,
+    colonnes_par_table,
     somme_multipliee,
     somme_sql_sans_son_filtre,
     sonde_de_l_adaptateur,
@@ -363,7 +364,8 @@ def _remarques(deps: RetrievalDeps, query: str) -> list[str]:
         remarques.append(RELANCE_DE_CLASSEMENT.format(grandeurs=grandeurs))
 
     connues = deps.tables_connues()
-    multipliee = somme_multipliee(query, connues, deps.sonde())
+    colonnes = colonnes_par_table(deps.adapter.schema())
+    multipliee = somme_multipliee(query, connues, deps.sonde(), colonnes)
     if multipliee is not None:
         avertissements.append(multipliee.pour_l_utilisateur())
         deps.fautes.append(multipliee.pour_le_modele())
@@ -371,7 +373,7 @@ def _remarques(deps: RetrievalDeps, query: str) -> list[str]:
             deps.relance_de_multiplication = True
             remarques.append(multipliee.pour_le_modele())
 
-    non_filtree = somme_sql_sans_son_filtre(query, connues, deps.filtres)
+    non_filtree = somme_sql_sans_son_filtre(query, connues, deps.filtres, colonnes)
     if non_filtree is not None:
         avertissements.append(non_filtree.pour_l_utilisateur())
         deps.fautes.append(non_filtree.pour_le_modele())

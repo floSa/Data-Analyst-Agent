@@ -23,6 +23,7 @@ from data_analyst_agent.agents.retrieval.agent import run_retrieval
 from data_analyst_agent.agents.retrieval.catalog import FiltreDesSommes
 from data_analyst_agent.agents.retrieval.duckdb_excel import DuckDBAdapter
 from data_analyst_agent.agents.retrieval.verification import (
+    colonnes_par_table,
     lire_les_portees,
     somme_multipliee,
     somme_sql_sans_son_filtre,
@@ -60,6 +61,8 @@ def base():
         CREATE TABLE production_ordres_fabrication AS SELECT * FROM (VALUES
             (100, 'VEL-01', 20), (101, 'VEL-01', 30), (102, 'VEL-04', 40))
             AS t(ordre_id, code_produit, quantite_produite);
+        CREATE TABLE ventes_fiches AS SELECT * FROM (VALUES
+            ('VEL-01', 'Flâneur'), ('VEL-04', 'Sentier')) AS t(code_fiche, nom);
     """)
     tables = [
         "ventes_produits",
@@ -67,6 +70,7 @@ def base():
         "ventes_commandes",
         "ventes_lignes_commande",
         "production_ordres_fabrication",
+        "ventes_fiches",
     ]
     adapter = DuckDBAdapter(connection, tables)
     yield adapter
@@ -78,12 +82,13 @@ def lire_la_base(base):
     """``(sql) -> (multiplication, filtre_manquant)``, mesuré dans la base."""
     schema = base.schema()
     connues = {t.name.lower(): t.name for t in schema.tables}
+    colonnes = colonnes_par_table(schema)
     sonde = sonde_de_l_adaptateur(base, schema)
 
     def lire(sql: str, filtres=CROISE):
         return (
-            somme_multipliee(sql, connues, sonde),
-            somme_sql_sans_son_filtre(sql, connues, filtres),
+            somme_multipliee(sql, connues, sonde, colonnes),
+            somme_sql_sans_son_filtre(sql, connues, filtres, colonnes),
         )
 
     return lire
@@ -259,10 +264,8 @@ def test_une_source_seule_garde_ses_noms_de_tables():
     [
         "SELECT SUM(quantite) FROM une_table_inconnue",
         "SELECT SUM(x.quantite) FROM (SELECT * FROM ventes_lignes_commande) x",
-        # Non qualifiée alors que la portée porte DEUX tables : de laquelle
-        # sort-elle ? L'expression qui l'entoure, elle, ne fait plus douter
-        # (C64) — c'est la colonne devinée qui fait douter.
-        "SELECT SUM(quantite * 2) FROM ventes_lignes_commande lc "
+        # Sans alias, et portée par les DEUX tables : de laquelle sort-elle ?
+        "SELECT SUM(commande_id * 2) FROM ventes_lignes_commande lc "
         "JOIN ventes_commandes c ON c.commande_id = lc.commande_id",
         "SELECT SUM(1) FROM ventes_lignes_commande",
         "SELECT * FROM ventes_commandes",
@@ -665,3 +668,117 @@ def test_la_limite_sans_une_seule_reussite_reste_un_incident(base):
             settings=Settings(_env_file=None, retrieval_request_limit=3),
             filtres=CROISE,
         )
+
+
+# --- la colonne sommée sans alias, dans une requête à plusieurs tables ---------
+
+SANS_ALIAS = """
+SELECT COUNT(*) AS nb_commandes, SUM(montant_total_eur) AS chiffre_affaires
+FROM ventes_commandes c
+JOIN ventes_clients cl ON c.client_id = cl.client_id
+WHERE cl.canal = 'en ligne'
+"""
+
+
+def test_une_colonne_sans_alias_se_rattache_a_la_seule_table_qui_la_porte(lire_la_base):
+    """Relevé sur « combien de commandes, et pour quel chiffre d'affaires ? » : 61 157 € servis au
+    lieu de 53 789 €, sans un mot, parce que la colonne n'avait pas d'alias."""
+    multiplication, manquant = lire_la_base(SANS_ALIAS)
+    assert multiplication is None
+    assert "`montant_total_eur` (sommée dans `ventes_commandes`)" in manquant.pour_le_modele()
+    assert "`c.statut <> 'ANN'`" in manquant.pour_le_modele()
+
+
+def test_sans_alias_mais_filtree_ne_declenche_rien(lire_la_base):
+    assert lire_la_base(f"{SANS_ALIAS} AND statut <> 'ANN'") == (None, None)
+
+
+def test_sans_alias_en_sous_requete(lire_la_base):
+    """La colonne se cherche dans les tables de SA portée, et non dans celles d'à côté."""
+    sql = """
+    SELECT cl.canal, (SELECT SUM(quantite) FROM ventes_lignes_commande l
+                      JOIN ventes_produits p ON p.produit_id = l.produit_id) AS unites
+    FROM ventes_clients cl
+    """
+    assert lire_la_base(sql)[1] is not None
+    # Aucune table de la portée ne la porte : elle vient de la requête qui l'enferme.
+    exterieure = """
+    SELECT (SELECT SUM(montant_total_eur) FROM ventes_clients cl
+            JOIN ventes_produits p ON p.produit_id = cl.client_id) FROM ventes_commandes
+    """
+    assert lire_la_base(exterieure) == (None, None)
+
+
+def test_sans_alias_dans_une_etape(lire_la_base):
+    """La somme se juge dans l'étape qui l'écrit ; lire l'étape ne déclenche rien."""
+    etape = (
+        "WITH etape_1 AS ({}) SELECT SUM(chiffre_affaires) FROM etape_1 JOIN ventes_clients ON true"
+    )
+    assert lire_la_base(etape.format(SANS_ALIAS))[1] is not None
+    assert lire_la_base(etape.format(f"{SANS_ALIAS} AND c.statut <> 'ANN'")) == (None, None)
+
+
+def test_un_comptage_sans_alias_n_est_pas_signale(lire_la_base):
+    sql = SANS_ALIAS.replace("SUM(", "COUNT(")
+    assert lire_la_base(sql) == (None, None)
+
+
+SANS_ALIAS_MULTIPLIE = """
+SELECT SUM(montant_total_eur) AS total FROM ventes_commandes c
+JOIN ventes_lignes_commande l ON l.commande_id = c.commande_id
+WHERE statut <> 'ANN'
+"""
+
+
+def test_sans_alias_la_multiplication_se_voit_aussi(base):
+    """La commande 10 porte deux lignes : son montant est compté deux fois."""
+    base.connection.execute("INSERT INTO ventes_lignes_commande VALUES (10, 2, 1, 60.0)")
+    assert base.run(SANS_ALIAS_MULTIPLIE).rows == [[230.0]]  # et non 130
+    schema = base.schema()
+    connues = {t.name.lower(): t.name for t in schema.tables}
+    vue = somme_multipliee(
+        SANS_ALIAS_MULTIPLIE,
+        connues,
+        sonde_de_l_adaptateur(base, schema),
+        colonnes_par_table(schema),
+    )
+    assert vue.multiplicatrices == ("ventes_lignes_commande",)
+
+
+def test_une_cle_de_jointure_sans_alias_relie_les_tables(lire_la_base):
+    """La somme se lit désormais : sa jointure aussi, sinon elle passerait pour un produit
+    cartésien."""
+    sql = """
+    SELECT SUM(quantite) FROM ventes_lignes_commande l
+    JOIN (VALUES (1)) x ON true
+    """
+    assert lire_la_base(sql) == (None, None)  # une table illisible : silence, comme avant
+    saine = """
+    SELECT nom, SUM(quantite_produite) FROM production_ordres_fabrication
+    JOIN ventes_fiches ON code_produit = code_fiche GROUP BY nom
+    """
+    assert lire_la_base(saine) == (None, None)
+
+
+def test_la_recuperation_renvoie_la_somme_sans_alias(base):
+    """De bout en bout : la remarque repart au modèle, et la requête corrigée est servie."""
+    recus: list[str] = []
+    corrigee = f"{SANS_ALIAS} AND statut <> 'ANN'"
+    model = rejoue(
+        [
+            [ToolCallPart("run_sql", {"query": SANS_ALIAS})],
+            [ToolCallPart("run_sql", {"query": corrigee})],
+            [TextPart("Aucune vente.")],
+        ],
+        recus,
+    )
+    issue = run_retrieval(
+        "quel chiffre d'affaires en ligne ?",
+        adapter=base,
+        model=model,
+        settings=Settings(_env_file=None),
+        filtres=[FiltreMonte("ventes", "ventes_", VENTES)],
+    )
+    assert "sans écarter `statut = 'ANN'`" in "\n".join(recus)
+    assert issue.sql == corrigee
+    assert "sans écarter" not in issue.avertissement

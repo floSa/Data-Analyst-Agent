@@ -1604,3 +1604,16 @@ conditions sont tenues.
   joint plusieurs tables et que la colonne sommée n'a pas d'alias (`SUM(montant_total_eur)` et non
   `SUM(c.montant_total_eur)`). `rennes-les-deux` sert ainsi 61 157 € au lieu de 53 789 €, sans
   avertissement, avec les deux dictionnaires.
+
+## Sommes sans alias : règle écrite avant le rejeu (27 décembre 2026)
+
+**Le défaut.** Les deux contrôles des sommes (filtre déclaré, multiplication par une jointure) se
+taisaient dès qu'une colonne sommée n'avait pas d'alias dans une requête à plusieurs tables.
+**La réparation.** La colonne est rattachée à la seule table lue qui la porte, d'après le schéma ; si
+plusieurs la portent, silence. Les colonnes de jointure sans alias se lisent de la même façon.
+
+**Preuve, sans modèle.** Rejeu sur toutes les réponses gardées, avant contre après
+(`rejouer_sans_alias.py`). **Retenu si** aucune réponse juste n'est signalée en plus, sauf si sa requête
+porte bien la faute et que son chiffre est juste par hasard : chaque cas est alors montré.
+Puis, avec le modèle, `rennes-les-deux` et cinq questions simples, deux fois chacune : la réponse
+finale doit être bonne.
