@@ -88,9 +88,14 @@ JOIN produits p ON p.produit_id = l.produit_id
 WHERE o.statut <> 'ANN' GROUP BY p.famille
 ```
 
-**Tout comptage de commandes, de lignes ou de clients : AUCUN filtre.** Les 180
-commandes ont été reçues, quel que soit leur statut et le mot employé (bons,
-affaires, dossiers). Filtrer sans raison coûte aussi cher qu'oublier.
+**Tout comptage de commandes, de lignes ou de clients, et toute part de ces
+comptages : AUCUN filtre.** Les 180 commandes ont été reçues, quel que soit leur
+statut et le mot employé (bons, affaires, dossiers). Filtrer sans raison coûte
+aussi cher qu'oublier. Seule exception : la question nomme elle-même un statut
+(« livrées », « annulées »).
+
+**Un nombre ET un montant dans la même question : deux requêtes**, la première
+sans filtre, la seconde avec `statut <> 'ANN'`.
 
 | Ce qu'on demande | Filtre | Le bon résultat |
 |---|---|---|
@@ -111,11 +116,17 @@ lignes — sans erreur, sans avertissement.
 par client ou par canal se calcule sur `commandes` et `clients` seules.
 
 **« Les commandes qui contiennent… »** : la condition va dans un `EXISTS`, qui
-garde une ligne par commande. Le montant de la commande et le nombre de commandes
-restent alors justes :
+garde une ligne par commande. Le filtre suit la règle du piège nº 1 :
 
 ```sql
-SELECT count(*), avg(o.montant_total_eur) FROM commandes o
+-- Combien contiennent un vélo de route ? Un comptage, aucun filtre : 70
+SELECT count(*) FROM commandes o
+WHERE EXISTS (SELECT 1 FROM lignes_commande l
+  JOIN produits p ON p.produit_id = l.produit_id
+  WHERE l.commande_id = o.commande_id AND p.famille = 'route')
+
+-- Leur montant moyen ? Des euros, annulées exclues : 13 130,82
+SELECT avg(o.montant_total_eur) FROM commandes o
 WHERE o.statut <> 'ANN' AND EXISTS (SELECT 1 FROM lignes_commande l
   JOIN produits p ON p.produit_id = l.produit_id
   WHERE l.commande_id = o.commande_id AND p.famille = 'route')

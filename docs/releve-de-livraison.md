@@ -1549,3 +1549,28 @@ Les huit conditions sont tenues.
   fausse part lue dans deux colonnes séparées (`produits-sans-perte`, `produits-grosse-entree`).
 - Ces questions sont écrites pour ce genre de faute : l'effet sur des questions ordinaires est plus petit.
 - Données de démonstration, un seul modèle, règle écrite en connaissant l'échec du premier jugement.
+
+## Dictionnaire de `ventes` : règle écrite avant la mesure (27 décembre 2026)
+
+**Ce qui change.** Le nouveau dictionnaire dit d'abord ce qui se filtre (euros et unités) et ce qui ne
+se filtre pas (comptages), et donne des modèles de requête. Une contradiction a été corrigée avant la
+mesure : l'exemple « les commandes qui contiennent… » comptait en écartant les annulées. Tous les
+chiffres du fichier ont été revérifiés sur la base.
+
+**Mesure.** Application publiée (`a49c7f8`), `filtre_des_sommes` actif. Seul `ventes.md` diffère : ancien
+(A), nouveau (B). 64 questions neuves sur `ventes` : 36 sur des euros ou des unités, dont 6 demandent
+aussi un comptage, et 28 comptages en témoins. Deux passages, soit **256 réponses**, 45 minutes au plus.
+Questions, valeurs et scripts : `questions_dictionnaire_ventes.py`, `mesurer_dictionnaire_ventes.sh`,
+`decision_dictionnaire_ventes.py`.
+
+**Retenu si tout est vrai**, l'écart étant B moins A ; une réponse avertie mais fausse compte comme
+fausse :
+
+1. 256 réponses sur 256 ;
+2. sur les 64 questions, pas moins de justes (écart de 0 point ou plus) ;
+3. sur les 64 questions, pas plus de fausses (écart de 0 point ou moins) ;
+4. témoins : si le gain est prouvé sur les 36 questions de sommes (borne basse des justes, à 95 %,
+   au-dessus de zéro), 4 points au plus de justes perdues ou de fausses en plus ; sinon, **aucune**.
+
+**Écarté sinon.** Limite connue d'avance : avec cette taille, un petit effet ne se prouve pas, et une
+seule réponse de témoin pèse 1,8 point.
