@@ -1367,3 +1367,38 @@ Une commande, relancée elle reprend : `bash scripts/mesurer_periodes.sh`.
 - **Ce que la note apporte ici : les 8 réponses à période en partie absente.** Sur les 40 autres, le
   modèle disait déjà l'absence. L'erreur qu'elle vise (11 réponses gardées) n'est pas réapparue.
 - Les 3 réponses sans note n'ont pas lancé de requête ; elles disent l'absence elles-mêmes.
+
+## Second calcul séparé : essayé, refusé (27 décembre 2026)
+
+**Essayé.** Refaire chaque requête dans une conversation neuve, comparer les deux résultats, avertir
+l'utilisateur s'ils diffèrent. 100 questions neuves, deux passages, règle écrite avant : attraper au
+moins un tiers des réponses fausses, avertir moins de 10 % des justes.
+
+| | Résultat |
+|---|---|
+| Réponses fausses averties | 20 sur 31 (64,5 %) |
+| Réponses justes averties | **81 sur 151 (53,6 %)** |
+| Coût par réponse | 3,5 s et 3 600 jetons de plus |
+
+**Raison du refus.** La seconde requête se trompe plus souvent que la première : l'avertissement tombe
+presque autant sur le juste que sur le faux. Le code n'est pas publié.
+
+## Contrôle des pourcentages : essayé, refusé (27 décembre 2026)
+
+**Essayé.** Lire chaque rapport de la requête, sans modèle : des commandes distinctes divisées par des
+lignes, un total filtré par la condition de la partie, une part toujours égale à 100 %. La requête
+repart une fois au modèle avec la raison ; s'il insiste, la réponse porte un avertissement.
+
+50 pourcentages et 25 témoins neufs, deux passages, 300 réponses. Règle écrite avant : la baisse des
+réponses fausses doit être prouvée (borne à 95 % sous zéro).
+
+| | Version publiée | Avec le contrôle | Écart, bornes à 95 % |
+|---|---|---|---|
+| Pourcentages justes, sur 100 | 49 | 56 | +7 points (de −3 à +18) |
+| Pourcentages faux sans avertissement | 37 | 31 | **−6 points (de −17 à +5)** |
+| Témoins justes, sur 50 | 39 | 42 | +6 points (de −2 à +16) |
+
+**Raison du refus.** La baisse peut être due au hasard. La faute la plus fréquente est ailleurs :
+compter des lignes des deux côtés quand la question porte sur des commandes (8,4 % au lieu de
+21,7 %). Le message de renvoi y poussait sans doute, car il proposait aussi la forme par lignes. Le
+code n'est pas publié.
