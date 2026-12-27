@@ -273,6 +273,27 @@ def empreinte(questions: list[dict]) -> dict[str, str]:
     }
 
 
+def second_refuse(nom: str, sortie: Path, combien: int) -> str:
+    """Pourquoi ce modèle n'a pas droit au second passage ; vide s'il y a droit."""
+    ecart = FICHES[nom].get("second_si_a")
+    if ecart is None:
+        return ""
+    justes = {}
+    for autre, fiche in FICHES.items():
+        premier = [r for r in lire_lignes(sortie / f"{autre}.jsonl") if r["passage"] == 1]
+        if autre != "petit" and fiche["classe"] and len(premier) == combien:
+            justes[autre] = sum(classe(r) == "juste" for r in premier)
+    if nom not in justes:
+        return "premier passage incomplet"
+    meilleur = max(justes, key=justes.get)
+    if justes[meilleur] - justes[nom] <= ecart:
+        return ""
+    return (
+        f"arrêté après un passage : {justes[nom]} justes, {justes[meilleur]} pour {meilleur}, "
+        f"plus de {ecart} questions d'écart"
+    )
+
+
 def poser(args: argparse.Namespace) -> None:
     fiche = FICHES[args.nom]
     en_ligne = "prix" in fiche
@@ -290,6 +311,10 @@ def poser(args: argparse.Namespace) -> None:
     questions = json.loads(args.questions.read_text(encoding="utf-8"))
     for q in questions:  # avant les fils : charger un jeu touche un dictionnaire partagé
         jeu(q["jeu"])
+    if (args.passage or args.passages) > 1 and (
+        refus := second_refuse(args.nom, args.sortie, len(questions))
+    ):
+        sys.exit(f"{args.nom} : {refus}")
     releve = args.sortie / f"{args.nom}.jsonl"
     verrous = [verrouiller(args.sortie / "verrous" / args.nom, f"{args.nom} tourne déjà.")]
     pannes = args.sortie / "pannes" / f"{args.nom}.jsonl"
@@ -456,7 +481,8 @@ def etat(args: argparse.Namespace) -> None:
                 if all("debut" in r for r in faites if r["passage"] == passage)
                 else (" ; sans trace complète")
             )
-            suite = f"bash scripts/mesurer_modeles.sh reprendre {nom} {passage}"
+            refus = second_refuse(nom, args.sortie, len(questions)) if passage == 2 else ""
+            suite = refus or f"bash scripts/mesurer_modeles.sh reprendre {nom} {passage}"
             print(
                 f"{nom:24} passage {passage} : {len(du):2} faites, {len(questions) - len(du):2} à "
                 f"faire dont {len(panne)} en panne, {cout:.3f} ${trace}"

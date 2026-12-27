@@ -73,11 +73,14 @@ coût de chaque requête est réservé avant l'envoi, le coût réel est journal
 local peuvent tourner à côté. Limite connue : si le banc est tué, les appels en vol à cet instant
 (trois au plus) peuvent être facturés sans figurer au journal.
 
-**Deux passages pour tous**, Muse compris. Ordre payant : premiers passages de Qwen3.8-27B, DeepSeek et
-Muse ; puis seconds passages de Qwen4, Inkling, Qwen3.8, DeepSeek et Muse. Nemotron gratuit : un passage
-par jour. Chaque modèle est d'abord essayé sur une question hors tirage (outils, fournisseur, réflexion,
-coût). Qwen3.8 passe par Inferact vLLM (nvfp4), sinon ModelRun (fp4) : Darkbloom refuse la description
-des outils de l'agent pour deux autres modèles.
+**Deux passages pour tous**, sauf Muse, sous condition. Ordre payant : premiers passages de Qwen3.8-27B,
+DeepSeek et Muse ; puis seconds passages de Qwen4, Inkling, Qwen3.8, DeepSeek et Muse. Muse coûte à lui
+seul la moitié du budget : il ne fait son second passage que si, au premier, il est à 2 questions
+justes ou moins du meilleur candidat classé dont le premier passage est complet à ce moment-là. Sinon
+il s'arrête là, et `etat` le dit. Nemotron gratuit : un passage par jour. Chaque modèle est d'abord
+essayé sur une question hors tirage (outils, fournisseur, réflexion, coût). Qwen3.8 passe par Inferact
+vLLM (nvfp4), sinon ModelRun (fp4) : Darkbloom refuse la description des outils de l'agent pour deux
+autres modèles.
 
 Les passages déjà faits du petit, de Gemma 26B, de Qwen4 et d'Inkling restent valables, **sans trace
 complète** : réponses, verdicts, SQL et coût sont gardés, pas les requêtes ni les réponses brutes. Les
@@ -114,6 +117,10 @@ ou un passage incomplet, le résultat est dit provisoire.
 candidats que le test du signe ne sépare pas à 5 %, le moins gourmand en mémoire l'emporte. Un
 candidat qui donne plus de fausses sans avertissement que le petit n'est pas recommandé. Le ou les
 deux meilleurs sont à confirmer en local, compressés, avant toute mise en service.
+
+**Vitesse.** Elle décrit ; elle ne départage que deux candidats à justesse égale, après la mémoire. En
+ligne, c'est la vitesse du fournisseur, pas celle de la carte. Celle qui compte sera mesurée en local,
+sur les finalistes.
 
 **Échecs restants.** Ceux de Gemma 26B et du meilleur candidat sont lus en entier et rangés dans une
 seule case : erreur du modèle ; défaut de l'agent (consigne, contrôle, étape perdue) ; document de la
