@@ -72,6 +72,10 @@ DeepSeek, qui suffit pour un premier classement ; un second passage dans le mêm
 reste ; enfin Muse, une seule fois, le plus cher et le moins prévisible puisqu'il réfléchit. Il ne
 commence que s'il reste 1 dollar, pour environ 0,70 attendu.
 
+Le 27 décembre au soir, il ne reste que 0,18 dollar : arrêt à 0,17, un passage de Nemotron gratuit,
+de Qwen4 puis d'Inkling. Les autres attendent. Chaque modèle est d'abord essayé sur une question hors
+tirage (outils, fournisseur, réflexion, coût).
+
 **Version gratuite.** Nemotron passe par sa version gratuite (Nvidia, nvfp4, 20 requêtes par minute)
 si la clé a droit à 1 000 requêtes gratuites par jour, sinon par la version payante ; jamais les deux
 dans un même relevé. Le fournisseur gratuit peut garder les requêtes, sans `data_collection: deny` :

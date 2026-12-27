@@ -38,7 +38,7 @@ from pathlib import Path
 import httpx
 import mesure_questions_en_etapes as etapes
 from decision_filtre import classe, ecart
-from guichet import Guichet, lire_la_cle
+from guichet import PLAFOND, Guichet, lire_la_cle
 from pydantic_ai.exceptions import ModelAPIError, ModelHTTPError
 
 from data_analyst_agent.agents.inference.registry import Registry
@@ -250,7 +250,7 @@ def poser(args: argparse.Namespace) -> None:
     if deja - {fiche.get("fournisseur") or "local"}:
         sys.exit(f"{args.nom} : relevé commencé chez {deja}, un seul fournisseur par modèle.")
     guichet = Guichet(
-        args.sortie / "depenses.jsonl", fiche.get("prix"), credit, fiche.get("par_minute")
+        args.journal, fiche.get("prix"), credit, fiche.get("par_minute"), args.plafond
     )
     if en_ligne:
         print(
@@ -470,6 +470,10 @@ def main() -> None:
     p.add_argument("--passage", type=int, help="poser ce seul passage")
     p.add_argument("--en-parallele", type=int, default=1)
     p.add_argument("--attente", type=float, default=600, help="secondes par appel au modèle")
+    p.add_argument(
+        "--plafond", type=float, default=PLAFOND, help="dollars, tout le journal compris"
+    )
+    p.add_argument("--journal", type=Path, default=Path("var/modeles/depenses.jsonl"))
     p.add_argument("--jusqu-a", help="HH:MM ; aucune question ne commence après")
     p.add_argument("--questions", type=Path, default=TIRAGE)
     p.add_argument("--sortie", type=Path, default=Path("var/modeles"))

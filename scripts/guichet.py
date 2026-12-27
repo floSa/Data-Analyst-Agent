@@ -46,6 +46,7 @@ class Guichet:
         prix: dict | None,
         credit: float | None,
         par_minute: int | None = None,
+        plafond: float = PLAFOND,
     ) -> None:
         """``prix`` en dollars par million de jetons ; absent, le modèle est local et gratuit."""
         self.journal, self.prix = journal, prix
@@ -57,7 +58,7 @@ class Guichet:
         self.arret = ""
         self.fournisseurs: Counter = Counter()
         self.depense = self.deja_depense()
-        self.plafond = PLAFOND if credit is None else min(PLAFOND, self.depense + credit)
+        self.plafond = plafond if credit is None else min(plafond, self.depense + credit)
 
     def deja_depense(self) -> float:
         if not self.journal.exists():
@@ -128,6 +129,7 @@ class Guichet:
             "cout": cout,
             "lus": usage.get("prompt_tokens"),
             "ecrits": usage.get("completion_tokens"),
+            "reflexion": (usage.get("completion_tokens_details") or {}).get("reasoning_tokens"),
         }
         with self.journal.open("a") as fichier:
             fichier.write(json.dumps(ligne) + "\n")
