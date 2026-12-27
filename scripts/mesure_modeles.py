@@ -588,10 +588,37 @@ def face_a_face(a: list[dict], b: list[dict]) -> tuple[list, list, list]:
     )
 
 
+def vitesse(appels: list[dict], en_ligne: bool) -> str:
+    """La vitesse d'un passage, d'après ses appels gardés ; une réponse en erreur ne compte pas."""
+    bons = [a for a in appels if a["code"] == 200 and a.get("ecrits")]
+    if not bons:
+        return "vitesse : pas de trace"
+    questions = len({a["essai"] for a in bons})
+    texte = (
+        f"médiane {statistics.median(a['secondes'] for a in bons):.1f} s par appel, "
+        f"{len(bons) / questions:.1f} appels par question"
+    )
+    if en_ligne:
+        debit = sum(a["ecrits"] for a in bons) / sum(a["secondes"] for a in bons)
+        return (
+            f"{texte}, {debit:.0f} jetons écrits par seconde, attente comprise "
+            "(vitesse du fournisseur, pas celle de votre carte)"
+        )
+    temps = [a["reponse"]["timings"] for a in bons if "timings" in a["reponse"]]
+    if not temps:
+        return texte
+    lus, ecrits = (
+        1000 * sum(t[f"{quoi}_n"] for t in temps) / sum(t[f"{quoi}_ms"] for t in temps)
+        for quoi in ("prompt", "predicted")
+    )
+    return f"{texte}, {lus:.0f} jetons lus et {ecrits:.0f} écrits par seconde sur cette machine"
+
+
 def comparer(args: argparse.Namespace) -> None:
     releves = {nom: lire_lignes(args.sortie / f"{nom}.jsonl") for nom in args.noms}
     reference, *autres = args.noms
     for nom, lot in releves.items():
+        echanges, _ = lire_echanges(args.sortie / "echanges" / f"{nom}.jsonl.gz")
         for passage in sorted({r["passage"] for r in lot}):
             du = [r for r in lot if r["passage"] == passage]
             vus = Counter(classe(r) for r in du)
@@ -606,6 +633,10 @@ def comparer(args: argparse.Namespace) -> None:
                 f"{sum(r['jetons_ecrits'] for r in du)} écrits, "
                 f"{sum(r.get('cout_reel', r['cout_affiche']) for r in du):.3f} $ ; "
                 f"plus grosse requête {max(r['plus_grosse_requete'] for r in du)}"
+            )
+            gardes = {r.get("essai") for r in du}
+            print(
+                "   ", vitesse([a for a in echanges if a["essai"] in gardes], "prix" in FICHES[nom])
             )
             genres = {g: [classe(r) for r in du if r["genre"] == g] for g in GENRES}
             print("   ", ", ".join(f"{g} {c.count('juste')}/{len(c)}" for g, c in genres.items()))
