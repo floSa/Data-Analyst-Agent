@@ -1574,3 +1574,33 @@ fausse :
 
 **Écarté sinon.** Limite connue d'avance : avec cette taille, un petit effet ne se prouve pas, et une
 seule réponse de témoin pèse 1,8 point.
+
+## Dictionnaire de `ventes` : RETENU, sans gain prouvé (27 décembre 2026)
+
+256 réponses en 28 minutes ([décision](mesures/dictionnaire-ventes-2026-12-27/decision.txt)). Les quatre
+conditions sont tenues.
+
+| | Ancien (A) | Nouveau (B) | B moins A, bornes à 95 % |
+|---|---|---|---|
+| Sommes justes, sur 72 | 50 | 57 | +9,7 points (de −2,8 à +22,2) |
+| Sommes fausses | 16 | 14 | −2,8 (de −15,3 à +8,3) |
+| Sommes sans réponse | 6 | 1 | −6,9 (de −15,3 à 0) |
+| Comptages justes, sur 56 | 50 | 53 | +5,4 (de −1,8 à +14,3) |
+| Comptages faux | 6 | 3 | −5,4 (de −14,3 à +1,8) |
+| Ensemble juste, sur 128 | 100 | 110 | +7,8 (de 0 à +16,4) |
+
+**À savoir :**
+
+- **Le gain n'est pas prouvé** : toutes les bornes touchent ou passent zéro. La règle demandait, dans ce
+  cas, aucune perte sur les témoins : il n'y en a pas.
+- **Le modèle `EXISTS` semble servir** : `montant-avec-ville`, `echappee-les-deux`, `charrette-les-deux`
+  passent de faux à juste, aux deux passages.
+- **« Deux requêtes » pour un nombre et un montant n'est pas suivi** : `rennes-les-deux`,
+  `avril-les-deux` et `magasins-t1-les-deux` restent faux six fois sur six.
+- **Deux questions se dégradent**, aux deux passages : `velos-fevrier` (familles mal choisies) et
+  `montant-antivol-s2` (second semestre pris à partir de juin).
+- Une réponse de A est perdue sur une erreur du service (`ca-juin`) ; sans elle, le verdict est le même.
+- **Défaut du code, vu ici et non corrigé** : le contrôle `filtre_des_sommes` se tait quand la requête
+  joint plusieurs tables et que la colonne sommée n'a pas d'alias (`SUM(montant_total_eur)` et non
+  `SUM(c.montant_total_eur)`). `rennes-les-deux` sert ainsi 61 157 € au lieu de 53 789 €, sans
+  avertissement, avec les deux dictionnaires.

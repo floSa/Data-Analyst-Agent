@@ -1,0 +1,534 @@
+[
+ {
+  "question": "n-mai",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Nous avons reçu **20 commandes** en mai 2025.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"count\"], \"rows\": [[20]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COUNT(*) FROM commandes WHERE date_commande >= '2025-05-01' AND date_commande < '2025-06-01'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 14840
+ },
+ {
+  "question": "n-grossistes",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Nos grossistes ont passé **36 commandes** au total.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"count\"], \"rows\": [[36]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COUNT(*) FROM commandes c\nJOIN clients cl ON c.client_id = cl.client_id\nWHERE cl.canal = 'grossiste'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 16023
+ },
+ {
+  "question": "n-pedalier",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le client pedalier-online.fr a passé **13 commandes**.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"count\"], \"rows\": [[13]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : chercher_une_source, schema_d_une_source — la question demande un calcul — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COUNT(*) FROM commandes c\nJOIN clients cl ON c.client_id = cl.client_id\nWHERE cl.raison_sociale = 'pedalier-online.fr'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 9,
+  "duree_ms": 19123
+ },
+ {
+  "question": "n-lignes-fevrier",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "33 lignes de commande ont été enregistrées en février 2025.",
+  "tableaux": [
+   "{\"columns\": [\"count\"], \"rows\": [[33]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COUNT(*) FROM lignes_commande l\nJOIN commandes o ON o.commande_id = l.commande_id\nWHERE o.date_commande >= '2025-02-01' AND o.date_commande < '2025-03-01'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 14595
+ },
+ {
+  "question": "n-lignes-accessoires",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "134 lignes de commande portent sur un accessoire.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> **8 vélos** (`VEL-01` à `VEL-08`) et **4 accessoires** (`ACC-01` à `ACC-04`). Les vélos sont fabriqués à l'atelier ; les accessoires sont **achetés à un fournisseur** et revendus tels quels. C'est pour cela que `production` n'en connaît que 8 là où cette source en connaît 12 : l'écart est un fait du métier, pas une donnée manquante.",
+  "tableaux": [
+   "{\"columns\": [\"count\"], \"rows\": [[134]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COUNT(*) FROM lignes_commande l\nJOIN produits p ON p.produit_id = l.produit_id\nWHERE p.famille = 'accessoire'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 11507
+ },
+ {
+  "question": "n-avec-casque",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "29 commandes comprennent un Casque Coquille.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"count\"], \"rows\": [[29]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COUNT(DISTINCT l.commande_id) \nFROM lignes_commande l\nJOIN produits p ON p.produit_id = l.produit_id\nWHERE p.libelle = 'Casque Coquille'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 15626
+ },
+ {
+  "question": "n-ville-magasins",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Il y a **58 commandes** dans le canal magasin qui comprennent au moins un vélo de la famille ville.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> `ville` : Ville du revendeur.\n> `canal` : `magasin` (détaillant physique), `grossiste`, `en ligne`.\n> **Ne joindre QUE ce dont on a besoin.** Un chiffre d'affaires ou un panier moyen par client ou par canal se calcule sur `commandes` et `clients` seules.\n> `famille` : `ville`, `tout-terrain`, `route`, `utilitaire`, `accessoire`.\n> **Toute somme ou moyenne d'euros ou d'unités : `statut <> 'ANN'`.** Chiffre d'affaires, recette, panier moyen, unités vendues ou expédiées, au total comme par produit ou par famille. `statut` vit dans `commandes` : quand la question descend au produit, il faut **joindre `commandes`** pour pouvoir filtrer.\n> **L'exception :** le chiffre d'affaires **par produit, famille ou référence**. On somme alors `montant_ligne_eur`, **jamais** `montant_total_eur`.\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"count\"], \"rows\": [[58]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COUNT(DISTINCT c.commande_id) \nFROM commandes c\nJOIN lignes_commande l ON l.commande_id = c.commande_id\nJOIN produits p ON p.produit_id = l.produit_id\nWHERE c.client_id IN (SELECT client_id FROM clients WHERE canal = 'magasin')\n  AND p.famille = 'ville'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 8,
+  "duree_ms": 19763
+ },
+ {
+  "question": "n-plus-20000",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "15 commandes dépassent 20 000 euros.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"count\"], \"rows\": [[15]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COUNT(*) FROM commandes WHERE montant_total_eur > 20000",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 8909
+ },
+ {
+  "question": "n-trois-lignes",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "95 commandes ont au moins trois lignes.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"nb_commandes\"], \"rows\": [[95]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COUNT(*) AS nb_commandes\nFROM commandes c\nWHERE (\n    SELECT COUNT(*) \n    FROM lignes_commande l \n    WHERE l.commande_id = c.commande_id\n) >= 3",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 13901
+ },
+ {
+  "question": "part-en-ligne",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Selon les données de la source, **24,4 %** des commandes arrivent par le canal en ligne.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> `canal` : `magasin` (détaillant physique), `grossiste`, `en ligne`.\n> **Ne joindre QUE ce dont on a besoin.** Un chiffre d'affaires ou un panier moyen par client ou par canal se calcule sur `commandes` et `clients` seules.\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"pourcentage_en_ligne\"], \"rows\": [[24.4]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT ROUND(COUNT(*) FILTER (WHERE c.canal = 'en ligne') * 100.0 / COUNT(*), 1) AS pourcentage_en_ligne\nFROM commandes o\nJOIN clients c ON c.client_id = o.client_id",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 16632
+ },
+ {
+  "question": "part-avec-route",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Selon le dictionnaire de la source, 70 commandes sur les 180 totales contiennent un vélo de famille « route », soit **38,9 %**.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> `famille` : `ville`, `tout-terrain`, `route`, `utilitaire`, `accessoire`.\n> **Toute somme ou moyenne d'euros ou d'unités : `statut <> 'ANN'`.** Chiffre d'affaires, recette, panier moyen, unités vendues ou expédiées, au total comme par produit ou par famille. `statut` vit dans `commandes` : quand la question descend au produit, il faut **joindre `commandes`** pour pouvoir filtrer.\n> **L'exception :** le chiffre d'affaires **par produit, famille ou référence**. On somme alors `montant_ligne_eur`, **jamais** `montant_total_eur`.\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"pourcentage\"], \"rows\": [[38.9]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT ROUND(70.0 / 180 * 100, 1) AS pourcentage",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 16928
+ },
+ {
+  "question": "clients-janvier",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "En janvier 2025, **9 clients** différents ont passé commande.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> `clients` — 18 lignes\n> **Tout comptage de commandes, de lignes ou de clients, et toute part de ces comptages : AUCUN filtre.** Les 180 commandes ont été reçues, quel que soit leur statut et le mot employé (bons, affaires, dossiers). Filtrer sans raison coûte aussi cher qu'oublier. Seule exception : la question nomme elle-même un statut (« livrées », « annulées »).",
+  "tableaux": [
+   "{\"columns\": [\"count\"], \"rows\": [[9]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COUNT(DISTINCT c.client_id) \nFROM commandes c\nWHERE EXTRACT(MONTH FROM c.date_commande) = 1 \n  AND EXTRACT(YEAR FROM c.date_commande) = 2025",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 8,
+  "duree_ms": 18048
+ },
+ {
+  "question": "clients-charrette",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "17 clients ont commandé un Vélo cargo Charrette.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> `clients` — 18 lignes\n> **Tout comptage de commandes, de lignes ou de clients, et toute part de ces comptages : AUCUN filtre.** Les 180 commandes ont été reçues, quel que soit leur statut et le mot employé (bons, affaires, dossiers). Filtrer sans raison coûte aussi cher qu'oublier. Seule exception : la question nomme elle-même un statut (« livrées », « annulées »).",
+  "tableaux": [
+   "{\"columns\": [\"count\"], \"rows\": [[17]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COUNT(DISTINCT c.client_id) \nFROM clients c\nJOIN commandes co ON co.client_id = c.client_id\nJOIN lignes_commande lc ON lc.commande_id = co.commande_id\nJOIN produits p ON p.produit_id = lc.produit_id\nWHERE p.libelle = 'Vélo cargo Charrette'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 13065
+ },
+ {
+  "question": "n-annulees-s2",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "5 commandes ont été annulées au second semestre 2025.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"count\"], \"rows\": [[5]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COUNT(*) \nFROM commandes \nWHERE date_commande >= '2025-07-01' AND date_commande < '2026-01-01' \n  AND statut = 'ANN'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 13688
+ },
+ {
+  "question": "n-livrees-magasins",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "67 commandes du canal magasin ont été livrées.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> `canal` : `magasin` (détaillant physique), `grossiste`, `en ligne`.\n> **Ne joindre QUE ce dont on a besoin.** Un chiffre d'affaires ou un panier moyen par client ou par canal se calcule sur `commandes` et `clients` seules.\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"count\"], \"rows\": [[67]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COUNT(*) \nFROM commandes c\nJOIN clients cl ON c.client_id = cl.client_id\nWHERE cl.canal = 'magasin' AND c.statut = 'LIV'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 11228
+ },
+ {
+  "question": "n-expediees-grossistes",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Il y a **12 commandes** de grossistes qui sont expédiées mais pas encore livrées.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"count\"], \"rows\": [[12]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COUNT(*) \nFROM commandes c\nJOIN clients cl ON c.client_id = cl.client_id\nWHERE cl.canal = 'grossiste' \n  AND c.statut = 'EXP'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 11839
+ },
+ {
+  "question": "part-annulees-magasins",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le pourcentage de commandes annulées du canal magasin est de **9,0 %** (9 commandes annulées sur 100 commandes totales), selon le dictionnaire de la source qui définit le statut 'ANN' comme « Annulée avant expédition — rien n'est parti, rien n'est facturé ».\n\nCe qu'en dit le dictionnaire de `ventes` :\n> `canal` : `magasin` (détaillant physique), `grossiste`, `en ligne`.\n> **Ne joindre QUE ce dont on a besoin.** Un chiffre d'affaires ou un panier moyen par client ou par canal se calcule sur `commandes` et `clients` seules.\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"total\", \"annulees\"], \"rows\": [[100, 9]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT \n    COUNT(*) AS total,\n    SUM(CASE WHEN statut = 'ANN' THEN 1 ELSE 0 END) AS annulees\nFROM commandes o\nJOIN clients c ON c.client_id = o.client_id\nWHERE c.canal = 'magasin'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 25154
+ },
+ {
+  "question": "lignes-par-commande-magasins",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "La commande du canal magasin compte en moyenne **2,60** lignes.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> `canal` : `magasin` (détaillant physique), `grossiste`, `en ligne`.\n> **Ne joindre QUE ce dont on a besoin.** Un chiffre d'affaires ou un panier moyen par client ou par canal se calcule sur `commandes` et `clients` seules.",
+  "tableaux": [
+   "{\"columns\": [\"moyenne_lignes\"], \"rows\": [[2.6]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT AVG(lignes.counte) AS moyenne_lignes\nFROM (\n    SELECT commande_id, COUNT(*) AS counte\n    FROM lignes_commande\n    GROUP BY commande_id\n) lignes\nJOIN commandes c ON c.commande_id = lignes.commande_id\nWHERE c.client_id IN (SELECT client_id FROM clients WHERE canal = 'magasin')",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 14594
+ },
+ {
+  "question": "n-mois-record",
+  "tirage": 1,
+  "verdict": "faux",
+  "phrase_seule": false,
+  "pourquoi": "22 absent",
+  "reponse": "Le mois avec le plus de commandes est le 28 décembre 2025, et nous avons reçu **3 commandes** ce jour-là.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"nbre_commandes\"], \"rows\": [[3]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COUNT(*) as nbre_commandes\nFROM commandes\nWHERE date_commande::text = '2025-12-28'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 17817
+ },
+ {
+  "question": "n-nantes",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Il y a **15 commandes** provenant de clients nantais.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> `clients` — 18 lignes\n> **Tout comptage de commandes, de lignes ou de clients, et toute part de ces comptages : AUCUN filtre.** Les 180 commandes ont été reçues, quel que soit leur statut et le mot employé (bons, affaires, dossiers). Filtrer sans raison coûte aussi cher qu'oublier. Seule exception : la question nomme elle-même un statut (« livrées », « annulées »).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"count\"], \"rows\": [[15]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COUNT(*) FROM commandes c\nJOIN clients cl ON c.client_id = cl.client_id\nWHERE cl.ville = 'Nantes'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 10491
+ },
+ {
+  "question": "clients-plus-de-dix",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Six clients ont passé plus de dix commandes.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> `clients` — 18 lignes\n> **Tout comptage de commandes, de lignes ou de clients, et toute part de ces comptages : AUCUN filtre.** Les 180 commandes ont été reçues, quel que soit leur statut et le mot employé (bons, affaires, dossiers). Filtrer sans raison coûte aussi cher qu'oublier. Seule exception : la question nomme elle-même un statut (« livrées », « annulées »).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"nb_clients\"], \"rows\": [[6]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COUNT(*) AS nb_clients\nFROM (\n    SELECT c.raison_sociale, COUNT(o.commande_id) AS nb_commandes\n    FROM clients c\n    JOIN commandes o ON o.client_id = c.client_id\n    GROUP BY c.raison_sociale\n    HAVING COUNT(o.commande_id) > 10\n) AS subq",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 16152
+ },
+ {
+  "question": "n-sans-accessoire",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "75 commandes ne comprennent aucun accessoire.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> **8 vélos** (`VEL-01` à `VEL-08`) et **4 accessoires** (`ACC-01` à `ACC-04`). Les vélos sont fabriqués à l'atelier ; les accessoires sont **achetés à un fournisseur** et revendus tels quels. C'est pour cela que `production` n'en connaît que 8 là où cette source en connaît 12 : l'écart est un fait du métier, pas une donnée manquante.\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"count\"], \"rows\": [[75]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COUNT(*) \nFROM commandes c\nWHERE NOT EXISTS (\n    SELECT 1 \n    FROM lignes_commande l\n    JOIN produits p ON p.produit_id = l.produit_id\n    WHERE l.commande_id = c.commande_id \n      AND p.famille = 'accessoire'\n)",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 19418
+ },
+ {
+  "question": "n-moins-1000",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Selon les données de la source, **16 commandes** font moins de 1 000 euros.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"count\"], \"rows\": [[16]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COUNT(*) FROM commandes WHERE montant_total_eur < 1000",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 11400
+ },
+ {
+  "question": "produits-septembre",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "En septembre 2025, **12 produits différents** ont été commandés. Cela correspond à l'ensemble du catalogue (8 vélos et 4 accessoires), car tous les produits disponibles ont fait l'objet d'au moins une commande durant ce mois.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"nombre_produits_différents\"], \"rows\": [[12]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COUNT(DISTINCT l.produit_id) AS nombre_produits_différents\nFROM lignes_commande l\nJOIN commandes o ON o.commande_id = l.commande_id\nWHERE o.date_commande >= '2025-09-01' AND o.date_commande < '2025-10-01'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 14661
+ },
+ {
+  "question": "n-lignes-cinq",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Il y a **206 lignes de commande** portant sur au moins cinq unités.",
+  "tableaux": [
+   "{\"columns\": [\"count\"], \"rows\": [[206]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COUNT(*) FROM lignes_commande WHERE quantite >= 5",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 11738
+ },
+ {
+  "question": "n-bons-aout",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "22 bons de commande ont été enregistrés en août 2025.",
+  "tableaux": [
+   "{\"columns\": [\"count\"], \"rows\": [[22]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COUNT(*) \nFROM commandes \nWHERE date_commande >= '2025-08-01' AND date_commande < '2025-09-01'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 14453
+ },
+ {
+  "question": "n-dossiers-t3",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Les magasins ont ouvert **28 dossiers de vente** entre juillet et septembre 2025.",
+  "tableaux": [
+   "{\"columns\": [\"count\"], \"rows\": [[28]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COUNT(*) \nFROM commandes c\nJOIN clients cl ON c.client_id = cl.client_id\nWHERE c.date_commande >= '2025-07-01' \n  AND c.date_commande < '2025-10-01'\n  AND cl.canal = 'magasin'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 15972
+ },
+ {
+  "question": "n-affaires-lyon",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Nous avons conclu **21 commandes** avec des clients lyonnais.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> `clients` — 18 lignes\n> **Tout comptage de commandes, de lignes ou de clients, et toute part de ces comptages : AUCUN filtre.** Les 180 commandes ont été reçues, quel que soit leur statut et le mot employé (bons, affaires, dossiers). Filtrer sans raison coûte aussi cher qu'oublier. Seule exception : la question nomme elle-même un statut (« livrées », « annulées »).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"count\"], \"rows\": [[21]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COUNT(*) \nFROM commandes c\nJOIN clients cl ON c.client_id = cl.client_id\nWHERE cl.ville = 'Lyon'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 11029
+ }
+]
