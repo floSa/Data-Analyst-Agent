@@ -60,7 +60,7 @@ from data_analyst_agent.agents.retrieval.croisement import (
     ouvrir_le_croisement,
     prefixer,
 )
-from data_analyst_agent.agents.retrieval.etapes import decouper
+from data_analyst_agent.agents.retrieval.etapes import decouper, demande_du_code
 from data_analyst_agent.agents.retrieval.faits import ReglagesDuReleve, RelevesDuCatalogue
 from data_analyst_agent.agents.retrieval.sql import QueryResult
 from data_analyst_agent.config import Settings, get_settings
@@ -1364,13 +1364,15 @@ class Orchestrator:
         return self._proposer(ctx)
 
     def _regle_completer_par_la_prediction(self, plan: Plan, ctx: PlanContext) -> str | None:
-        """``query`` alors que la question demande AUSSI une prédiction : on fait les deux.
+        """``query`` ou ``analyze`` quand la question veut AUSSI une prédiction : les deux.
 
-        Classée « requête », elle rendait la donnée réelle, et le modèle de langage écrivait de
+        Classée ainsi, elle rendait la donnée réelle, et le modèle de langage écrivait de
         lui-même que « le modèle la retrouve », sans que rien n'ait été prédit. La source doit
         déclarer les colonnes d'un seul modèle du registre : sinon, on ne devine pas lequel.
         """
-        if plan.capability != "query" or plan.sources or not demande_les_deux(ctx.question):
+        if plan.capability not in ("query", "analyze") or plan.sources:
+            return None
+        if not demande_les_deux(ctx.question) or demande_du_code(ctx.question):
             return None
         for source in ctx.catalogue_declare.sources:
             modeles = [d for d in source.features if d in self.registry.datasets]

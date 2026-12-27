@@ -14,6 +14,7 @@ import pytest
 from data_analyst_agent.agents.inference.reel import demande_les_deux
 from data_analyst_agent.agents.inference.registry import Registry
 from data_analyst_agent.agents.retrieval.catalog import Catalog, FileSource
+from data_analyst_agent.agents.retrieval.etapes import demande_du_code
 from data_analyst_agent.config import Settings
 from data_analyst_agent.orchestrator.graph import ChatAnswer, Orchestrator
 from data_analyst_agent.orchestrator.plan import Plan
@@ -33,7 +34,7 @@ def poser(
     chemin = tmp_path / "releves.csv"
     chemin.write_text(contenu, encoding="utf-8")
     plan = {"capability": "fetch_then_predict", "source": "releves"} | plan
-    if plan["capability"] != "query":
+    if plan["capability"] == "fetch_then_predict":
         plan["dataset"] = dataset
     llm = (
         ScriptedLLM()
@@ -192,14 +193,15 @@ def test_des_valeurs_inventees_par_le_plan_ne_remplacent_pas_la_ligne(tmp_path: 
     assert "Prédiction (iris) : setosa" in reponse.answer
 
 
-def test_une_requete_seule_est_completee_par_la_prediction(tmp_path: Path):
+@pytest.mark.parametrize("capacite", ["query", "analyze"])
+def test_une_requete_seule_est_completee_par_la_prediction(tmp_path: Path, capacite: str):
     """Classée « requête », elle recevait un avis sur le modèle sans que rien ne soit prédit."""
     reponse, _ = poser(
         tmp_path,
         LES_DEUX,
         FLEURS,
         "SELECT * FROM releves WHERE id=1",
-        capability="query",
+        capability=capacite,
     )
     assert reponse.plan is not None
     assert reponse.plan.capability == "fetch_then_predict"
@@ -235,3 +237,11 @@ def test_la_donnee_seule_ne_change_pas(tmp_path: Path):
     assert reponse.plan.capability == "query"
     assert "Prédiction" not in reponse.answer
     assert len(json.loads(reponse.artifacts[0].data)["rows"]) == 2
+
+
+def test_une_figure_demandee_reste_une_analyse(tmp_path: Path):
+    """« Trace… » veut du code : la prédiction ligne à ligne ne rendrait pas la figure."""
+    question = "Trace l'espèce réelle et l'espèce prédite de chaque fleur."
+    assert demande_les_deux(question)
+    assert demande_du_code(question)
+    assert not demande_du_code(LES_DEUX)
