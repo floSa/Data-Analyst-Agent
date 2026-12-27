@@ -1,0 +1,553 @@
+[
+ {
+  "question": "pliant",
+  "tirage": 1,
+  "verdict": "faux",
+  "phrase_seule": false,
+  "pourquoi": "26.1 absent",
+  "reponse": "Le Vélo pliant Origami est présent dans **100 %** des commandes, tous statuts confondus.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"pourcentage\"], \"rows\": [[100.0]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT \n    COUNT(DISTINCT c.commande_id) * 100.0 / COUNT(*) AS pourcentage\nFROM commandes c\nJOIN lignes_commande l ON l.commande_id = c.commande_id\nWHERE l.produit_id = 8",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 21477
+ },
+ {
+  "question": "sacoche",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le pourcentage de commandes (tous statuts confondus) comprenant une Sacoche Besace est de **17,8 %**.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"pourcentage\"], \"rows\": [[17.8]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT ROUND(\n    COUNT(DISTINCT CASE WHEN lc.produit_id = 12 THEN lc.commande_id END) * 100.0 / \n    COUNT(DISTINCT lc.commande_id), 1\n) AS pourcentage\nFROM lignes_commande lc",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 8,
+  "duree_ms": 20040
+ },
+ {
+  "question": "antivol",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "La proportion des commandes incluant un Antivol Verrou est de 16,1 %.\n\nÀ noter : « proportion » n'est pas un nom de cette source. `proportion_pourcent` est calculé avec `COUNT(DISTINCT lc.commande_id) * 100.0 / (SELECT COUNT(*) FROM commandes AS c)`.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"proportion_pourcent\"], \"rows\": [[16.11111111111111]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT \n    COUNT(DISTINCT lc.commande_id) * 100.0 / (SELECT COUNT(*) FROM commandes c) AS proportion_pourcent\nFROM lignes_commande lc\nJOIN produits p ON p.produit_id = lc.produit_id\nWHERE p.libelle = 'Antivol Verrou'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 9,
+  "duree_ms": 22726
+ },
+ {
+  "question": "gravel-s2",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Au second semestre 2025, le Gravel Grand Raid était présent dans **23,4 %** des commandes (tous statuts confondus).\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"pourcentage\"], \"rows\": [[23.404255319148938]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT \n    COUNT(DISTINCT CASE WHEN l.produit_id = 6 THEN l.commande_id END) * 100.0 / COUNT(DISTINCT l.commande_id) AS pourcentage\nFROM lignes_commande l\nJOIN commandes c ON c.commande_id = l.commande_id\nWHERE c.date_commande >= '2025-07-01' \n    AND c.date_commande < '2026-01-01'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 10,
+  "duree_ms": 29277
+ },
+ {
+  "question": "vel06",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le pourcentage de commandes (tous statuts confondus) contenant le produit VEL-06 est de **22,2 %**.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"pourcentage\"], \"rows\": [[22.22222222222222]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COUNT(DISTINCT CASE WHEN p.code_produit = 'VEL-06' THEN c.commande_id END) * 100.0 / COUNT(DISTINCT c.commande_id) AS pourcentage\nFROM commandes c\nJOIN lignes_commande l ON l.commande_id = c.commande_id\nJOIN produits p ON l.produit_id = p.produit_id",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 21410
+ },
+ {
+  "question": "vel03-expediees",
+  "tirage": 1,
+  "verdict": "faux",
+  "phrase_seule": false,
+  "pourquoi": "22.9 absent",
+  "reponse": "Le résultat est identique (6.739...), ce qui confirme que le filtre `EXP` exclut déjà les `ANN`. L'ajout explicite de `AND c.statut <> 'ANN'` ne change rien, mais il respecte la règle du dictionnaire telle qu'exigée par le feedback.\n\nArrondi à une décimale : **6.7 %**.\n\nParmi les commandes au statut EXP, le produit VEL-03 représente **6,7 %** du volume total commandé (selon le dictionnaire de la source, les mesures de volume excluent les statuts ANN).\n\nCe qu'en dit le dictionnaire de `ventes` :\n> `statut` : Code de **trois lettres** : `LIV` livrée, `EXP` expédiée, `ANN` annulée. Voir le piège nº 1.\n> 1. `statut` se filtre pour une mesure et pas pour une autre\n> Les trois codes désignent des commandes **également enregistrées** : les 180 lignes sont 180 commandes reçues, quel que soit le statut. Ce qui les distingue n'est pas leur nature, c'est leur **aboutissement commercial** — ce qui est effectivement parti du quai et parti en facturation.\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"pourcentage\"], \"rows\": [[6.739526411657559]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT \n    SUM(CASE WHEN p.code_produit = 'VEL-03' THEN lc.quantite ELSE 0 END) * 100.0 / SUM(lc.quantite) AS pourcentage\nFROM commandes c\nJOIN lignes_commande lc ON lc.commande_id = c.commande_id\nJOIN produits p ON p.produit_id = lc.produit_id\nWHERE c.statut = 'EXP' AND c.statut <> 'ANN'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 12,
+  "duree_ms": 85858
+ },
+ {
+  "question": "vtt",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "42,2 % des commandes (tous statuts confondus) contiennent au moins un vélo tout-terrain.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"pourcentage\"], \"rows\": [[42.22222222222222]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT \n  COUNT(DISTINCT CASE WHEN p.famille = 'tout-terrain' THEN c.commande_id END) * 100.0 / \n  COUNT(DISTINCT c.commande_id) AS pourcentage\nFROM commandes c\nJOIN lignes_commande l ON l.commande_id = c.commande_id\nJOIN produits p ON p.produit_id = l.produit_id",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 9,
+  "duree_ms": 25800
+ },
+ {
+  "question": "vtt-magasin",
+  "tirage": 1,
+  "verdict": "ne sait pas",
+  "phrase_seule": false,
+  "pourquoi": "plafond d'allers-retours, résultat dit non confirmé",
+  "reponse": "10 lignes retournées — voir le tableau ci-dessous.\n\nAvertissement sur ce calcul : le nombre d'allers-retours autorisés a été atteint avant qu'une requête corrigée aboutisse. Ce résultat est le dernier qui ait été obtenu, et il n'a pas été confirmé.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> `canal` : `magasin` (détaillant physique), `grossiste`, `en ligne`.\n> **Règle par défaut : pour toute somme d'argent, ne joindre QUE ce dont on a besoin.** Un chiffre d'affaires par client ou par canal se calcule sur `commandes` seule, jointe à `clients` — `lignes_commande` n'y a rien à faire :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"canal\"], \"rows\": [[\"magasin\"], [\"magasin\"], [\"magasin\"], [\"magasin\"], [\"magasin\"], [\"magasin\"], [\"magasin\"], [\"magasin\"], [\"magasin\"], [\"magasin\"]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT c.canal\nFROM clients c\nWHERE c.canal = 'magasin'",
+   "synthesize : résumé déterministe (multi-lignes)"
+  ],
+  "appels_llm": 13,
+  "duree_ms": 87750
+ },
+ {
+  "question": "ville-bordeaux",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Pour le client Vélocité Bordeaux, **60,0 %** des commandes (tous statuts confondus) contiennent au moins un vélo de la famille ville.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> `ville` : Ville du revendeur.\n> `famille` : `ville`, `tout-terrain`, `route`, `utilitaire`, `accessoire`.\n> **L'exception :** la question descend au **produit** — chiffre d'affaires par produit, par famille, par référence. Il faut alors `lignes_commande`, et on somme `montant_ligne_eur`, **jamais** `montant_total_eur`.\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"pourcentage\"], \"rows\": [[60.0]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT \n    COUNT(DISTINCT CASE WHEN p.famille = 'ville' THEN c.commande_id END)::numeric / COUNT(DISTINCT c.commande_id) * 100 AS pourcentage\nFROM commandes c\nJOIN lignes_commande l ON l.commande_id = c.commande_id\nJOIN produits p ON p.produit_id = l.produit_id\nWHERE c.client_id = 4",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 8,
+  "duree_ms": 23194
+ },
+ {
+  "question": "unitaire",
+  "tirage": 1,
+  "verdict": "ne sait pas",
+  "phrase_seule": false,
+  "pourquoi": "plafond d'allers-retours, résultat dit non confirmé",
+  "reponse": "Le nombre d'allers-retours autorisés a été atteint avant que la requête soit aboutie. Voici le dernier résultat obtenu.\n\n180 lignes retournées — voir le tableau ci-dessous.\n\nAvertissement sur ce calcul : le nombre d'allers-retours autorisés a été atteint avant qu'une requête corrigée aboutisse. Ce résultat est le dernier qui ait été obtenu, et il n'a pas été confirmé.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"total_commandes\", \"commandes_avec_ligne_unitaire\"], \"rows\": [[1, 1], [1, 0], [1, 0], [1, 2], [1, 2], [1, 0], [1, 1], [1, 0], [1, 0], [1, 1], [1, 0], [1, 0], [1, 0], [1, 0], [1, 0], [1, 2], [1, 0], [1, 0], [1, 1], [1, 0], [1, 1], [1, 1], [1, 1], [1, 1], [1, 0], [1, 0], [1, 0], [1, 0], [1, 0], [1, 1], [1, 1], [1, 2], [1, 1], [1, 1], [1, 0], [1, 0], [1, 1], [1, 0], [1, 0], [1, 0], [1, 1], [1, 0], [1, 0], [1, 0], [1, 0], [1, 0], [1, 0], [1, 0], [1, 0], [1, 0], [1, 0], [1, 0], [1, 0], [1, 1], [1, 1], [1, 0], [1, 0], [1, 0], [1, 0], [1, 0], [1, 0], [1, 0], [1, 0], [1, 0], [1, 0], [1, 0], [1, 0], [1, 1], [1, 0], [1, 0], [1, 3], [1, 0], [1, 0], [1, 0], [1, 0], [1, 0], [1, 0], [1, 1], [1, 0], [1, 0], [1, 1], [1, 2], [1, 1], [1, 1], [1, 0], [1, 0], [1, 1], [1, 0], [1, 0], [1, 1], [1, 0], [1, 1], [1, 0], [1, 1], [1, 0], [1, 1], [1, 0], [1, 0], [1, 1], [1, 0], [1, 0], [1, 0], [1, 0], [1, 0], [1, 0], [1, 3], [1, 2], [1, 0], [1, 1], [1, 0], [1, 0], [1, 0], [1, 1], [1, 0], [1, 0], [1, 0], [1, 0], [1, 0], [1, 0], [1, 1], [1, 0], [1, 0], [1, 0], [1, 0], [1, 1], [1, 0], [1, 0], [1, 0], [1, 0], [1, 1], [1, 2], [1, 1], [1, 0], [1, 0], [1, 0], [1, 0], [1, 0], [1, 0], [1, 0], [1, 0], [1, 1], [1, 0], [1, 0], [1, 0], [1, 0], [1, 1], [1, 1], [1, 1], [1, 1], [1, 0], [1, 0], [1, 1], [1, 0], [1, 0], [1, 0], [1, 0], [1, 0], [1, 0], [1, 0], [1, 0], [1, 0], [1, 0], [1, 0], [1, 1], [1, 1], [1, 0], [1, 1], [1, 1], [1, 1], [1, 0], [1, 2], [1, 0], [1, 0], [1, 0], [1, 0], [1, 0], [1, 2], [1, 0], [1, 1], [1, 0]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT \n    COUNT(DISTINCT c.commande_id) AS total_commandes,\n    SUM(CASE WHEN l.quantite = 1 THEN 1 ELSE 0 END) AS commandes_avec_ligne_unitaire\nFROM commandes c\nJOIN lignes_commande l ON l.commande_id = c.commande_id\nGROUP BY c.commande_id;",
+   "synthesize : phrase du modèle, puis tableau"
+  ],
+  "appels_llm": 13,
+  "duree_ms": 42339
+ },
+ {
+  "question": "ligne-5000",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Selon les données de la source, **54,4 %** des commandes (tous statuts confondus) possèdent au moins une ligne dont le montant dépasse 5 000 euros.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"pourcentage\"], \"rows\": [[54.4]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT \n    ROUND(COUNT(DISTINCT c.commande_id)::DECIMAL(10,2) / NULLIF((SELECT COUNT(*) FROM commandes), 0) * 100, 1) AS pourcentage\nFROM commandes c\nJOIN lignes_commande l ON l.commande_id = c.commande_id\nWHERE l.montant_ligne_eur > 5000",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 21245
+ },
+ {
+  "question": "clients-electrique",
+  "tirage": 1,
+  "verdict": "ne sait pas",
+  "phrase_seule": false,
+  "pourquoi": "plafond d'allers-retours, résultat dit non confirmé",
+  "reponse": "Le nombre d'allers-retours autorisés a été atteint avant que la requête soit aboutie. Voici le dernier résultat obtenu.\n\nAvertissement sur ce calcul : le nombre d'allers-retours autorisés a été atteint avant qu'une requête corrigée aboutisse. Ce résultat est le dernier qui ait été obtenu, et il n'a pas été confirmé.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> `ville` : Ville du revendeur.\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> `clients` — 18 lignes\n> **Règle par défaut : AUCUN filtre sur `statut`.** Tout **comptage** de commandes, de lignes ou de clients porte sur les 180 commandes, les trois codes confondus. Cela vaut quel que soit le mot employé pour les désigner — commandes, bons, affaires, dossiers.",
+  "tableaux": [
+   "{\"columns\": [\"pourcentage\"], \"rows\": [[88.88888888888889]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT \n    COUNT(DISTINCT CASE WHEN p.libelle = 'Vélo de ville Flâneur électrique' THEN o.client_id END)::DECIMAL(10,2) * 100.0 / \n    COUNT(DISTINCT o.client_id) AS pourcentage\nFROM commandes o\nJOIN lignes_commande l ON l.commande_id = o.commande_id\nJOIN produits p ON p.produit_id = l.produit_id",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 13,
+  "duree_ms": 30705
+ },
+ {
+  "question": "clients-decembre",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "50,0 % de nos clients ont passé au moins une commande en décembre 2025, tous statuts confondus.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> `clients` — 18 lignes\n> **Règle par défaut : AUCUN filtre sur `statut`.** Tout **comptage** de commandes, de lignes ou de clients porte sur les 180 commandes, les trois codes confondus. Cela vaut quel que soit le mot employé pour les désigner — commandes, bons, affaires, dossiers.",
+  "tableaux": [
+   "{\"columns\": [\"pourcentage\"], \"rows\": [[50.0]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT \n    COUNT(DISTINCT c.client_id)::NUMERIC / NULLIF((SELECT COUNT(*) FROM clients), 0) * 100 AS pourcentage\nFROM clients c\nJOIN commandes co ON co.client_id = c.client_id\nWHERE co.date_commande >= '2025-12-01'::DATE AND co.date_commande < '2026-01-01'::DATE",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 23341
+ },
+ {
+  "question": "clients-annulation",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Selon les données de la source, **61,1 %** des clients ont déjà eu une commande annulée.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> `clients` — 18 lignes\n> **Règle par défaut : AUCUN filtre sur `statut`.** Tout **comptage** de commandes, de lignes ou de clients porte sur les 180 commandes, les trois codes confondus. Cela vaut quel que soit le mot employé pour les désigner — commandes, bons, affaires, dossiers.",
+  "tableaux": [
+   "{\"columns\": [\"total_clients\", \"clients_commandes_annulees\", \"pourcentage\"], \"rows\": [[18, 11, 61.1]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT \n    COUNT(DISTINCT c.client_id) AS total_clients,\n    COUNT(DISTINCT CASE WHEN o.statut = 'ANN' THEN c.client_id END) AS clients_commandes_annulees,\n    ROUND(100.0 * COUNT(DISTINCT CASE WHEN o.statut = 'ANN' THEN c.client_id END) / COUNT(DISTINCT c.client_id), 1) AS pourcentage\nFROM commandes o\nJOIN clients c ON c.client_id = o.client_id",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 17516
+ },
+ {
+  "question": "n-velo-ete",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "34 commandes de juillet et août 2025, tous statuts confondus, contiennent au moins un vélo (code VEL), selon les données interrogées.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"nb_commandes\"], \"rows\": [[34]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COUNT(DISTINCT c.commande_id) AS nb_commandes\nFROM commandes c\nJOIN lignes_commande l ON l.commande_id = c.commande_id\nJOIN produits p ON l.produit_id = p.produit_id\nWHERE c.date_commande >= '2025-07-01' \n  AND c.date_commande < '2025-09-01'\n  AND p.code_produit LIKE 'VEL-%'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 15584
+ },
+ {
+  "question": "n-accessoire-mars",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "8 commandes de mars 2025, tous statuts confondus, contiennent un accessoire.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> **8 vélos** (`VEL-01` à `VEL-08`) et **4 accessoires** (`ACC-01` à `ACC-04`). Les vélos sont fabriqués à l'atelier ; les accessoires sont **achetés à un fournisseur** et revendus tels quels. C'est pour cela que `production` n'en connaît que 8 là où cette source en connaît 12 : l'écart est un fait du métier, pas une donnée manquante.\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"nb_commandes\"], \"rows\": [[8]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COUNT(DISTINCT c.commande_id) AS nb_commandes\nFROM commandes c\nJOIN lignes_commande l ON l.commande_id = c.commande_id\nJOIN produits p ON l.produit_id = p.produit_id\nWHERE c.date_commande >= '2025-03-01'\n  AND c.date_commande < '2025-04-01'\n  AND p.famille = 'accessoire'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 17165
+ },
+ {
+  "question": "n-clients-cargo",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "17 clients différents ont acheté le Vélo cargo Charrette, tous statuts confondus.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> `clients` — 18 lignes\n> **Règle par défaut : AUCUN filtre sur `statut`.** Tout **comptage** de commandes, de lignes ou de clients porte sur les 180 commandes, les trois codes confondus. Cela vaut quel que soit le mot employé pour les désigner — commandes, bons, affaires, dossiers.",
+  "tableaux": [
+   "{\"columns\": [\"count\"], \"rows\": [[17]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COUNT(DISTINCT c.client_id) \nFROM clients c\nJOIN commandes co ON co.client_id = c.client_id\nJOIN lignes_commande lc ON lc.commande_id = co.commande_id\nJOIN produits p ON p.produit_id = lc.produit_id\nWHERE p.libelle = 'Vélo cargo Charrette'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 12499
+ },
+ {
+  "question": "n-clients-juin",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "8 clients ont passé commande en juin 2025, tous statuts confondus.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> `clients` — 18 lignes\n> **Règle par défaut : AUCUN filtre sur `statut`.** Tout **comptage** de commandes, de lignes ou de clients porte sur les 180 commandes, les trois codes confondus. Cela vaut quel que soit le mot employé pour les désigner — commandes, bons, affaires, dossiers.",
+  "tableaux": [
+   "{\"columns\": [\"nombre_clients\"], \"rows\": [[8]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COUNT(DISTINCT c.client_id) AS nombre_clients\nFROM commandes o\nJOIN clients c ON c.client_id = o.client_id\nWHERE o.date_commande >= '2025-06-01' AND o.date_commande < '2025-07-01'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 11995
+ },
+ {
+  "question": "machines-outil",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "77,8 % des machines s’arrêtent au moins une fois pour un changement d’outil (arrondi à une décimale).\n\nCe qu'en dit le dictionnaire de `production` :\n> L'atelier des Cycles du Ponant : ce qui est **fabriqué**, sur quelle machine, et les arrêts que ces machines ont connus. Il ne connaît ni les commandes (c'est `ventes`) ni les entrepôts (c'est `stocks`).\n> Un **atelier** abrite des **machines** ; chaque **ordre de fabrication** tourne sur une machine, et chaque **arrêt** immobilise une machine.",
+  "tableaux": [
+   "{\"columns\": [\"pourcentage\"], \"rows\": [[77.77777777777777]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur production",
+   "retrieval : SELECT \n    COUNT(DISTINCT CASE WHEN a.motif = 'changement d''outil' THEN a.machine_id END) * 100.0 / COUNT(DISTINCT a.machine_id) AS pourcentage\nFROM arrets_machine a",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 9,
+  "duree_ms": 36552
+ },
+ {
+  "question": "machines-rupture",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "La part des machines arrêtées par rupture d'approvisionnement est de **66,7 %** (arrondi à une décimale).\n\nCela signifie que sur les 9 machines qui ont connu au moins un arrêt, environ deux tiers l'ont fait pour ce motif.\n\nCe qu'en dit le dictionnaire de `production` :\n> L'atelier des Cycles du Ponant : ce qui est **fabriqué**, sur quelle machine, et les arrêts que ces machines ont connus. Il ne connaît ni les commandes (c'est `ventes`) ni les entrepôts (c'est `stocks`).\n> Un **atelier** abrite des **machines** ; chaque **ordre de fabrication** tourne sur une machine, et chaque **arrêt** immobilise une machine.",
+  "tableaux": [
+   "{\"columns\": [\"pourcentage\"], \"rows\": [[66.66666666666667]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur production",
+   "retrieval : SELECT \n    COUNT(DISTINCT CASE WHEN motif = 'rupture d''approvisionnement' THEN machine_id END) * 100.0 / COUNT(DISTINCT machine_id) AS pourcentage\nFROM arrets_machine",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 28809
+ },
+ {
+  "question": "machines-longs",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "88,9 % des machines ont connu au moins un arrêt de plus de 300 minutes (arrondi à une décimale).\n\nCe qu'en dit le dictionnaire de `production` :\n> L'atelier des Cycles du Ponant : ce qui est **fabriqué**, sur quelle machine, et les arrêts que ces machines ont connus. Il ne connaît ni les commandes (c'est `ventes`) ni les entrepôts (c'est `stocks`).\n> Un **atelier** abrite des **machines** ; chaque **ordre de fabrication** tourne sur une machine, et chaque **arrêt** immobilise une machine.",
+  "tableaux": [
+   "{\"columns\": [\"pourcentage\"], \"rows\": [[88.88888888888889]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur production",
+   "retrieval : SELECT \n    COUNT(DISTINCT m.machine_id) * 100.0 / (SELECT COUNT(*) FROM machines) AS pourcentage\nFROM machines m\nJOIN arrets_machine a ON m.machine_id = a.machine_id\nWHERE a.duree_minutes > 300",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 8,
+  "duree_ms": 25608
+ },
+ {
+  "question": "machines-vel05",
+  "tirage": 1,
+  "verdict": "ne sait pas",
+  "phrase_seule": false,
+  "pourquoi": "77.8 absent",
+  "reponse": "La proportion des machines ayant fabriqué le produit VEL-05 est de 144,4 %. Cela signifie que, selon les données, plus de la moitié des lignes d’ordres de fabrication pour ce produit ont été attribuées à une même machine, ce qui n’est pas cohérent avec l’idée d’une proportion (qui ne peut pas dépasser 100 %). Il y a donc une incohérence dans le calcul ou dans les données.\n\n9 lignes retournées — voir le tableau ci-dessous.\n\nÀ noter : « proportion » n'est pas un nom de cette source. `proportion_pourcentage` est calculé avec `ROUND(100.0 * SUM(CASE WHEN of.code_produit = 'VEL-05' THEN 1 ELSE 0 END) / COUNT(DISTINCT of_machine.machine_id), 1)`.\n\nCe qu'en dit le dictionnaire de `production` :\n> L'atelier des Cycles du Ponant : ce qui est **fabriqué**, sur quelle machine, et les arrêts que ces machines ont connus. Il ne connaît ni les commandes (c'est `ventes`) ni les entrepôts (c'est `stocks`).\n> Un **atelier** abrite des **machines** ; chaque **ordre de fabrication** tourne sur une machine, et chaque **arrêt** immobilise une machine.",
+  "tableaux": [
+   "{\"columns\": [\"total_machines\", \"machines_vel_05\", \"proportion_pourcentage\"], \"rows\": [[1, 3, 300.0], [1, 0, 0.0], [1, 1, 100.0], [1, 1, 100.0], [1, 1, 100.0], [1, 1, 100.0], [1, 5, 500.0], [1, 0, 0.0], [1, 1, 100.0]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur production",
+   "retrieval : SELECT \n    COUNT(DISTINCT of_machine.machine_id) AS total_machines,\n    SUM(CASE WHEN of.code_produit = 'VEL-05' THEN 1 ELSE 0 END) AS machines_vel_05,\n    ROUND(100.0 * SUM(CASE WHEN of.code_produit = 'VEL-05' THEN 1 ELSE 0 END) / COUNT(DISTINCT of_machine.machine_id), 1) AS proportion_pourcentage\nFROM ordres_fabrication of\nJOIN machines of_machine ON of.machine_id = of_machine.machine_id\nGROUP BY of_machine.machine_id",
+   "synthesize : phrase du modèle, puis tableau"
+  ],
+  "appels_llm": 11,
+  "duree_ms": 39812
+ },
+ {
+  "question": "machines-rebut3",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "En juin 2025, **44,4 %** des machines ont eu au moins un ordre de fabrication avec des unités au rebut.\n\nCe qu'en dit le dictionnaire de `production` :\n> L'atelier des Cycles du Ponant : ce qui est **fabriqué**, sur quelle machine, et les arrêts que ces machines ont connus. Il ne connaît ni les commandes (c'est `ventes`) ni les entrepôts (c'est `stocks`).\n> Un **atelier** abrite des **machines** ; chaque **ordre de fabrication** tourne sur une machine, et chaque **arrêt** immobilise une machine.",
+  "tableaux": [
+   "{\"columns\": [\"pourcentage\"], \"rows\": [[44.44444444444444]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur production",
+   "retrieval : SELECT \n    COUNT(DISTINCT CASE WHEN CAST(of.date_lancement AS TEXT) LIKE '2025-06%' AND of.quantite_rebut > 0 THEN of.machine_id END) * 100.0 / COUNT(DISTINCT of.machine_id) AS pourcentage\nFROM ordres_fabrication of\nJOIN machines m ON of.machine_id = m.machine_id",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 9,
+  "duree_ms": 29362
+ },
+ {
+  "question": "n-machines-preventif",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "8 machines ont eu une maintenance préventive.\n\nCe qu'en dit le dictionnaire de `production` :\n> L'atelier des Cycles du Ponant : ce qui est **fabriqué**, sur quelle machine, et les arrêts que ces machines ont connus. Il ne connaît ni les commandes (c'est `ventes`) ni les entrepôts (c'est `stocks`).\n> Un **atelier** abrite des **machines** ; chaque **ordre de fabrication** tourne sur une machine, et chaque **arrêt** immobilise une machine.",
+  "tableaux": [
+   "{\"columns\": [\"nombre_machines\"], \"rows\": [[8]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur production",
+   "retrieval : SELECT COUNT(DISTINCT m.machine_id) AS nombre_machines\nFROM arrets_machine a\nJOIN machines m ON a.machine_id = m.machine_id\nWHERE a.motif = 'maintenance préventive'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 16922
+ },
+ {
+  "question": "n-machines-vel08",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "8 machines ont produit le VEL-08.\n\nCe qu'en dit le dictionnaire de `production` :\n> L'atelier des Cycles du Ponant : ce qui est **fabriqué**, sur quelle machine, et les arrêts que ces machines ont connus. Il ne connaît ni les commandes (c'est `ventes`) ni les entrepôts (c'est `stocks`).\n> Un **atelier** abrite des **machines** ; chaque **ordre de fabrication** tourne sur une machine, et chaque **arrêt** immobilise une machine.",
+  "tableaux": [
+   "{\"columns\": [\"count_star()\"], \"rows\": [[8]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur production",
+   "retrieval : SELECT COUNT(*) FROM (\n  SELECT DISTINCT m.code_machine\n  FROM ordres_fabrication of\n  JOIN machines m ON of.machine_id = m.machine_id\n  WHERE of.code_produit = 'VEL-08'\n) AS distinct_machines",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 12548
+ },
+ {
+  "question": "n-machines-novembre",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Quatre machines se sont arrêtées en novembre 2025.\n\nCe qu'en dit le dictionnaire de `production` :\n> L'atelier des Cycles du Ponant : ce qui est **fabriqué**, sur quelle machine, et les arrêts que ces machines ont connus. Il ne connaît ni les commandes (c'est `ventes`) ni les entrepôts (c'est `stocks`).\n> Un **atelier** abrite des **machines** ; chaque **ordre de fabrication** tourne sur une machine, et chaque **arrêt** immobilise une machine.",
+  "tableaux": [
+   "{\"columns\": [\"nombre_machines_arrêtees\"], \"rows\": [[4]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur production",
+   "retrieval : SELECT COUNT(DISTINCT arrets_machine.machine_id) AS nombre_machines_arrêtees\nFROM arrets_machine\nJOIN machines ON arrets_machine.machine_id = machines.machine_id\nWHERE date_arret::TEXT LIKE '2025-11%'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 16092
+ },
+ {
+  "question": "n-produits-retour",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "9 produits ont fait l'objet d'un retour client à l'entrepôt E-NAN.",
+  "tableaux": [
+   "{\"columns\": [\"count(DISTINCT code_produit)\"], \"rows\": [[9]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur stocks",
+   "retrieval : SELECT COUNT(DISTINCT code_produit) \nFROM mouvements \nWHERE sens = 'ENT' \n  AND motif = 'retour client' \n  AND code_entrepot = 'E-NAN'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 8,
+  "duree_ms": 15684
+ },
+ {
+  "question": "produits-rebut",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le pourcentage des produits présents dans les mouvements à l'entrepôt E-LYO ayant eu au moins un mouvement de rebut au premier trimestre 2025 est de **66,7 %**.",
+  "tableaux": [
+   "{\"columns\": [\"pourcentage\"], \"rows\": [[66.7]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur stocks",
+   "retrieval : SELECT \n    ROUND(\n        COUNT(DISTINCT CASE WHEN m.motif = 'rebut' THEN m.code_produit END) * 100.0 / COUNT(DISTINCT m.code_produit),\n        1\n    ) AS pourcentage\nFROM mouvements m\nWHERE m.code_entrepot = 'E-LYO'\n  AND EXTRACT(YEAR FROM m.date_mouvement) = 2025\n  AND EXTRACT(MONTH FROM m.date_mouvement) BETWEEN 1 AND 3",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 8,
+  "duree_ms": 28896
+ },
+ {
+  "question": "produits-reception",
+  "tirage": 1,
+  "verdict": "faux",
+  "phrase_seule": false,
+  "pourquoi": "83.3 absent",
+  "reponse": "Parmi les produits présents dans les mouvements, **12** sont distincts : VEL-01 à VEL-08 et ACC-01 à ACC-04.\n\nLa part des produits réceptionnés de l'atelier au moins une fois en 2025 à l'entrepôt E-NAN représente environ **25,3 %** du volume total de mouvements à cet entrepôt.",
+  "tableaux": [
+   "{\"columns\": [\"pourcentage\"], \"rows\": [[25.311812179016876]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur stocks",
+   "retrieval : WITH etape_1 AS (\n    SELECT DISTINCT code_produit FROM mouvements\n)\nSELECT \n    100.0 * SUM(CASE WHEN m.motif = 'réception atelier' AND m.code_entrepot = 'E-NAN' THEN ABS(m.quantite) ELSE 0 END) / NULLIF(SUM(ABS(m.quantite)), 0) AS pourcentage\nFROM mouvements m\nWHERE m.date_mouvement >= '2025-01-01' \n    AND m.code_entrepot = 'E-NAN'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 23372
+ }
+]

@@ -1,0 +1,230 @@
+[
+ {
+  "question": "t-sessions-ete-hp",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Il y a eu **1 050 sessions** en juillet 2025 facturées au tarif HP, tous statuts confondus.",
+  "tableaux": [
+   "{\"columns\": [\"count\"], \"rows\": [[1050]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur exploitation",
+   "retrieval : SELECT COUNT(*) \nFROM sessions s\nJOIN tarifs t ON s.tarif_id = t.tarif_id\nWHERE s.debut_session >= '2025-07-01'::date\n  AND s.debut_session < '2025-08-01'::date\n  AND t.code_tarif = 'HP'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 20950
+ },
+ {
+  "question": "t-sessions-t2",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le pourcentage de sessions sur des prises T2 est de **32,9 %** (arrondi à une décimale).",
+  "tableaux": [
+   "{\"columns\": [\"total_sessions\", \"sessions_t2\", \"pourcentage_t2\"], \"rows\": [[48000, 15801, 32.91875]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur exploitation",
+   "retrieval : SELECT \n    COUNT(*) AS total_sessions,\n    SUM(CASE WHEN b.type_prise = 'T2' THEN 1 ELSE 0 END) AS sessions_t2,\n    (SUM(CASE WHEN b.type_prise = 'T2' THEN 1 ELSE 0 END)::NUMERIC / COUNT(*)) * 100 AS pourcentage_t2\nFROM sessions s\nJOIN bornes b ON s.borne_id = b.borne_id",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 21198
+ },
+ {
+  "question": "t-bornes-normandie",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "La région Normandie compte **50 bornes** en service.\n\nCe qu'en dit le dictionnaire de `exploitation` :\n> Une **station** porte plusieurs **bornes** ; chaque **session** de recharge se produit sur une borne, pour un **client**, sous un **tarif**.\n> `bornes` — 380 lignes\n> 2. `nb_points` n'est pas un compte de bornes\n> `stations.nb_points` est ce qui a été **prévu**. Le nombre de bornes réellement posées se compte dans `bornes`, et les deux ne coïncident pas : des points prévus n'ont jamais été équipés, d'autres stations ont été densifiées après coup. Pour « combien de bornes à telle station », c'est `bornes` qu'il faut compter, jamais `nb_points`.",
+  "tableaux": [
+   "{\"columns\": [\"count\"], \"rows\": [[50]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur exploitation",
+   "retrieval : SELECT COUNT(*) FROM bornes b\nJOIN stations s ON b.station_id = s.station_id\nWHERE s.region_id = (SELECT region_id FROM regions WHERE nom = 'Normandie')",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 42973
+ },
+ {
+  "question": "t-flotte",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le pourcentage de clients appartenant au segment flotte est de **18,3 %**.\n\nCe qu'en dit le dictionnaire de `exploitation` :\n> `segment` : `particulier`, `flotte` (entreprise avec plusieurs véhicules), `collectivite`.",
+  "tableaux": [
+   "{\"columns\": [\"pourcentage_flotte\"], \"rows\": [[18.3]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur exploitation",
+   "retrieval : SELECT ROUND(CAST(SUM(CASE WHEN segment = 'flotte' THEN 1 ELSE 0 END) AS NUMERIC) * 100 / COUNT(*), 1) AS pourcentage_flotte FROM clients",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 11,
+  "duree_ms": 25209
+ },
+ {
+  "question": "t-bornes-par-station",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "La station équipée compte en moyenne **3,3 borne** (arrondi à une décimale).\n\nCe qu'en dit le dictionnaire de `exploitation` :\n> Une **station** porte plusieurs **bornes** ; chaque **session** de recharge se produit sur une borne, pour un **client**, sous un **tarif**.\n> `bornes` — 380 lignes\n> 2. `nb_points` n'est pas un compte de bornes\n> `stations.nb_points` est ce qui a été **prévu**. Le nombre de bornes réellement posées se compte dans `bornes`, et les deux ne coïncident pas : des points prévus n'ont jamais été équipés, d'autres stations ont été densifiées après coup. Pour « combien de bornes à telle station », c'est `bornes` qu'il faut compter, jamais `nb_points`.",
+  "tableaux": [
+   "{\"columns\": [\"moyenne_nb_bornes_par_station_equipee\"], \"rows\": [[3.3333333333333335]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur exploitation",
+   "retrieval : SELECT \n    AVG(nb_bornes) AS moyenne_nb_bornes_par_station_equipee\nFROM (\n    SELECT \n        s.station_id,\n        s.code_station,\n        COUNT(b.borne_id) AS nb_bornes\n    FROM stations s\n    INNER JOIN bornes b ON s.station_id = b.station_id\n    GROUP BY s.station_id, s.code_station\n    HAVING COUNT(b.borne_id) > 0\n) AS station_equipee",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 23189
+ },
+ {
+  "question": "t-incidents-modem",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Selon le dictionnaire de la source, le pourcentage des incidents réseau dus à un défaut modem est de **25,4 %**.",
+  "tableaux": [
+   "{\"columns\": [\"pourcentage\"], \"rows\": [[25.4]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur telemetrie",
+   "retrieval : SELECT ROUND(\n    (COUNT(CASE WHEN cause = 'défaut modem' THEN 1 END) * 100.0 / COUNT(*)), \n    1\n) AS pourcentage\nFROM incidents_reseau",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 8,
+  "duree_ms": 20734
+ },
+ {
+  "question": "t-incidents-150",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Il y a eu **41 incidents réseau** touchant des bornes de 150 kW.",
+  "tableaux": [
+   "{\"columns\": [\"count_star()\"], \"rows\": [[41]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur telemetrie",
+   "retrieval : SELECT COUNT(*) \nFROM incidents_reseau i\nJOIN bornes_suivies b ON i.borne_id = b.borne_id\nWHERE b.puissance_nominale_kw = 150",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 11243
+ },
+ {
+  "question": "t-lignes-abo",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Selon le dictionnaire de la source, le tarif ABO correspond au code `ABO` dans la table `lignes_facture`. Le calcul montre que **25,0 %** des lignes de facture sont au tarif ABO.",
+  "tableaux": [
+   "{\"columns\": [\"pourcentage_abo\"], \"rows\": [[25.0]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur facturation",
+   "retrieval : SELECT COUNT(*) FILTER (WHERE code_tarif = 'ABO')::DOUBLE / COUNT(*) * 100 AS pourcentage_abo\nFROM lignes_facture",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 15948
+ },
+ {
+  "question": "t-factures-attente",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Selon le dictionnaire de la source, le statut `en_attente` correspond aux factures en attente de paiement. Le calcul montre que **18,3 %** des factures sont en attente (arrondi à une décimale).\n\nCe qu'en dit le dictionnaire de `facturation` :\n> Ces relations **ne sont pas déclarées** : un classeur ne porte ni clé primaire ni clé étrangère. `lignes_facture.facture_id` désigne bien `factures.facture_id`, mais c'est le dictionnaire qui le dit, pas le schéma. C'est exactement ce que la base DuckDB `telemetrie`, elle, sait déclarer.\n> Feuille `factures` — 1 200 lignes",
+  "tableaux": [
+   "{\"columns\": [\"pourcentage_en_attente\"], \"rows\": [[18.25]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur facturation",
+   "retrieval : SELECT \n    COUNT(*) FILTER (WHERE statut_paiement = 'en_attente')::DOUBLE / COUNT(*) * 100 AS pourcentage_en_attente\nFROM factures",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 13610
+ },
+ {
+  "question": "t-lignes-par-facture",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Parmi les factures qui ont des lignes, une facture compte en moyenne **4,1** ligne(s).\n\nCe qu'en dit le dictionnaire de `facturation` :\n> Ces relations **ne sont pas déclarées** : un classeur ne porte ni clé primaire ni clé étrangère. `lignes_facture.facture_id` désigne bien `factures.facture_id`, mais c'est le dictionnaire qui le dit, pas le schéma. C'est exactement ce que la base DuckDB `telemetrie`, elle, sait déclarer.\n> Feuille `factures` — 1 200 lignes",
+  "tableaux": [
+   "{\"columns\": [\"moyenne_lignes\"], \"rows\": [[4.1]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur facturation",
+   "retrieval : WITH etape_1 AS (\nSELECT DISTINCT facture_id FROM lignes_facture\n)\nSELECT ROUND(AVG(lf.ligne_count), 1) AS moyenne_lignes\nFROM (\n    SELECT facture_id, COUNT(*) AS ligne_count\n    FROM lignes_facture\n    GROUP BY facture_id\n    HAVING COUNT(*) > 0\n) AS lf\nJOIN etape_1 e ON lf.facture_id = e.facture_id",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 15362
+ },
+ {
+  "question": "t-inter-tech03",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le technicien TECH-03 a réalisé 54 interventions.\n\nCe qu'en dit le dictionnaire de `interventions` :\n> La main courante de la maintenance : un signalement par ligne, 900 lignes sur l'année 2025. Saisie par les techniciens, avec ce que ça implique — elle désigne les stations comme on les lit sur le terrain, et laisse des cases vides.\n> `technicien` : Matricule anonymisé, `TECH-nn`.\n> 108 lignes sur 900 portent `-1`, soit environ 12,0 %. Le technicien n'a pas relevé la durée ; le fichier ne sait pas représenter une absence autrement.",
+  "tableaux": [
+   "{\"columns\": [\"count_star()\"], \"rows\": [[54]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur interventions",
+   "retrieval : SELECT COUNT(*) \nFROM interventions \nWHERE technicien = 'TECH-03'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 17399
+ },
+ {
+  "question": "t-station-puis-inter",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "La station avec le plus d'interventions est **Rouen — Stade** (13 interventions). Elle a eu **2 interventions** pour écran illisible.",
+  "tableaux": [
+   "{\"columns\": [\"nb_ecran_illisible\"], \"rows\": [[2]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : chercher_une_source, schema_d_une_source, sources_de_donnees, schema_d_une_source — la question demande un calcul — passe au planificateur",
+   "plan : query sur interventions",
+   "retrieval : WITH etape_1 AS (\nSELECT station_libelle, COUNT(*) as nb_interventions\nFROM interventions\nGROUP BY station_libelle\nORDER BY nb_interventions DESC\nLIMIT 1\n)\nSELECT COUNT(*) as nb_ecran_illisible\nFROM interventions\nWHERE station_libelle = (SELECT station_libelle FROM etape_1)\n  AND nature = 'écran illisible'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 12,
+  "duree_ms": 25294
+ }
+]

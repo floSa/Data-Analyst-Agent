@@ -1,0 +1,54 @@
+objets A : {'fausse': 58, 'juste': 35, 'ne sait pas': 9} ; 22.8 s, médiane 20.1 s, 7.7 appels au modèle
+objets B : {'avertie': 8, 'fausse': 24, 'juste': 61, 'ne sait pas': 9} ; 24.6 s, médiane 22.9 s, 8.2 appels au modèle
+  juste, B moins A : +25.5 points (de +15.7 à +36.3)
+  fausse, B moins A : -33.3 points (de -45.1 à -21.6)
+  ne sait pas, B moins A : +0.0 points (de -5.9 à +5.9)
+temoins A : {'fausse': 12, 'juste': 72, 'ne sait pas': 2} ; 20.2 s, médiane 18.1 s, 7.8 appels au modèle
+temoins B : {'fausse': 15, 'juste': 69, 'ne sait pas': 2} ; 19.6 s, médiane 18.1 s, 7.8 appels au modèle
+  juste, B moins A : -3.5 points (de -9.3 à +1.2)
+  fausse, B moins A : +3.5 points (de -1.2 à +9.3)
+  ne sait pas, B moins A : +0.0 points (de +0.0 à +0.0)
+  objets.demo stations-chademo-rapide : A juste, juste ; B ne sait pas, juste
+  objets.demo clients-base-aout : A fausse, fausse ; B juste, juste
+  objets.demo bornes-75kwh : A fausse, fausse ; B fausse, avertie
+  objets.demo clients-collectivite-interrompue : A ne sait pas, fausse ; B ne sait pas, juste
+  objets.demo n-stations-bretagne-22 : A fausse, fausse ; B juste, juste
+  objets.demo bornes-chaudes : A juste, fausse ; B fausse, fausse
+  objets.demo bornes-50-coupure : A ne sait pas, fausse ; B avertie, avertie
+  objets.demo clients-grosse-facture : A fausse, fausse ; B juste, juste
+  objets.demo factures-payees-hp : A fausse, fausse ; B fausse, juste
+  objets.demo stations-base-mai : A fausse, fausse ; B avertie, juste
+  objets.demo techniciens-preventif-mars : A fausse, fausse ; B avertie, avertie
+  objets.demo stations-sans-duree : A fausse, fausse ; B juste, avertie
+  objets.demo stations-hs-tech05 : A fausse, fausse ; B juste, juste
+  objets.metier echappee-en-ligne : A fausse, juste ; B juste, juste
+  objets.metier casque-livrees : A ne sait pas, ne sait pas ; B fausse, ne sait pas
+  objets.metier porte-bagages-t1 : A fausse, fausse ; B juste, juste
+  objets.metier haut-de-gamme : A fausse, fausse ; B juste, juste
+  objets.metier ligne-100 : A fausse, fausse ; B juste, ne sait pas
+  objets.metier grossistes-ete : A ne sait pas, fausse ; B fausse, fausse
+  objets.metier n-ville-octobre : A fausse, fausse ; B juste, juste
+  objets.metier machines-55 : A fausse, fausse ; B juste, ne sait pas
+  objets.metier machines-fausse-alerte : A fausse, juste ; B juste, juste
+  objets.metier n-produits-mai : A fausse, fausse ; B juste, juste
+  objets.metier produits-transfert-mars : A fausse, fausse ; B juste, fausse
+  objets.metier produits-grosse-entree : A ne sait pas, ne sait pas ; B fausse, ne sait pas
+  objets.realiste r-lyonnais-2024 : A fausse, fausse ; B avertie, juste
+  objets.realiste r-clients-2000 : A fausse, fausse ; B juste, juste
+  objets.realiste r-absents-maladie : A fausse, fausse ; B fausse, ne sait pas
+  temoins.demo t2-energie-echec : A juste, fausse ; B fausse, fausse
+  temoins.demo t2-sessions-abo-janvier : A juste, fausse ; B juste, juste
+  temoins.metier t2-ordres-vel01 : A juste, juste ; B fausse, fausse
+  temoins.metier t2-unites-vel01 : A juste, juste ; B juste, fausse
+Pour information, rejeu du contrôle : {('objets', 'A', 'fausse'): 29, ('objets', 'B', 'avertie'): 8}
+Pour information, signalements pendant la mesure sur les témoins :
+Justes de B avec l'avertissement du contrôle : aucune
+tenue     mesure complète (376 sur 376)
+tenue     au moins 8 fautes de ce genre dans A (29)
+tenue     objets faux sans avertissement : borne haute sous zéro
+tenue     objets justes : borne basse au-dessus de zéro
+tenue     témoins justes : 4 points perdus au plus
+tenue     une juste de B signalée à tort au plus
+tenue     objets sans réponse : 4 points de plus au plus
+tenue     témoins sans réponse : 4 points de plus au plus
+RETENU
