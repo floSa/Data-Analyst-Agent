@@ -1,0 +1,83 @@
+petit (local, Q4_K_M) passage 1 : 48 justes sur 60, 10 fausses sans avertissement, 1 averties, 1 sans réponse ; médiane 25 s, p95 53 s ; 1741020 jetons lus, 47493 écrits, 0.000 $ ; plus grosse requête 9408
+    vitesse : pas de trace
+    comptages 9/13, nombre et montant 7/8, étapes 8/13, durées 11/13, dictionnaire 13/13
+petit (local, Q4_K_M) passage 2 : 46 justes sur 60, 10 fausses sans avertissement, 1 averties, 3 sans réponse ; médiane 25 s, p95 53 s ; 1719804 jetons lus, 44643 écrits, 0.000 $ ; plus grosse requête 7288
+    vitesse : pas de trace
+    comptages 9/13, nombre et montant 7/8, étapes 8/13, durées 10/13, dictionnaire 12/13
+gemma-26b-local (local, Q4_K_M) passage 1 : 57 justes sur 60, 3 fausses sans avertissement, 0 averties, 0 sans réponse ; médiane 24 s, p95 30 s ; 1256453 jetons lus, 21604 écrits, 0.000 $ ; plus grosse requête 5528
+    vitesse : pas de trace
+    comptages 13/13, nombre et montant 7/8, étapes 11/13, durées 13/13, dictionnaire 13/13
+gemma-26b-local (local, Q4_K_M) passage 2 : 57 justes sur 60, 3 fausses sans avertissement, 0 averties, 0 sans réponse ; médiane 25 s, p95 31 s ; 1256453 jetons lus, 21604 écrits, 0.000 $ ; plus grosse requête 5528
+    médiane 3.8 s par appel, 6.4 appels par question, 689 jetons lus et 36 écrits par seconde sur cette machine
+    comptages 13/13, nombre et montant 7/8, étapes 11/13, durées 13/13, dictionnaire 13/13
+qwen4-35b-a3b (nextbit, fp4) passage 1 : 57 justes sur 60, 3 fausses sans avertissement, 0 averties, 0 sans réponse ; médiane 4 s, p95 6 s ; 1122345 jetons lus, 24845 écrits, 0.076 $ ; plus grosse requête 5276
+    vitesse : pas de trace
+    comptages 13/13, nombre et montant 7/8, étapes 12/13, durées 12/13, dictionnaire 13/13
+qwen4-35b-a3b (nextbit, fp4) passage 2 : 57 justes sur 60, 3 fausses sans avertissement, 0 averties, 0 sans réponse ; médiane 4 s, p95 5 s ; 1097956 jetons lus, 25785 écrits, 0.040 $ ; plus grosse requête 5228
+    médiane 0.5 s par appel, 5.7 appels par question, 133 jetons écrits par seconde, attente comprise (vitesse du fournisseur, pas celle de votre carte)
+    comptages 13/13, nombre et montant 7/8, étapes 11/13, durées 13/13, dictionnaire 13/13
+qwen3.8-27b (inferact-vllm/nvfp4, nvfp4) passage 1 : 58 justes sur 60, 2 fausses sans avertissement, 0 averties, 0 sans réponse ; médiane 6 s, p95 10 s ; 1304561 jetons lus, 33144 écrits, 0.137 $ ; plus grosse requête 6556
+    médiane 0.7 s par appel, 6.4 appels par question, 101 jetons écrits par seconde, attente comprise (vitesse du fournisseur, pas celle de votre carte)
+    comptages 13/13, nombre et montant 8/8, étapes 11/13, durées 13/13, dictionnaire 13/13
+qwen3.8-27b (inferact-vllm/nvfp4, nvfp4) passage 2 : 56 justes sur 60, 3 fausses sans avertissement, 0 averties, 1 sans réponse ; médiane 6 s, p95 15 s ; 1353861 jetons lus, 36053 écrits, 0.146 $ ; plus grosse requête 29166
+    médiane 0.7 s par appel, 6.4 appels par question, 112 jetons écrits par seconde, attente comprise (vitesse du fournisseur, pas celle de votre carte)
+    comptages 11/13, nombre et montant 8/8, étapes 11/13, durées 13/13, dictionnaire 13/13
+inkling-2-mini (primeintellect/fp4, fp4) passage 1 : 58 justes sur 60, 2 fausses sans avertissement, 0 averties, 0 sans réponse ; médiane 7 s, p95 9 s ; 1292623 jetons lus, 48415 écrits, 0.089 $ ; plus grosse requête 5795
+    vitesse : pas de trace
+    comptages 13/13, nombre et montant 8/8, étapes 12/13, durées 13/13, dictionnaire 12/13
+inkling-2-mini (primeintellect/fp4, fp4) passage 2 : 57 justes sur 60, 3 fausses sans avertissement, 0 averties, 0 sans réponse ; médiane 6 s, p95 8 s ; 1325921 jetons lus, 48576 écrits, 0.045 $ ; plus grosse requête 6471
+    médiane 0.7 s par appel, 6.3 appels par question, 155 jetons écrits par seconde, attente comprise (vitesse du fournisseur, pas celle de votre carte)
+    comptages 12/13, nombre et montant 8/8, étapes 12/13, durées 12/13, dictionnaire 13/13
+nemotron-3.5-lightning (nvidia, nvfp4) passage 1 : 48 justes sur 60, 9 fausses sans avertissement, 0 averties, 3 sans réponse ; médiane 112 s, p95 142 s ; 2783392 jetons lus, 45050 écrits, 0.000 $ ; plus grosse requête 9134
+    médiane 1.0 s par appel, 12.2 appels par question, 33 jetons écrits par seconde, attente comprise (vitesse du fournisseur, pas celle de votre carte)
+    comptages 12/13, nombre et montant 6/8, étapes 10/13, durées 8/13, dictionnaire 12/13
+deepseek-v4.1-flash (modelrun, fp4) passage 1 : 59 justes sur 60, 1 fausses sans avertissement, 0 averties, 0 sans réponse ; médiane 8 s, p95 11 s ; 1358725 jetons lus, 28742 écrits, 0.012 $ ; plus grosse requête 7104
+    médiane 1.2 s par appel, 6.4 appels par question, 63 jetons écrits par seconde, attente comprise (vitesse du fournisseur, pas celle de votre carte)
+    comptages 13/13, nombre et montant 8/8, étapes 12/13, durées 13/13, dictionnaire 13/13
+deepseek-v4.1-flash (modelrun, fp4) passage 2 : 59 justes sur 60, 1 fausses sans avertissement, 0 averties, 0 sans réponse ; médiane 9 s, p95 12 s ; 1367102 jetons lus, 28657 écrits, 0.009 $ ; plus grosse requête 7104
+    médiane 1.2 s par appel, 6.4 appels par question, 62 jetons écrits par seconde, attente comprise (vitesse du fournisseur, pas celle de votre carte)
+    comptages 13/13, nombre et montant 8/8, étapes 12/13, durées 13/13, dictionnaire 13/13
+muse-glimmer-1.5 (io-net/fp4, fp4) passage 1 : 58 justes sur 60, 2 fausses sans avertissement, 0 averties, 0 sans réponse ; médiane 8 s, p95 10 s ; 1439786 jetons lus, 47609 écrits, 0.175 $ ; plus grosse requête 7227
+    médiane 1.0 s par appel, 6.4 appels par question, 117 jetons écrits par seconde, attente comprise (vitesse du fournisseur, pas celle de votre carte)
+    comptages 13/13, nombre et montant 8/8, étapes 12/13, durées 12/13, dictionnaire 13/13
+muse-glimmer-1.5 (io-net/fp4, fp4) passage 2 : 57 justes sur 60, 3 fausses sans avertissement, 0 averties, 0 sans réponse ; médiane 7 s, p95 9 s ; 1450189 jetons lus, 48018 écrits, 0.129 $ ; plus grosse requête 7228
+    médiane 0.9 s par appel, 6.4 appels par question, 130 jetons écrits par seconde, attente comprise (vitesse du fournisseur, pas celle de votre carte)
+    comptages 13/13, nombre et montant 8/8, étapes 11/13, durées 12/13, dictionnaire 13/13
+
+Contre petit :
+  gemma-26b-local : 13 gagnées, 1 perdues sur 60 (p = 0.0018) ; justes +16.7 points, de +8.3 à +25.8, soit 77% de ce que petit manque ; fausses -11.7
+    gagnées : silence-rennes moyenne-meme-machine n-mois-record magasins-t1-les-deux clients-impayes ville-puis-panier mois-puis-panier heures-entre-incidents bornes-300-incident factures-ligne-100-nov stations-hs-tech05 classe-puis-age panier-une-ligne 
+    perdues : rennes-les-deux
+  qwen4-35b-a3b : 13 gagnées, 2 perdues sur 60 (p = 0.0074) ; justes +16.7 points, de +8.3 à +25.8, soit 77% de ce que petit manque ; fausses -11.7
+    gagnées : silence-rennes moyenne-meme-machine n-mois-record clients-impayes classe-puis-part ville-puis-panier mois-puis-panier heures-entre-incidents bornes-300-incident factures-ligne-100-nov stations-hs-tech05 classe-puis-age panier-une-ligne 
+    perdues : heures-rouen petit-client-puis-unites
+  qwen3.8-27b : 13 gagnées, 1 perdues sur 60 (p = 0.0018) ; justes +16.7 points, de +9.2 à +25.0, soit 77% de ce que petit manque ; fausses -12.5
+    gagnées : silence-rennes moyenne-meme-machine n-mois-record magasins-t1-les-deux clients-impayes ville-puis-panier mois-puis-panier heures-entre-incidents bornes-300-incident factures-ligne-100-nov stations-hs-tech05 classe-puis-age panier-une-ligne 
+    perdues : n-stations-surchauffe
+  inkling-2-mini : 13 gagnées, 2 perdues sur 60 (p = 0.0074) ; justes +17.5 points, de +9.2 à +26.7, soit 81% de ce que petit manque ; fausses -12.5
+    gagnées : silence-rennes moyenne-meme-machine n-mois-record magasins-t1-les-deux clients-impayes classe-puis-part ville-puis-panier mois-puis-panier heures-entre-incidents factures-ligne-100-nov stations-hs-tech05 classe-puis-age panier-une-ligne 
+    perdues : part-ca-route heures-rouen
+  nemotron-3.5-lightning : 8 gagnées, 8 perdues sur 60 (p = 1.0000) ; justes +0.0 points, de -11.7 à +11.7, soit 0% de ce que petit manque ; fausses -1.7
+    gagnées : magasins-t1-les-deux clients-impayes ville-puis-panier mois-puis-panier heures-entre-incidents factures-ligne-100-nov stations-hs-tech05 classe-puis-age 
+    perdues : mars silence-rennes heures-rouen avril-les-deux region-trou equipee-puis-interrompues etendue-passion panier-une-ligne
+  deepseek-v4.1-flash : 14 gagnées, 0 perdues sur 60 (p = 0.0001) ; justes +20.0 points, de +12.5 à +28.3, soit 92% de ce que petit manque ; fausses -15.0
+    gagnées : silence-rennes moyenne-meme-machine n-mois-record magasins-t1-les-deux clients-impayes classe-puis-part ville-puis-panier mois-puis-panier heures-entre-incidents bornes-300-incident factures-ligne-100-nov stations-hs-tech05 classe-puis-age panier-une-ligne 
+    perdues :
+  muse-glimmer-1.5 : 14 gagnées, 1 perdues sur 60 (p = 0.0010) ; justes +17.5 points, de +9.2 à +26.7, soit 81% de ce que petit manque ; fausses -12.5
+    gagnées : silence-rennes moyenne-meme-machine n-mois-record magasins-t1-les-deux clients-impayes classe-puis-part ville-puis-panier mois-puis-panier heures-entre-incidents bornes-300-incident factures-ligne-100-nov stations-hs-tech05 classe-puis-age panier-une-ligne 
+    perdues : heures-rouen
+  écart démontré : muse-glimmer-1.5
+  écart démontré : gemma-26b-local
+  écart démontré : qwen3.8-27b
+  écart démontré : qwen4-35b-a3b
+  écart démontré : inkling-2-mini
+  écart non démontré : nemotron-3.5-lightning
+
+Par carte (fichier + contexte de 16 384 jetons + 1 Go de calcul) :
+  8 Go : petit, 4.0 Go, 78% de justes
+  24 Go : gemma-26b-local, 18.2 Go, 95% de justes
+  24 Go : qwen4-35b-a3b, 21.7 Go, 95% de justes
+  24 Go : qwen3.8-27b, 18.2 Go, 95% de justes
+  24 Go : inkling-2-mini, 18.0 Go, 96% de justes
+  24 Go : nemotron-3.5-lightning, 20.0 Go, 80% de justes
+  24 Go : muse-glimmer-1.5, 16.9 Go, 96% de justes

@@ -1,0 +1,16 @@
+petit (local, Q4_K_M) passage 1 : 48 justes sur 60, 10 fausses sans avertissement, 1 averties, 1 sans réponse dont 0 pannes ; médiane 25 s, p95 53 s ; 1741020 jetons lus, 47493 écrits, 0.000 $ au prix affiché ; plus grosse requête 9408
+    comptages 9/13, nombre et montant 7/8, étapes 8/13, durées 11/13, dictionnaire 13/13
+petit (local, Q4_K_M) passage 2 : 46 justes sur 60, 10 fausses sans avertissement, 1 averties, 3 sans réponse dont 0 pannes ; médiane 25 s, p95 53 s ; 1719804 jetons lus, 44643 écrits, 0.000 $ au prix affiché ; plus grosse requête 7288
+    comptages 9/13, nombre et montant 7/8, étapes 8/13, durées 10/13, dictionnaire 12/13
+gemma-26b-local (local, Q4_K_M) passage 1 : 57 justes sur 60, 3 fausses sans avertissement, 0 averties, 0 sans réponse dont 0 pannes ; médiane 24 s, p95 30 s ; 1256453 jetons lus, 21604 écrits, 0.000 $ au prix affiché ; plus grosse requête 5528
+    comptages 13/13, nombre et montant 7/8, étapes 11/13, durées 13/13, dictionnaire 13/13
+
+Contre petit :
+  gemma-26b-local : 10 gagnées, 1 perdues sur 60 (p = 0.0117) ; justes +15.0 points, de +6.7 à +23.3, soit 75% de ce que petit manque ; fausses -11.7
+    gagnées : moyenne-meme-machine n-mois-record magasins-t1-les-deux clients-impayes ville-puis-panier mois-puis-panier heures-entre-incidents factures-ligne-100-nov stations-hs-tech05 classe-puis-age 
+    perdues : rennes-les-deux
+  écart démontré : gemma-26b-local
+
+Par carte (fichier + contexte de 16 384 jetons + 1 Go de calcul) :
+  8 Go : petit, 4.0 Go, 78% de justes
+  24 Go : gemma-26b-local, 18.2 Go, 95% de justes
