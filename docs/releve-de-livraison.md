@@ -1482,3 +1482,42 @@ réponses sans résultat passent de 3 à 7.
 
 **Suite possible** : juger ce critère sur les réponses servies par B, et non par un rejeu. C'est une autre
 règle : il faut l'écrire avant, et de nouvelles questions.
+
+## Objets comptés : second et dernier jugement, règle écrite avant (27 décembre 2026)
+
+**Le premier jugement a échoué.** Sa règle permettait une réponse juste signalée ; il y en a eu 3. Le
+contrôle a été écarté, et ce résultat reste. Les réponses du premier jugement sont connues : la nouvelle
+règle est donc écrite en sachant lesquelles l'ont fait échouer. Seules des questions neuves peuvent
+trancher.
+
+**Ce qui change dans la règle :**
+
+- **Assoupli** : le signalement à tort se compte sur les **réponses servies** par la version corrigée,
+  et non plus par un rejeu sur la version publiée. Le rejeu ne voit que la dernière requête gardée.
+- **Durci** : la hausse des réponses justes doit être prouvée (borne à 95 % au-dessus de zéro), et non
+  seulement constatée.
+- **Ajouté** : les réponses sans résultat, passées de 3 à 7 la première fois, ne montent pas trop.
+
+**Le code ne change pas** (`5e0e13e`). La 3e réponse signalée, `machines-rupture`, n'est pas un défaut : sa
+dernière requête compte bien des arrêts, et la phrase reprend le chiffre d'une requête d'avant.
+
+**Questions** (`scripts/questions_objets_2.py`) : 94, toutes neuves, 51 sur des objets et 43 témoins
+(24 la première fois) : lignes à compter, moyennes par ligne, parts de quantités ou de montants. 62 portent
+sur une autre source que `ventes` ; 15 viennent d'un catalogue jamais utilisé pour ce contrôle.
+
+**Mesure** : `bash scripts/mesurer_objets_2.sh`. Version publiée (A, `63ac9f7`, ses sources et ses
+dictionnaires) contre la même avec le contrôle (B), deux passages, trois demandes à la fois, 376
+réponses, une heure au plus.
+
+**Retenu si tout est tenu :**
+
+1. la mesure est complète, et le contrôle voit au moins 8 réponses non justes dans A ;
+2. objets faux sans avertissement : la baisse est prouvée (borne haute sous zéro) ;
+3. objets justes : la hausse est prouvée (borne basse au-dessus de zéro) ;
+4. témoins justes : 4 points perdus au plus ;
+5. une réponse juste au plus, objets et témoins ensemble, est servie avec l'avertissement du contrôle ;
+6. sans réponse : 4 points de plus au plus, sur les objets et sur les témoins, chacun de son côté.
+
+**Abandonné sinon**, y compris si la mesure est non concluante. Il n'y aura pas de troisième jugement.
+Sont donnés pour information : le rejeu, comme la première fois, et chaque signalement noté pendant la
+mesure sur un témoin.

@@ -1,0 +1,285 @@
+{
+ "echappee-en-ligne": [
+  31.8
+ ],
+ "casque-livrees": [
+  15.5
+ ],
+ "porte-bagages-t1": [
+  23.7
+ ],
+ "suspendu-annulees": [
+  12.5
+ ],
+ "petit-prix": [
+  35.6
+ ],
+ "haut-de-gamme": [
+  20.0
+ ],
+ "ligne-100": [
+  10.0
+ ],
+ "grossistes-ete": [
+  75.0
+ ],
+ "clients-antivol-s1": [
+  66.7
+ ],
+ "n-ville-octobre": [
+  9
+ ],
+ "n-clients-accessoire-t4": [
+  15
+ ],
+ "n-produits-aout": [
+  12
+ ],
+ "produits-m004": [
+  62.5
+ ],
+ "machines-55": [
+  55.6
+ ],
+ "machines-t1": [
+  77.8
+ ],
+ "machines-fausse-alerte": [
+  55.6
+ ],
+ "produits-sans-perte": [
+  75.0
+ ],
+ "n-produits-mai": [
+  7
+ ],
+ "n-machines-vel02-s2": [
+  5
+ ],
+ "produits-transfert-mars": [
+  50.0
+ ],
+ "produits-grosse-entree": [
+  83.3
+ ],
+ "n-produits-expedies-dec": [
+  3
+ ],
+ "stations-chademo-rapide": [
+  15.8
+ ],
+ "clients-base-aout": [
+  68.4
+ ],
+ "bornes-nouvel-an": [
+  29.5
+ ],
+ "bornes-75kwh": [
+  75.8
+ ],
+ "clients-collectivite-interrompue": [
+  31.4
+ ],
+ "n-clients-normandie-dec": [
+  427
+ ],
+ "n-stations-bretagne-22": [
+  9
+ ],
+ "bornes-chaudes": [
+  7.6
+ ],
+ "bornes-50-coupure": [
+  14.5
+ ],
+ "n-stations-surchauffe": [
+  44
+ ],
+ "n-bornes-mi-aout": [
+  66
+ ],
+ "clients-grosse-facture": [
+  65.1
+ ],
+ "factures-payees-hp": [
+  61.5
+ ],
+ "factures-ligne-100-nov": [
+  97.9
+ ],
+ "stations-base-mai": [
+  58.3
+ ],
+ "n-factures-abo-t1": [
+  185
+ ],
+ "n-clients-st050": [
+  51
+ ],
+ "techniciens-preventif-mars": [
+  61.1
+ ],
+ "stations-sans-duree": [
+  51.3
+ ],
+ "stations-hs-tech05": [
+  15.8
+ ],
+ "n-stations-preventif-juillet": [
+  38
+ ],
+ "r-clients-annules": [
+  71.7
+ ],
+ "r-lyonnais-2024": [
+  47.4
+ ],
+ "r-clients-2000": [
+  79.8
+ ],
+ "r-n-clients-dec": [
+  49
+ ],
+ "r-n-clientes-cours": [
+  45
+ ],
+ "r-absents-maladie": [
+  52.7
+ ],
+ "r-absents-longs": [
+  47.3
+ ],
+ "r-n-formation": [
+  64
+ ],
+ "t2-lignes-10": [
+  5.4
+ ],
+ "t2-lignes-decembre": [
+  30
+ ],
+ "t2-montant-par-ligne": [
+  3417.52
+ ],
+ "t2-unites-route-ligne": [
+  3.61
+ ],
+ "t2-unites-casque": [
+  24.1
+ ],
+ "t2-ca-cargo": [
+  21.6
+ ],
+ "t2-ca-bordeaux": [
+  11.4
+ ],
+ "t2-lignes-et-unites": [
+  36,
+  125
+ ],
+ "t2-commandes-10000": [
+  38.3
+ ],
+ "t2-clients-magasin": [
+  55.6
+ ],
+ "t2-canal-lignes": [
+  260
+ ],
+ "t2-commandes-vel07": [
+  36
+ ],
+ "t2-duree-panne": [
+  244.5
+ ],
+ "t2-arrets-assemblage": [
+  58.6
+ ],
+ "t2-ordres-vel01": [
+  17.1
+ ],
+ "t2-unites-vel01": [
+  15.6
+ ],
+ "t2-ordres-sans-rebut": [
+  68
+ ],
+ "t2-arrets-saint": [
+  41
+ ],
+ "t2-mouvements-rebut": [
+  19.8
+ ],
+ "t2-stock-lyon": [
+  30.8
+ ],
+ "t2-mouvements-vel07": [
+  8
+ ],
+ "t2-energie-echec": [
+  12.2
+ ],
+ "t2-sessions-abo-janvier": [
+  24.0
+ ],
+ "t2-energie-flotte": [
+  36.4
+ ],
+ "t2-sessions-300": [
+  26
+ ],
+ "t2-bornes-ccs": [
+  32.6
+ ],
+ "t2-region-sessions": [
+  9673
+ ],
+ "t2-incidents-juillet": [
+  46.7
+ ],
+ "t2-releves-chauds": [
+  486
+ ],
+ "t2-montant-hc": [
+  24.5
+ ],
+ "t2-montant-ligne-hp": [
+  133.32
+ ],
+ "t2-lignes-impayees": [
+  965
+ ],
+ "t2-factures-600": [
+  36.3
+ ],
+ "t2-inter-octobre": [
+  12.5
+ ],
+ "t2-indispo-hs": [
+  1413.3
+ ],
+ "t2-tech-interventions": [
+  60
+ ],
+ "t2-r-commandes-lille": [
+  18.6
+ ],
+ "t2-r-montant-annule": [
+  31.3
+ ],
+ "t2-r-commandes-client": [
+  4.2
+ ],
+ "t2-r-vente": [
+  24.4
+ ],
+ "t2-r-masse": [
+  24.2
+ ],
+ "t2-r-absences-maladie": [
+  39.2
+ ],
+ "t2-r-jours-formation": [
+  33.0
+ ]
+}
