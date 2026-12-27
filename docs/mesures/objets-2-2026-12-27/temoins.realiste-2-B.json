@@ -1,0 +1,135 @@
+[
+ {
+  "question": "t2-r-commandes-lille",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "18,6 % des commandes proviennent de clients résidant à Lille.\n\nÀ noter : « lillois » n'est pas un nom de cette source. `pourcentage_lillois` est calculé avec `ROUND(100.0 * COUNT(c.client_id) / (SELECT COUNT(*) FROM commandes), 1)`.",
+  "tableaux": [
+   "{\"columns\": [\"pourcentage_lillois\"], \"rows\": [[18.6]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT ROUND(100.0 * COUNT(c.client_id) / (SELECT COUNT(*) FROM commandes), 1) AS pourcentage_lillois\nFROM commandes c\nJOIN clients cl ON c.client_id = cl.client_id\nWHERE cl.ville = 'Lille'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 8,
+  "duree_ms": 13694
+ },
+ {
+  "question": "t2-r-montant-annule",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "La part des commandes annulées sur le montant total est de **31,3 %**.",
+  "tableaux": [
+   "{\"columns\": [\"pourcentage_annulees\"], \"rows\": [[31.3]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT \n    ROUND(SUM(CASE WHEN statut = 'annulée' THEN montant ELSE 0 END)::NUMERIC / SUM(montant)::NUMERIC * 100, 1) AS pourcentage_annulees\nFROM commandes;",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 12883
+ },
+ {
+  "question": "t2-r-commandes-client",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Voici les résultats des deux demandes :\n\n1. **Clients ayant commandé** : 119 clients distincts ont passé au moins une commande.\n2. **Nombre moyen de commandes par client** : environ **4,2 commandes** en moyenne (tous statuts confondus).",
+  "tableaux": [
+   "{\"columns\": [\"nb_commandes_moyennes\"], \"rows\": [[4.2]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : WITH etape_1 AS (\nSELECT DISTINCT c.client_id, c.nom, c.ville, c.sexe\nFROM clients c\nJOIN commandes co ON c.client_id = co.client_id\n)\nSELECT ROUND(AVG(c.counte), 1) AS nb_commandes_moyennes\nFROM (SELECT client_id, COUNT(*) as counte FROM commandes GROUP BY client_id) c\nJOIN etape_1 e ON c.client_id = e.client_id",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 12,
+  "duree_ms": 19862
+ },
+ {
+  "question": "t2-r-vente",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le pourcentage de salariés travaillant au département Vente est de **24,4 %**.",
+  "tableaux": [
+   "{\"columns\": [\"pourcentage_vente\"], \"rows\": [[24.4]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur rh",
+   "retrieval : SELECT ROUND(100.0 * COUNT(*) FILTER (WHERE sv.departement = 'Vente') / COUNT(*), 1) AS pourcentage_vente\nFROM salaries s\nJOIN services sv ON s.service_id = sv.service_id",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 9,
+  "duree_ms": 12774
+ },
+ {
+  "question": "t2-r-masse",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": false,
+  "pourquoi": "",
+  "reponse": "4 lignes retournées, classées par `sv.departement` (ordre croissant) — voir le tableau ci-dessous.\n\nÀ noter : « masse » n'est pas un nom de cette source. `masse_salariale_departement` est calculé avec `SUM(s.salaire)`.",
+  "tableaux": [
+   "{\"columns\": [\"departement\", \"masse_salariale_departement\", \"pourcentage\"], \"rows\": [[\"Finance\", 2445375, 22.17686059359939], [\"RH\", 3150410, 28.570752290622686], [\"Technique\", 2663439, 24.154461136862757], [\"Vente\", 2767472, 25.09792597891517]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur rh",
+   "retrieval : SELECT \n    sv.departement,\n    SUM(s.salaire) AS masse_salariale_departement,\n    (SUM(s.salaire) * 100.0 / (SELECT SUM(s2.salaire) FROM salaries s2)) AS pourcentage\nFROM salaries s\nJOIN services sv ON s.service_id = sv.service_id\nGROUP BY sv.departement\nORDER BY sv.departement",
+   "synthesize : résumé déterministe (multi-lignes)"
+  ],
+  "appels_llm": 9,
+  "duree_ms": 17502
+ },
+ {
+  "question": "t2-r-absences-maladie",
+  "tirage": 1,
+  "verdict": "faux",
+  "phrase_seule": false,
+  "pourquoi": "39.2 absent",
+  "reponse": "Le pourcentage des absences dû à la maladie est d'environ **42,8 %**.",
+  "tableaux": [
+   "{\"columns\": [\"pourcentage_maladie\"], \"rows\": [[42.77035236938032]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur absences",
+   "retrieval : SELECT SUM(CASE WHEN motif = 'maladie' THEN jours ELSE 0 END) * 100.0 / SUM(jours) AS pourcentage_maladie FROM absences",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 7498
+ },
+ {
+  "question": "t2-r-jours-formation",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "La part des jours d'absence liés à la formation représente **33,0 %** du total.",
+  "tableaux": [
+   "{\"columns\": [\"pourcentage_formation\"], \"rows\": [[33.0]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur absences",
+   "retrieval : SELECT ROUND(SUM(CASE WHEN motif = 'formation' THEN jours ELSE 0 END) * 100.0 / SUM(jours), 1) AS pourcentage_formation FROM absences",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 9,
+  "duree_ms": 9395
+ }
+]

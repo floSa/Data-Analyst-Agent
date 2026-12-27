@@ -1521,3 +1521,31 @@ réponses, une heure au plus.
 **Abandonné sinon**, y compris si la mesure est non concluante. Il n'y aura pas de troisième jugement.
 Sont donnés pour information : le rejeu, comme la première fois, et chaque signalement noté pendant la
 mesure sur un témoin.
+
+## Objets comptés : second jugement, RETENU (27 décembre 2026)
+
+376 réponses, mesure complète en 47 minutes ([réponses](mesures/objets-2-2026-12-27/decision.txt)).
+Les huit conditions sont tenues.
+
+| | Publiée (A) | Avec le contrôle (B) | B moins A, bornes à 95 % |
+|---|---|---|---|
+| Objets faux sans avertissement, sur 102 | 58 | 24 | **−33 points (de −45 à −22)** |
+| Objets justes | 35 | 61 | **+25 points (de +16 à +36)** |
+| Objets faux avec avertissement | 0 | 8 | |
+| Objets sans réponse | 9 | 9 | 0 (de −6 à +6), pour +4 permis |
+| Témoins justes, sur 86 | 72 | 69 | **−3,5 points (de −9 à +1)**, pour −4 permis |
+| Témoins sans réponse | 2 | 2 | 0 |
+| Justes servies avec l'avertissement du contrôle | | **0 sur 130** | pour 1 permise |
+| Temps moyen, objets | 22,8 s | 24,6 s | |
+| Appels au modèle, objets | 7,7 | 8,2 | |
+
+**À savoir :**
+
+- **Les témoins passent de justesse.** Le contrôle n'a pourtant signalé aucune requête sur un témoin
+  pendant la mesure : les 3 justes perdues ne viennent donc pas d'un
+  renvoi ; sans doute des variations du modèle, ce qui n'est pas mesuré.
+- **Un tiers des questions sur des objets reste faux** : 24 sans avertissement et 8 avec, sur 102.
+- **Non vu** : « salariés » quand la colonne s'appelle `matricule`, « clientes » pour `client_id`, et une
+  fausse part lue dans deux colonnes séparées (`produits-sans-perte`, `produits-grosse-entree`).
+- Ces questions sont écrites pour ce genre de faute : l'effet sur des questions ordinaires est plus petit.
+- Données de démonstration, un seul modèle, règle écrite en connaissant l'échec du premier jugement.

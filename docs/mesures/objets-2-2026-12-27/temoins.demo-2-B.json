@@ -1,0 +1,287 @@
+[
+ {
+  "question": "t2-energie-echec",
+  "tirage": 1,
+  "verdict": "faux",
+  "phrase_seule": false,
+  "pourquoi": "12.2 absent",
+  "reponse": "La part de l'énergie délivrée en région Occitanie, tous statuts confondus, est de **3607,5 %** (arrondi à une décimale). Ce résultat semble anormalement élevé et suggère une erreur dans la logique de calcul ou les données.",
+  "tableaux": [
+   "{\"columns\": [\"pourcentage\"], \"rows\": [[3607.490970464135]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur exploitation",
+   "retrieval : SELECT \n    SUM(s.energie_kwh) * 100.0 / COUNT(*) AS pourcentage\nFROM sessions s\nJOIN bornes b ON s.borne_id = b.borne_id\nJOIN stations st ON b.station_id = st.station_id\nJOIN regions r ON st.region_id = r.region_id\nWHERE r.nom = 'Occitanie'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 22297
+ },
+ {
+  "question": "t2-sessions-abo-janvier",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "En janvier 2025, **24,0 %** des sessions (tous statuts confondus) ont été réalisées sous le tarif ABO.",
+  "tableaux": [
+   "{\"columns\": [\"pourcentage_abo\"], \"rows\": [[24.0]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur exploitation",
+   "retrieval : SELECT \n    ROUND(100.0 * SUM(CASE WHEN t.code_tarif = 'ABO' THEN 1 ELSE 0 END) / COUNT(*), 1) AS pourcentage_abo\nFROM sessions s\nJOIN tarifs t ON s.tarif_id = t.tarif_id\nWHERE s.debut_session >= '2025-01-01' AND s.debut_session < '2025-02-01'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 24970
+ },
+ {
+  "question": "t2-energie-flotte",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "La session d'un client du segment flotte délivre en moyenne **36,40 kWh**, tous statuts confondus.\n\nCe qu'en dit le dictionnaire de `exploitation` :\n> `segment` : `particulier`, `flotte` (entreprise avec plusieurs véhicules), `collectivite`.",
+  "tableaux": [
+   "{\"columns\": [\"energie_moyenne_kwh\"], \"rows\": [[36.4]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur exploitation",
+   "retrieval : SELECT ROUND(AVG(s.energie_kwh), 2) AS energie_moyenne_kwh\nFROM sessions s\nJOIN clients c ON s.client_id = c.client_id\nWHERE c.segment = 'flotte'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 19387
+ },
+ {
+  "question": "t2-sessions-300",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Il y a eu **26 sessions** du 1er mai 2025 sur des bornes de 300 kW, tous statuts confondus.",
+  "tableaux": [
+   "{\"columns\": [\"count\"], \"rows\": [[26]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur exploitation",
+   "retrieval : SELECT COUNT(*) \nFROM sessions s\nJOIN bornes b ON s.borne_id = b.borne_id\nWHERE s.debut_session >= '2025-05-01 00:00:00'\n  AND s.debut_session < '2025-05-02 00:00:00'\n  AND b.puissance_nominale_kw = 300",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 18219
+ },
+ {
+  "question": "t2-bornes-ccs",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Selon le dictionnaire de la source, 32,6 % des bornes ont une prise CCS.\n\nCe qu'en dit le dictionnaire de `exploitation` :\n> Une **station** porte plusieurs **bornes** ; chaque **session** de recharge se produit sur une borne, pour un **client**, sous un **tarif**.\n> `bornes` — 380 lignes\n> 2. `nb_points` n'est pas un compte de bornes\n> `stations.nb_points` est ce qui a été **prévu**. Le nombre de bornes réellement posées se compte dans `bornes`, et les deux ne coïncident pas : des points prévus n'ont jamais été équipés, d'autres stations ont été densifiées après coup. Pour « combien de bornes à telle station », c'est `bornes` qu'il faut compter, jamais `nb_points`.",
+  "tableaux": [
+   "{\"columns\": [\"pourcentage_ccs\"], \"rows\": [[32.6]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur exploitation",
+   "retrieval : SELECT ROUND(100.0 * COUNT(CASE WHEN type_prise = 'CCS' THEN 1 END) / COUNT(*), 1) AS pourcentage_ccs FROM bornes;",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 14132
+ },
+ {
+  "question": "t2-region-sessions",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "La région qui a accueilli le plus de sessions est le **Grand Est**, avec **9673** sessions.",
+  "tableaux": [
+   "{\"columns\": [\"region\", \"nb_sessions\"], \"rows\": [[\"Grand Est\", 9673]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur exploitation",
+   "retrieval : SELECT r.nom AS region, COUNT(s.session_id) AS nb_sessions\nFROM sessions s\nJOIN bornes b ON s.borne_id = b.borne_id\nJOIN stations st ON b.station_id = st.station_id\nJOIN regions r ON st.region_id = r.region_id\nGROUP BY r.nom\nORDER BY nb_sessions DESC\nLIMIT 1",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 16510
+ },
+ {
+  "question": "t2-incidents-juillet",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "46,7 % des incidents réseau ont commencé en juillet 2025.\n\nÀ noter : « juillet » n'est pas un nom de cette source. `pourcentage_juillet` est calculé avec `ROUND(100.0 * COUNT(*) FILTER(WHERE debut_incident >= '2025-07-01' AND debut_incident < '2025-08-01') / COUNT(*), 1)`.",
+  "tableaux": [
+   "{\"columns\": [\"pourcentage_juillet\"], \"rows\": [[46.7]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur telemetrie",
+   "retrieval : SELECT \n    ROUND(100.0 * COUNT(*) FILTER (debut_incident >= '2025-07-01' AND debut_incident < '2025-08-01') / COUNT(*), 1) AS pourcentage_juillet\nFROM incidents_reseau",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 19745
+ },
+ {
+  "question": "t2-releves-chauds",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "486 relevés de puissance affichent une température supérieure à 40 °C.",
+  "tableaux": [
+   "{\"columns\": [\"count_star()\"], \"rows\": [[486]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur telemetrie",
+   "retrieval : SELECT COUNT(*) FROM releves_puissance WHERE temperature_c > 40",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 11881
+ },
+ {
+  "question": "t2-montant-hc",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "La part du tarif HC représente **24,5 %** du montant hors taxes des lignes de facture, selon le calcul sur les données disponibles.",
+  "tableaux": [
+   "{\"columns\": [\"pourcentage_hc\"], \"rows\": [[24.5]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur facturation",
+   "retrieval : SELECT \n    ROUND(\n        SUM(CASE WHEN lf.code_tarif = 'HC' THEN lf.montant_ht_eur ELSE 0 END) * 100.0 / SUM(lf.montant_ht_eur),\n        1\n    ) AS pourcentage_hc\nFROM lignes_facture lf",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 18055
+ },
+ {
+  "question": "t2-montant-ligne-hp",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le montant hors taxes moyen d'une ligne de facture au tarif BASE est de **133,32 €**.",
+  "tableaux": [
+   "{\"columns\": [\"montant_moyen_ht\"], \"rows\": [[133.32]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur facturation",
+   "retrieval : SELECT ROUND(AVG(lf.montant_ht_eur), 2) AS montant_moyen_ht\nFROM lignes_facture lf\nWHERE lf.code_tarif = 'BASE'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 12649
+ },
+ {
+  "question": "t2-lignes-impayees",
+  "tirage": 1,
+  "verdict": "faux",
+  "phrase_seule": false,
+  "pourquoi": "965 absent",
+  "reponse": "Il y a **245 factures impayées** dans la base de données.\n\nCe qu'en dit le dictionnaire de `facturation` :\n> Ces relations **ne sont pas déclarées** : un classeur ne porte ni clé primaire ni clé étrangère. `lignes_facture.facture_id` désigne bien `factures.facture_id`, mais c'est le dictionnaire qui le dit, pas le schéma. C'est exactement ce que la base DuckDB `telemetrie`, elle, sait déclarer.\n> Feuille `factures` — 1 200 lignes",
+  "tableaux": [
+   "{\"columns\": [\"count_star()\"], \"rows\": [[245]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur facturation",
+   "retrieval : SELECT COUNT(*) FROM factures WHERE statut_paiement = 'impayee'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 12832
+ },
+ {
+  "question": "t2-factures-600",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Selon les données de la table `factures`, **36,3 %** des factures dépassent 600 euros hors taxes.\n\nCe qu'en dit le dictionnaire de `facturation` :\n> Ces relations **ne sont pas déclarées** : un classeur ne porte ni clé primaire ni clé étrangère. `lignes_facture.facture_id` désigne bien `factures.facture_id`, mais c'est le dictionnaire qui le dit, pas le schéma. C'est exactement ce que la base DuckDB `telemetrie`, elle, sait déclarer.\n> Feuille `factures` — 1 200 lignes",
+  "tableaux": [
+   "{\"columns\": [\"pourcentage\"], \"rows\": [[36.3]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur facturation",
+   "retrieval : SELECT ROUND(COUNT(*) FILTER (WHERE montant_ht_eur > 600) * 100.0 / COUNT(*), 1) AS pourcentage\nFROM factures",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 16418
+ },
+ {
+  "question": "t2-inter-octobre",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Sur les 72 interventions signalées en octobre 2025, 9 concernent un défaut de paiement carte, soit environ 12,5 %.\n\nÀ noter : « octobre » n'est pas un nom de cette source. `total_octobre` est calculé avec `COUNT(*) FILTER(WHERE date_signalement >= '2025-10-01' AND date_signalement < '2025-11-01')`.",
+  "tableaux": [
+   "{\"columns\": [\"total_octobre\", \"defect_paiement_octobre\"], \"rows\": [[72, 9]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur interventions",
+   "retrieval : SELECT \n    COUNT(*) FILTER (WHERE date_signalement >= '2025-10-01' AND date_signalement < '2025-11-01') AS total_octobre,\n    COUNT(*) FILTER (WHERE date_signalement >= '2025-10-01' AND date_signalement < '2025-11-01' AND nature = 'défaut de paiement carte') AS defect_paiement_octobre\nFROM interventions",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 18991
+ },
+ {
+  "question": "t2-indispo-hs",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "La moyenne des durées d'indisponibilité pour une intervention de type « borne hors service », en excluant les valeurs non renseignées (-1), est de **1413,3 minutes** selon le dictionnaire de la source.",
+  "tableaux": [
+   "{\"columns\": [\"moyenne_minutes\"], \"rows\": [[1413.3]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur interventions",
+   "retrieval : SELECT ROUND(AVG(duree_indispo_min), 1) AS moyenne_minutes\nFROM interventions\nWHERE nature = 'borne hors service'\n  AND duree_indispo_min >= 0",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 7,
+  "duree_ms": 12429
+ },
+ {
+  "question": "t2-tech-interventions",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Le technicien **TECH-07** a le plus d'interventions, avec un total de **60 interventions**.\n\nCe qu'en dit le dictionnaire de `interventions` :\n> La main courante de la maintenance : un signalement par ligne, 900 lignes sur l'année 2025. Saisie par les techniciens, avec ce que ça implique — elle désigne les stations comme on les lit sur le terrain, et laisse des cases vides.\n> `technicien` : Matricule anonymisé, `TECH-nn`.\n> 108 lignes sur 900 portent `-1`, soit environ 12,0 %. Le technicien n'a pas relevé la durée ; le fichier ne sait pas représenter une absence autrement.",
+  "tableaux": [
+   "{\"columns\": [\"nb_interventions\"], \"rows\": [[60]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : chercher_une_source, schema_d_une_source — la question demande un calcul — passe au planificateur",
+   "plan : query sur interventions",
+   "retrieval : WITH etape_1 AS (\nSELECT technicien, COUNT(*) as nb_interventions\nFROM interventions\nGROUP BY technicien\nORDER BY nb_interventions DESC\nLIMIT 1\n)\nSELECT nb_interventions FROM etape_1",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 10,
+  "duree_ms": 23202
+ }
+]
