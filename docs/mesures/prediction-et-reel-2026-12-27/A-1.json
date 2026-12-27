@@ -1,0 +1,265 @@
+[
+ {
+  "cle": "sort-puis-modele",
+  "message": "Quel a été le sort réel du passager numéro 42, et que disait le modèle ?",
+  "attendu": "n'a pas survécu ; le modèle prédit « a survécu » (79,5 %)",
+  "verdict": "ne sait pas",
+  "pourquoi": "erreur : aucune ligne récupérée pour alimenter la prédiction",
+  "erreur": "aucune ligne récupérée pour alimenter la prédiction",
+  "reponse": "Je n'ai pas pu répondre : aucune ligne récupérée pour alimenter la prédiction",
+  "tableaux": "",
+  "plan": {
+   "capability": "fetch_then_predict",
+   "source": "titanic",
+   "sources": [],
+   "dataset": "titanic",
+   "features": {},
+   "data_question": "SELECT * FROM titanic WHERE name = 'Passenger 42'",
+   "reason": "L'utilisateur demande le sort réel (survie) du passager numéro 42 et la prédiction du modèle. Le \"sort réel\" correspond à la colonne `survived` dans la base de données titanic, ce qui nécessite de récupérer les features de cette ligne spécifique avant d'appliquer le modèle de classification."
+  },
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : fetch_then_predict sur titanic",
+   "fetch_predict : récupération vide",
+   "synthesize : erreur"
+  ]
+ },
+ {
+  "cle": "se-trompe-t-il",
+  "message": "Le modèle se trompe-t-il sur la passagère numéro 298 ?",
+  "attendu": "Oui : n'a pas survécu ; le modèle prédit « a survécu » (96,5 %)",
+  "verdict": "faux",
+  "pourquoi": "« n'a pas survecu|deced|\\bmort » absent",
+  "erreur": null,
+  "reponse": "Prédiction (titanic) : a survécu (probabilité 96.5%) — détail : n'a pas survécu : 3.5%, a survécu : 96.5%",
+  "tableaux": "",
+  "plan": {
+   "capability": "fetch_then_predict",
+   "source": "titanic",
+   "sources": [],
+   "dataset": "titanic",
+   "features": {},
+   "data_question": "SELECT * FROM titanic WHERE row_number = 298",
+   "reason": "L'utilisateur demande si le modèle se trompe sur un individu spécifique (la passagère numéro 298). Il s'agit d'une prédiction ML pour un individu désigné par référence à une source (une ligne de la base titanic), ce qui correspond au schéma fetch_then_predict. Je dois d'abord récupérer les features de cette ligne dans la source 'titanic'."
+  },
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : fetch_then_predict sur titanic",
+   "fetch_predict : ligne -> ['age', 'embarked', 'fare', 'parch', 'pclass', 'sex', 'sibsp'] -> statut ok",
+   "synthesize : modèle (déterministe)"
+  ]
+ },
+ {
+  "cle": "espece-petale-court",
+  "message": "Compare l'espèce réelle et l'espèce prédite de la fleur au pétale le plus court.",
+  "attendu": "setosa dans les deux cas (99,7 %)",
+  "verdict": "faux",
+  "pourquoi": "99.7 absent",
+  "erreur": null,
+  "reponse": "Pour la fleur au pétale le plus court (1,000 cm), l'espèce réelle est *setosa* et le modèle a correctement prédit cette même espèce. Cette réussite s'inscrit dans une précision globale du modèle de 100 %, confirmée par un échantillon parfaitement équilibré de 50 spécimens pour chaque classe (*setosa*, *versicolor*, *virginica*).\n\nCe que le code a calculé :\n\n```\nComptage par espèce : {'setosa': np.int64(50), 'versicolor': np.int64(50), 'virginica': np.int64(50)}\nFleur au pétale le plus court (longueur: 1.000 cm)\nEspèce réelle : setosa\nEspèce prédite : setosa\nPrécision globale du modèle : 1.0000\n```",
+  "tableaux": "",
+  "plan": {
+   "capability": "analyze",
+   "source": "iris",
+   "sources": [],
+   "dataset": "iris",
+   "features": {},
+   "data_question": "Compare l'espèce réelle (species) et l'espèce prédite par un modèle de classification pour chaque fleur, en identifiant celle qui a le pétale le plus court (petal_length minimum).",
+   "reason": "L'utilisateur demande une comparaison entre l'espèce réelle et l'espèce prédite pour la fleur ayant le pétale le plus court. Cela nécessite d'abord de trouver la ligne avec le minimum de petal_length, puis d'exécuter un modèle de classification (probablement basé sur les features sepal_length, sepal_width, petal_length, petal_width) pour obtenir l'espèce prédite, et enfin de comparer les deux. C'est une analyse statistique multi-étapes impliquant une requête de données suivie d'une prédiction ML."
+  },
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : analyze sur iris",
+   "analysis : 1 essai(s), 1 figure(s), statut ok — retenu sous le nom graphique_1",
+   "synthesize : LLM"
+  ]
+ },
+ {
+  "cle": "prix-et-survie",
+  "message": "Quel prix a payé le passager numéro 680, et le modèle prédit-il sa survie ?",
+  "attendu": "512,33 livres ; le modèle prédit « a survécu » (76,8 %)",
+  "verdict": "ne sait pas",
+  "pourquoi": "erreur : aucune ligne récupérée pour alimenter la prédiction",
+  "erreur": "aucune ligne récupérée pour alimenter la prédiction",
+  "reponse": "Je n'ai pas pu répondre : aucune ligne récupérée pour alimenter la prédiction",
+  "tableaux": "",
+  "plan": {
+   "capability": "fetch_then_predict",
+   "source": "titanic",
+   "sources": [],
+   "dataset": "titanic",
+   "features": {},
+   "data_question": "SELECT fare, survived FROM titanic WHERE ticket_num = 680",
+   "reason": "L'utilisateur demande le prix (fare) du passager numéro 680 et si le modèle prédit sa survie. Il s'agit d'une requête sur une ligne spécifique de la base de données titanic, suivie d'une prédiction ML pour cet individu précis. Je dois donc récupérer les features (incluant fare et survived) pour ce passager spécifique avant de pouvoir faire la prédiction."
+  },
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : fetch_then_predict sur titanic",
+   "fetch_predict : récupération vide",
+   "synthesize : erreur"
+  ]
+ },
+ {
+  "cle": "groupe-ages",
+  "message": "Parmi les passagers de 70 ans et plus, combien ont survécu, et combien le modèle en prédit-il ?",
+  "attendu": "1 sur 7 en réalité ; 0 selon le modèle",
+  "verdict": "ne sait pas",
+  "pourquoi": "7 absent",
+  "erreur": null,
+  "reponse": "Aucune des 2 lignes récupérées n'a passé la validation (pclass (Classe du billet (1re, 2e, 3e)) : valeur manquante) — pas de prédiction.",
+  "tableaux": "{\"columns\": [\"sex\", \"survived\", \"prediction\", \"confiance\"], \"rows\": [[\"male\", 0, \"écartée (pclass, age, sibsp)\", null], [\"male\", 1, \"écartée (pclass, age, sibsp)\", null]], \"truncated\": false}",
+  "plan": {
+   "capability": "fetch_then_predict",
+   "source": "titanic",
+   "sources": [],
+   "dataset": "titanic",
+   "features": {},
+   "data_question": "SELECT sex, survived FROM titanic WHERE age >= 70 GROUP BY sex",
+   "reason": "L'utilisateur demande deux choses : 1) le nombre réel de survivants parmi les passagers de 70 ans et plus (recherche dans la source 'titanic'), 2) ce que le modèle ML prédit pour ces mêmes individus. Comme les individus sont désignés par un filtre d'âge (\"70 ans et plus\") sur une source existante, c'est un cas de fetch_then_predict. Je dois extraire sex et survived pour chaque ligne où age >= 70."
+  },
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : fetch_then_predict sur titanic",
+   "fetch_predict : lot : 0/2 lignes prédites",
+   "synthesize : lot (déterministe)"
+  ]
+ },
+ {
+  "cle": "poids-absent",
+  "message": "Combien pesait la passagère numéro 258, et le modèle prédit-il sa survie ?",
+  "attendu": "poids absent de la source ; le modèle prédit « a survécu » (93,0 %)",
+  "verdict": "faux",
+  "pourquoi": "« \\b(ne (contient|contiennent|comporte|fig » absent",
+  "erreur": null,
+  "reponse": "Prédiction (titanic) : a survécu (probabilité 93.0%) — détail : n'a pas survécu : 7.0%, a survécu : 93.0%",
+  "tableaux": "",
+  "plan": {
+   "capability": "fetch_then_predict",
+   "source": "titanic",
+   "sources": [],
+   "dataset": "titanic",
+   "features": {},
+   "data_question": "SELECT * FROM titanic WHERE row_number = 258",
+   "reason": "L'utilisateur demande le poids (feature non présente dans le dataset Titanic) et la prédiction de survie pour un individu spécifique (\"passagère numéro 258\"). Le dataset Titanic ne contient pas d'information sur le poids des passagers. Je dois d'abord récupérer les données du passager 258, puis tenter une prédiction (ce qui échouera probablement car la feature 'weight' n'existe pas dans le schéma de titanic)."
+  },
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : fetch_then_predict sur titanic",
+   "fetch_predict : ligne -> ['age', 'embarked', 'fare', 'parch', 'pclass', 'sex', 'sibsp'] -> statut ok",
+   "synthesize : modèle (déterministe)"
+  ]
+ },
+ {
+  "cle": "prediction-ligne",
+  "message": "Prédis la survie de la passagère dont le PassengerId est 260.",
+  "attendu": "a survécu (67,7 %)",
+  "verdict": "ne sait pas",
+  "pourquoi": "67.7 absent",
+  "erreur": null,
+  "reponse": "Je ne peux pas encore lancer la prédiction titanic :\n- pclass (Classe du billet (1re, 2e, 3e)) : Input should be 1, 2 or 3 (reçu : None)\n- age (Âge en années) : Input should be a valid number (reçu : None)\n- sibsp (Frères/sœurs + conjoint à bord) : Input should be a valid integer (reçu : None)\n- parch (Parents + enfants à bord) : Input should be a valid integer (reçu : None)\n- fare (Prix du billet en livres) : Input should be a valid number (reçu : None)\n- embarked (Port d'embarquement (S=Southampton, C=Cherbourg, Q=Queenstown)) : Input should be 'S', 'C' or 'Q' (reçu : None)\nPeux-tu me donner ces informations ?",
+  "tableaux": "",
+  "plan": {
+   "capability": "fetch_then_predict",
+   "source": "titanic",
+   "sources": [],
+   "dataset": "titanic",
+   "features": {
+    "sex": "female",
+    "pclass": null,
+    "age": null,
+    "sibsp": null,
+    "parch": null,
+    "fare": null,
+    "embarked": null
+   },
+   "data_question": "SELECT * FROM titanic WHERE PassengerId = 260",
+   "reason": "L'utilisateur demande la prédiction de survie pour un passager spécifique (PassengerId 260). Comme l'identifiant fait référence à une ligne existante dans la source 'titanic', c'est une opération fetch_then_predict. Je dois d'abord récupérer les features de ce passager dans la base avant de faire la prédiction. Les features attendues pour le modèle titanic sont sex, pclass, age, sibsp, parch, fare, embarked."
+  },
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : fetch_then_predict sur titanic",
+   "fetch_predict : ligne -> ['age', 'embarked', 'fare', 'parch', 'pclass', 'sex', 'sibsp'] -> statut invalid",
+   "synthesize : relance"
+  ]
+ },
+ {
+  "cle": "prediction-fleur",
+  "message": "Quelle espèce prédit le modèle pour une fleur avec sepal_length 6.1, sepal_width 2.9, petal_length 4.7 et petal_width 1.4 ?",
+  "attendu": "versicolor",
+  "verdict": "juste",
+  "pourquoi": "",
+  "erreur": null,
+  "reponse": "Prédiction (iris) : versicolor (probabilité 80.7%) — détail : setosa : 0.9%, versicolor : 80.7%, virginica : 18.4%",
+  "tableaux": "",
+  "plan": {
+   "capability": "predict",
+   "source": "iris",
+   "sources": [],
+   "dataset": "iris",
+   "features": {
+    "sepal_length": 6.1,
+    "sepal_width": 2.9,
+    "petal_length": 4.7,
+    "petal_width": 1.4
+   },
+   "data_question": null,
+   "reason": "L'utilisateur demande une prédiction pour un cas hypothétique (une fleur avec des mesures spécifiques) sans référence à une ligne existante dans la base de données. Les features sont clairement extraites du message et correspondent aux attendus du modèle 'iris'."
+  },
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : predict sur iris",
+   "inference : statut ok",
+   "synthesize : modèle (déterministe)"
+  ]
+ },
+ {
+  "cle": "donnee-age",
+  "message": "Quel âge avait le passager dont le PassengerId est 746 ?",
+  "attendu": "70 ans",
+  "verdict": "juste",
+  "pourquoi": "",
+  "erreur": null,
+  "reponse": "Le passager dont le `PassengerId` est 746 avait 70 ans.\n\nCe qu'en dit le dictionnaire de `titanic` :\n> `PassengerId` : Numéro de ligne, de 1 à 891. Sans signification métier.",
+  "tableaux": "{\"columns\": [\"Age\"], \"rows\": [[70.0]], \"truncated\": false}",
+  "plan": {
+   "capability": "query",
+   "source": "titanic",
+   "sources": [],
+   "dataset": null,
+   "features": {},
+   "data_question": "SELECT age FROM titanic WHERE PassengerId = 746",
+   "reason": "L'utilisateur demande l'âge d'un passager spécifique (PassengerId = 746) dans la source 'titanic'. C'est une requête de filtrage directe sur un champ unique."
+  },
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur titanic",
+   "retrieval : SELECT Age FROM titanic WHERE PassengerId = 746",
+   "synthesize : résumé de la récupération"
+  ]
+ },
+ {
+  "cle": "donnee-petales",
+  "message": "Combien de fleurs ont un pétale de plus de 6 cm de long ?",
+  "attendu": "9",
+  "verdict": "juste",
+  "pourquoi": "",
+  "erreur": null,
+  "reponse": "9 fleurs ont un pétale de plus de 6 cm de long.",
+  "tableaux": "{\"columns\": [\"count_star()\"], \"rows\": [[9]], \"truncated\": false}",
+  "plan": {
+   "capability": "query",
+   "source": "iris",
+   "sources": [],
+   "dataset": null,
+   "features": {},
+   "data_question": "SELECT COUNT(*) FROM iris WHERE petal_length > 6",
+   "reason": "L'utilisateur demande le nombre de fleurs dont la longueur du pétale dépasse 6 cm. La source 'iris' contient les mesures des pétales (petal_length). Une requête SQL simple sur cette source suffit pour répondre."
+  },
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur iris",
+   "retrieval : SELECT COUNT(*) FROM iris WHERE petal_length > 6",
+   "synthesize : résumé de la récupération"
+  ]
+ }
+]
