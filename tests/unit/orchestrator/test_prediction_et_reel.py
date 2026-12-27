@@ -32,7 +32,9 @@ def poser(
     """Un tour complet sur un petit CSV, avec le vrai registre ; seul le LLM est scripté."""
     chemin = tmp_path / "releves.csv"
     chemin.write_text(contenu, encoding="utf-8")
-    plan = {"capability": "fetch_then_predict", "source": "releves", "dataset": dataset} | plan
+    plan = {"capability": "fetch_then_predict", "source": "releves"} | plan
+    if plan["capability"] != "query":
+        plan["dataset"] = dataset
     llm = (
         ScriptedLLM()
         .script(PLANNER, [plan_response(Plan(**plan))])
@@ -67,6 +69,7 @@ FLEURS = (
         "Donne-moi le prix réel de cet îlot et celui que tu prédis.",
         "Combien de femmes ont survécu, et combien le modèle en prédit-il ?",
         "Affiche l'âge du passager 5 et prédis sa survie.",
+        "Qui était le passager 5, et que prédit le modèle pour lui ?",
     ],
 )
 def test_la_question_demande_les_deux(question: str):
@@ -82,6 +85,7 @@ def test_la_question_demande_les_deux(question: str):
         "Dis-moi, que prédit le modèle pour la fleur 3 ?",
         "Quelle espèce prédit le modèle pour la fleur au pétale le plus long ?",
         "Pour quelle raison le modèle prédit-il cela ?",
+        "Que prédit le modèle pour le passager 5, qui voyageait sans famille ?",
         "Quel âge avait le passager 5 ?",
         "Combien de passagers ont réellement survécu ?",
         "quand je te donne un âge, tu prédis quoi ?",
@@ -112,7 +116,7 @@ def test_une_prediction_fausse_est_dite_fausse(tmp_path: Path):
 
 
 def test_un_code_est_traduit_et_la_donnee_demandee_est_lue(tmp_path: Path):
-    """La cible est codée 0/1 ; l'âge demandé est dans la ligne ; la cabine demandée n'existe pas."""
+    """La cible est codée 0/1 ; l'âge demandé est lu ; la cabine demandée n'existe pas."""
     csv = "id,sex,pclass,age,sibsp,parch,fare,embarked,survived\n7,male,1,80,0,0,30,S,1\n"
     reponse, _ = poser(
         tmp_path,
@@ -158,7 +162,8 @@ def test_un_lot_compte_le_reel_et_les_predictions_justes(tmp_path: Path):
         FLEURS,
         "SELECT * FROM releves",
     )
-    assert "setosa : 1 (50%)" in reponse.answer and "virginica : 1 (50%)" in reponse.answer
+    assert "setosa : 1 (50%)" in reponse.answer
+    assert "virginica : 1 (50%)" in reponse.answer
     assert (
         "Donnée réelle (species) sur 2 lignes — setosa : 1, versicolor : 1. "
         "La prédiction est juste pour 1 ligne(s) sur 2." in reponse.answer
@@ -179,7 +184,7 @@ def test_une_regression_donne_l_ecart(tmp_path: Path):
 
 
 def test_des_valeurs_inventees_par_le_plan_ne_remplacent_pas_la_ligne(tmp_path: Path):
-    """Observé avec le petit modèle : le plan inventait un passager entier, et on prédisait dessus."""
+    """Observé avec le petit modèle : le plan inventait un passager, et on prédisait dessus."""
     invente = {"sepal_length": 7.9, "sepal_width": 3.8, "petal_length": 6.4, "petal_width": 2.0}
     reponse, _ = poser(
         tmp_path, LES_DEUX, FLEURS, "SELECT * FROM releves WHERE id=1", features=invente
@@ -188,16 +193,16 @@ def test_des_valeurs_inventees_par_le_plan_ne_remplacent_pas_la_ligne(tmp_path: 
 
 
 def test_une_requete_seule_est_completee_par_la_prediction(tmp_path: Path):
-    """Classée « requête », la question recevait un avis sur le modèle sans que rien ne soit prédit."""
+    """Classée « requête », elle recevait un avis sur le modèle sans que rien ne soit prédit."""
     reponse, _ = poser(
         tmp_path,
         LES_DEUX,
         FLEURS,
         "SELECT * FROM releves WHERE id=1",
         capability="query",
-        dataset=None,
     )
-    assert reponse.plan is not None and reponse.plan.capability == "fetch_then_predict"
+    assert reponse.plan is not None
+    assert reponse.plan.capability == "fetch_then_predict"
     assert "Prédiction (iris) : setosa" in reponse.answer
     assert "Donnée réelle (species) : setosa" in reponse.answer
 
@@ -211,9 +216,11 @@ def test_la_prediction_seule_ne_change_pas(tmp_path: Path):
         data_question="La fleur 1",
     )
     assert reponse.answer.startswith("Prédiction (iris) : setosa (probabilité ")
-    assert "\n" not in reponse.answer and "éelle" not in reponse.answer
+    assert "\n" not in reponse.answer
+    assert "éelle" not in reponse.answer
     demande = llm.prompts_for(RETRIEVAL)[0]
-    assert demande.startswith("La fleur 1\n") and "species" not in demande.lower()
+    assert demande.startswith("La fleur 1\n")
+    assert "species" not in demande.lower()
 
 
 def test_la_donnee_seule_ne_change_pas(tmp_path: Path):
@@ -223,8 +230,8 @@ def test_la_donnee_seule_ne_change_pas(tmp_path: Path):
         FLEURS,
         "SELECT * FROM releves",
         capability="query",
-        dataset=None,
     )
-    assert reponse.plan is not None and reponse.plan.capability == "query"
+    assert reponse.plan is not None
+    assert reponse.plan.capability == "query"
     assert "Prédiction" not in reponse.answer
     assert len(json.loads(reponse.artifacts[0].data)["rows"]) == 2

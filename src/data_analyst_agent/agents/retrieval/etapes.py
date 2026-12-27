@@ -113,6 +113,11 @@ class Etape:
         return f"{dit} Demande {rang + 1} : « {demandes[rang]} »"
 
 
+def interroge(morceau: str) -> bool:
+    """« quel âge avait-il », « le passager a-t-il survécu » : une question à lui seul."""
+    return bool(_EN_TETE.match(morceau) or _INVERSION.match(morceau))
+
+
 def _est_une_demande(morceau: str, avant: str, lien: str) -> bool:
     """Ce morceau pose-t-il une question à lui seul ?
 
