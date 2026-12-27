@@ -55,8 +55,8 @@ avec les réglages de son éditeur est ajouté après, à part, sans changer le 
 Une différence reste : le serveur du petit ajoute `presence_penalty` 1,5, que les autres n'ont pas.
 Elle fait partie du service en place.
 
-**En local.** Le petit : deux passages, quatre questions de front. Gemma 26B : un passage, une
-question à la fois. Leurs délais ne se comparent donc pas directement : le petit est ralenti par ses
+**En local.** Le petit : deux passages, quatre questions de front. Gemma 26B : deux passages,
+une question à la fois. Leurs délais ne se comparent donc pas directement : le petit est ralenti par ses
 quatre questions simultanées.
 
 **En ligne.** Un seul fournisseur et une seule précision par modèle, 4 bits quand elle existe, sans
@@ -65,16 +65,28 @@ repli, `data_collection: deny` ; écrits dans la fiche avant l'appel et dans cha
 Gemma 26B n'étant posé qu'en local, l'effet de la compression n'est pas mesuré. Les délais en ligne
 sont ceux du fournisseur : ils ne se comparent pas aux délais locaux.
 
-**Budget.** 3 dollars en tout, et jamais plus que le crédit lu avant le premier appel. Le pire coût
-de chaque requête est réservé avant l'envoi, le coût réel est journalisé après
-(`scripts/guichet.py`). Ordre : un passage de Qwen4, Qwen3.8, Inkling, Nemotron et
-DeepSeek, qui suffit pour un premier classement ; un second passage dans le même ordre avec ce qui
-reste ; enfin Muse, une seule fois, le plus cher et le moins prévisible puisqu'il réfléchit. Il ne
-commence que s'il reste 1 dollar, pour environ 0,70 attendu.
+**Budget.** Plan réécrit le 27 décembre à 22h30, après le petit (deux passages) et les premiers
+passages de Gemma 26B, Qwen4 et Inkling, dont les résultats étaient connus. Questions, réglages,
+classes et lecture ne changent pas. 3,00 dollars pour la suite, en plus des 0,09 déjà dépensés. Le pire
+coût de chaque requête est réservé avant l'envoi, le coût réel est journalisé après
+(`scripts/guichet.py`). Un seul modèle payant à la fois, par un verrou ; Nemotron gratuit et Gemma en
+local peuvent tourner à côté. Limite connue : si le banc est tué, les appels en vol à cet instant
+(trois au plus) peuvent être facturés sans figurer au journal.
 
-Le 27 décembre au soir, il ne reste que 0,18 dollar : arrêt à 0,17, un passage de Nemotron gratuit,
-de Qwen4 puis d'Inkling. Les autres attendent. Chaque modèle est d'abord essayé sur une question hors
-tirage (outils, fournisseur, réflexion, coût).
+**Deux passages pour tous**, Muse compris. Ordre payant : premiers passages de Qwen3.8-27B, DeepSeek et
+Muse ; puis seconds passages de Qwen4, Inkling, Qwen3.8, DeepSeek et Muse. Nemotron gratuit : un passage
+par jour. Chaque modèle est d'abord essayé sur une question hors tirage (outils, fournisseur, réflexion,
+coût). Qwen3.8 passe par Inferact vLLM (nvfp4), sinon ModelRun (fp4) : Darkbloom refuse la description
+des outils de l'agent pour deux autres modèles.
+
+Les passages déjà faits du petit, de Gemma 26B, de Qwen4 et d'Inkling restent valables, **sans trace
+complète** : réponses, verdicts, SQL et coût sont gardés, pas les requêtes ni les réponses brutes. Les
+13 premières réponses de Nemotron sont mises de côté, non comptées : il repart du début.
+
+**Trace.** Chaque appel est gardé en entier dans `var/modeles/echanges/` (hors git), sans la clé.
+Chaque réponse porte l'heure, le commit, les réglages envoyés, le fournisseur réel, le coût réel et une
+empreinte des questions et des bases. Le code de l'agent et ses sources restent ceux de `979293b`
+pendant tout le comparatif, défauts connus compris : le banc refuse de partir s'ils ont changé.
 
 **Version gratuite.** Nemotron passe par sa version gratuite (Nvidia, nvfp4, 20 requêtes par minute)
 si la clé a droit à 1 000 requêtes gratuites par jour, sinon par la version payante ; jamais les deux
@@ -82,8 +94,10 @@ dans un même relevé. Le fournisseur gratuit peut garder les requêtes, sans `d
 seules des bases inventées partent.
 
 **Classes.** Celles des mesures précédentes : juste, fausse sans avertissement, avertie, sans réponse.
-Une panne se repose deux fois, puis compte « sans réponse ». Un quota épuisé arrête la mesure sans rien
-compter ; elle reprend plus tard.
+Une panne du fournisseur ne compte pas : elle va dans un fichier à part, la question reste à faire, et
+le modèle s'arrête après cinq pannes de suite. Une réponse vide, un outil mal appelé ou un contexte
+dépassé restent des erreurs du modèle. Un appel en ligne attend 180 secondes, puis est refait trois
+fois au plus.
 
 **Lecture.** Une question est gagnée si le candidat y est juste plus souvent que le petit, sur les
 mêmes passages ; perdue dans l'autre sens. Un écart n'est « démontré » que par un test du signe exact
@@ -107,5 +121,6 @@ source ; question ou valeur attendue discutable. Le verdict ne change pas après
 
 ## Rejouer
 
-`scripts/mesurer_modeles.sh` ; ou `scripts/mesure_modeles.py` seul, avec n'importe quelle adresse
+`scripts/mesurer_modeles.sh`. `scripts/mesure_modeles.py etat` dit où en est chaque modèle et la
+commande pour reprendre ; `rejuger` recalcule les verdicts sans appel ; `verifier` contrôle les relevés. Ou `scripts/mesure_modeles.py` seul, avec n'importe quelle adresse
 compatible OpenAI et le nom de la variable qui porte la clé.

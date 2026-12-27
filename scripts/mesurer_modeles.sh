@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Comparatif de modèles pour l'agent ; relancée, chaque étape reprend.
-#   bash scripts/mesurer_modeles.sh soir       petit deux fois, puis Gemma jusqu'à l'heure FIN, puis remise en place
+#   bash scripts/mesurer_modeles.sh gemma 2    un passage de Gemma jusqu'à l'heure FIN, puis remise en place
+#   bash scripts/mesurer_modeles.sh reprendre <modele> <passage>   commence ou reprend un passage
 #   bash scripts/mesurer_modeles.sh petit  [options de « poser »]
-#   bash scripts/mesurer_modeles.sh en-ligne   les modèles d'OpenRouter, 3 dollars au plus en tout
+#   bash scripts/mesurer_modeles.sh en-ligne   PAYANT : les modèles d'OpenRouter, dans l'ordre du plan
 #   bash scripts/mesurer_modeles.sh charger    décharge le petit, démarre le gros dans un conteneur à part
 #   bash scripts/mesurer_modeles.sh gros   [options de « poser »]
 #   bash scripts/mesurer_modeles.sh remettre   supprime le gros, recharge le petit, vérifie qu'il répond
@@ -50,29 +51,33 @@ surveiller() {  # la machine passe avant la mesure : 30 s d'échange disque sout
 }
 
 case "${1:-}" in
-soir)
-    FIN=${FIN:-00:16}
-    bash "$0" petit --passages 2 --en-parallele 4 --jusqu-a "$FIN"
+gemma)
     trap 'kill $(jobs -p) 2>/dev/null; bash "$0" remettre' EXIT
     surveiller &
     # Moins de couches sur la carte à chaque essai, si la place manque.
     COUCHES=12 bash "$0" charger || COUCHES=16 bash "$0" charger || COUCHES=20 bash "$0" charger
-    bash "$0" gros --passage 1 --jusqu-a "$FIN" ;;
+    bash "$0" gros --passage "$2" --jusqu-a "${FIN:-00:16}" ;;
+reprendre)
+    nom=$2 passage=$3
+    case "$nom" in
+    petit) bash "$0" petit --passage "$passage" --en-parallele 4 --jusqu-a "${FIN:-00:16}" ;;
+    gemma-26b-local) bash "$0" gemma "$passage" ;;
+    *)
+        set -a; . "$HOME/.openrouter.env"; set +a
+        [ "$nom" = nemotron-3.5-lightning ] && gratuit=--gratuit-seulement
+        poser "$nom" --adresse https://openrouter.ai/api/v1 --cle-env OPENROUTER_API_KEY \
+            --passage "$passage" --en-parallele 3 --jusqu-a "${FIN:-00:16}" ${gratuit:-} ;;
+    esac ;;
 petit)
     shift; cle
     poser petit --adresse "$ADRESSE_SERVICE" --cle-env CLE_SERVICE "$@" ;;
 en-ligne)
-    # Deux passages dans l'ordre fixé ; le budget arrête tout.
-    set -a; . "$HOME/.openrouter.env"; set +a
-    lancer() {
-        poser "$1" --adresse https://openrouter.ai/api/v1 --cle-env OPENROUTER_API_KEY \
-            --passage "$2" --en-parallele 3
-    }
-    for passage in 1 2; do
-        for nom in qwen4-35b-a3b qwen3.8-27b inkling-2-mini nemotron-3.5-lightning \
-            deepseek-v4.1-flash; do lancer "$nom" "$passage"; done
+    # L'ordre du plan ; un modèle arrêté n'empêche pas les suivants, le budget arrête tout.
+    for tour in qwen3.8-27b:1 deepseek-v4.1-flash:1 muse-glimmer-1.5:1 \
+        qwen4-35b-a3b:2 inkling-2-mini:2 qwen3.8-27b:2 deepseek-v4.1-flash:2 muse-glimmer-1.5:2; do
+        bash "$0" reprendre "${tour%:*}" "${tour#*:}" || true
     done
-    lancer muse-glimmer-1.5 1 ;;  # le plus cher, en dernier : il ne prive aucun autre
+    "$PY" scripts/mesure_modeles.py etat ;;
 charger)
     [ "$(libre)" -ge 11 ] || { echo "Seulement $(libre) Go de mémoire vive libre : refusé."; exit 3; }
     docker rm -f "$GROS" >/dev/null 2>&1 || true
@@ -102,5 +107,5 @@ remettre)
 fin)
     "$CLE" revoquer "$NOM_CLE"; rm -f var/cle.env
     docker rm -fv "$BASE" >/dev/null ;;
-*) sed -n '2,11p' "$0"; exit 2 ;;
+*) sed -n '2,12p' "$0"; exit 2 ;;
 esac

@@ -12,21 +12,28 @@ modeles_compares.json ; adresse et clé se donnent en paramètres, la clé par l
         --adresse https://openrouter.ai/api/v1 --en-parallele 3
     uv run python scripts/mesure_modeles.py comparer petit gemma-26b-local qwen3.8-27b
 
-Chaque réponse est écrite aussitôt, sur une ligne. La même commande reprend où elle s'est arrêtée.
+    uv run python scripts/mesure_modeles.py etat
+    uv run python scripts/mesure_modeles.py rejuger
+
+Chaque réponse est écrite aussitôt, sur une ligne, et chaque appel est gardé en entier dans
+``echanges/<nom>.jsonl.gz``. La même commande reprend où elle s'est arrêtée. Une panne du
+fournisseur va dans ``pannes/<nom>.jsonl`` : la question reste à faire.
 """
 
 from __future__ import annotations
 
 import argparse
 import asyncio
+import hashlib
 import importlib
 import json
 import math
 import os
 import random
-import re
 import statistics
+import subprocess
 import sys
+import threading
 import time
 import uuid
 from collections import Counter, defaultdict
@@ -38,13 +45,26 @@ from pathlib import Path
 import httpx
 import mesure_questions_en_etapes as etapes
 from decision_filtre import classe, ecart
-from guichet import PLAFOND, Guichet, lire_la_cle
-from pydantic_ai.exceptions import ModelAPIError, ModelHTTPError
+from guichet import (
+    COMPTE,
+    PLAFOND,
+    Guichet,
+    Suivi,
+    ajouter,
+    lire_echanges,
+    lire_la_cle,
+    lire_lignes,
+    maintenant,
+    reparer,
+    verrouiller,
+)
+from pydantic_ai.exceptions import ModelAPIError
 
 from data_analyst_agent.agents.inference.registry import Registry
-from data_analyst_agent.agents.retrieval.catalog import load_catalog
+from data_analyst_agent.agents.retrieval.catalog import load_catalog, open_source
 from data_analyst_agent.config import Settings
 from data_analyst_agent.llm import build_model
+from data_analyst_agent.orchestrator.context_budget import is_context_refusal
 from data_analyst_agent.orchestrator.graph import Orchestrator
 
 GRAINE = 20261227
@@ -105,8 +125,10 @@ NOMBRE_ET_MONTANT = {
 # Elles demandent une seconde source : l'agent, lié à une seule, ne peut pas y répondre.
 IMPOSSIBLES = {"fabrique-puis-vendu", "podium-puis-stock", "mois-de-stock"}
 DE_BASE = dict(etapes.JEUX)
-PANNE = re.compile(r"ModelAPIError|ModelHTTPError|Timeout|Connection error")
-ESSAIS = 3  # une panne du serveur n'est pas une réponse : on repose, deux fois au plus
+PAUSES = (5, 15, 40)  # secondes avant de refaire un appel que le fournisseur a raté
+TOURS = 2  # une question en panne est reposée à la fin du passage, une fois
+AGENT = ("src", "sources", "tests/catalogues", "models")
+GELE = "979293b"  # l'agent mesuré : son code et ses sources ne changent pas pendant le comparatif
 
 
 @cache
@@ -151,27 +173,36 @@ def tirer() -> list[dict[str, str]]:
 
 
 class Compteur(etapes.ModeleCompteur):
-    """Compte aussi les jetons et la plus grosse requête ; en ligne, repose un appel refusé."""
+    """Compte aussi les jetons et la plus grosse requête ; refait un appel raté par le serveur."""
 
-    def __init__(self, modele, guichet: Guichet) -> None:
+    def __init__(self, modele, suivi: Suivi, pauses: tuple) -> None:
         super().__init__(modele)
-        self.guichet = guichet
+        self.suivi, self.pauses = suivi, pauses
         self.lus = self.ecrits = self.plus_grosse = 0
 
     async def request(self, *args):
-        for attente in (5, 15, 40, None):
+        suivi, guichet = self.suivi, self.suivi.guichet
+        for attente in (*self.pauses, None):
             try:
                 reponse = await super().request(*args)
-                break
-            except (ModelHTTPError, ModelAPIError) as erreur:
-                passagere = getattr(erreur, "status_code", 0) in (0, 408, 429, 500, 502, 503, 529)
-                code = getattr(erreur, "status_code", 0)
-                if attente is None and (self.guichet.prix is None or code == 429):
-                    # Serveur local tombé ou quota épuisé : rien n'est compté, on reprendra.
-                    self.guichet.arret = self.guichet.arret or f"plus de réponse (code {code})"
-                if self.guichet.arret or not passagere or attente is None:
-                    raise
-                await asyncio.sleep(attente)
+                if not suivi.defaut:
+                    break
+                erreur = ModelAPIError(self.model_name, suivi.defaut)
+            except Exception as levee:
+                erreur = levee
+                suivi.sans_reponse(repr(levee.__cause__ or levee))
+            # Contexte dépassé, outil mal appelé, réponse vide : c'est le modèle, pas une panne.
+            if not guichet.arret and (not suivi.defaut or is_context_refusal(erreur)):
+                raise erreur
+            code = getattr(erreur, "status_code", 0)
+            passagere = code in (0, 200, 408, 429, 500, 502, 503, 504, 524, 529)
+            if guichet.arret or not passagere or attente is None:
+                suivi.panne = suivi.panne or f"{code or 'sans code'} : {suivi.defaut}"
+                if code == 429 and guichet.ecart:  # quota gratuit du jour épuisé
+                    guichet.arret = guichet.arret or "quota du fournisseur épuisé (429)"
+                raise erreur
+            suivi.refaits += 1
+            await asyncio.sleep(attente)
         self.lus += reponse.usage.input_tokens
         self.ecrits += reponse.usage.output_tokens
         self.plus_grosse = max(
@@ -180,9 +211,9 @@ class Compteur(etapes.ModeleCompteur):
         return reponse
 
 
-def modele(fiche: dict, reglages: Settings, guichet: Guichet) -> Compteur:
+def modele(fiche: dict, reglages: Settings, suivi: Suivi, pauses: tuple = PAUSES) -> Compteur:
     base = build_model(reglages)
-    guichet.brancher(base.client._client)
+    suivi.brancher(base.client._client)
     voulus = dict(fiche["reglages"])
     corps = {k: voulus.pop(k) for k in ("top_k", "min_p") if k in voulus}
     match fiche["reflexion_par"]:
@@ -202,7 +233,7 @@ def modele(fiche: dict, reglages: Settings, guichet: Guichet) -> Compteur:
         }
         corps["usage"] = {"include": True}
     base.settings.update(voulus, extra_body=corps)
-    return Compteur(base, guichet)
+    return Compteur(base, suivi, pauses)
 
 
 def heure_limite(texte: str | None) -> float:
@@ -214,132 +245,279 @@ def heure_limite(texte: str | None) -> float:
     return (limite if limite > maintenant else limite + timedelta(days=1)).timestamp()
 
 
+def git(*mots: str) -> str:
+    return subprocess.run(["git", *mots], capture_output=True, text=True, check=True).stdout.strip()
+
+
+def empreinte(questions: list[dict]) -> dict[str, str]:
+    """Ce qui a été mesuré : les questions avec leurs valeurs attendues, et le contenu des bases."""
+    posees = [[q["jeu"], q["cle"], repr(jeu(q["jeu"])[q["cle"]])] for q in questions]
+    bases = hashlib.sha256()
+    for nom in sorted({catalogue(q["jeu"]) for q in questions}):
+        for source in sorted(load_catalog(Path(CATALOGUES[nom])).sources, key=lambda s: s.name):
+            if getattr(source, "path", None):
+                bases.update(hashlib.sha256(Path(source.path).read_bytes()).digest())
+                continue
+            base = open_source(source)
+            try:
+                for table in (t.name for t in base.schema().tables):
+                    sql = (
+                        f"SELECT md5(string_agg(t::text, '|' ORDER BY t::text)) FROM \"{table}\" t"
+                    )
+                    bases.update(f"{table} {base.run(sql).rows}".encode())
+            finally:
+                base.close()
+    return {
+        "questions": hashlib.sha256(json.dumps(posees).encode()).hexdigest()[:16],
+        "bases": bases.hexdigest()[:16],
+    }
+
+
 def poser(args: argparse.Namespace) -> None:
     fiche = FICHES[args.nom]
-    en_ligne = args.adresse.startswith("https://")
-    if not en_ligne and not args.adresse.startswith(("http://127.0.0.1", "http://localhost")):
+    en_ligne = "prix" in fiche
+    if not args.adresse.startswith(("https://", "http://127.0.0.1", "http://localhost")):
         sys.exit("Adresse en clair vers une autre machine : refusé, la clé circulerait lisible.")
+    if args.adresse.startswith("https://") and not en_ligne:
+        sys.exit(f"{args.nom} est une fiche locale.")
     cle = os.environ.get(args.cle_env, "") if args.cle_env else ""
     if args.cle_env and not cle:
         sys.exit(f"La variable {args.cle_env} est vide.")
     if en_ligne and not (fiche.get("fournisseur") and fiche.get("precision") and fiche.get("prix")):
         sys.exit("Fournisseur, précision et prix doivent être écrits dans la fiche avant l'appel.")
-    if max(args.passage or 0, args.passages) > fiche.get("passages", 2):
-        sys.exit(f"{args.nom} : un seul passage prévu.")
-    args.sortie.mkdir(parents=True, exist_ok=True)
+    if git("status", "--porcelain", "--", *AGENT) or git("diff", "--name-only", GELE, "--", *AGENT):
+        sys.exit(f"Le code de l'agent ou ses sources ont changé depuis {GELE} : mesure refusée.")
     questions = json.loads(args.questions.read_text(encoding="utf-8"))
     for q in questions:  # avant les fils : charger un jeu touche un dictionnaire partagé
         jeu(q["jeu"])
     releve = args.sortie / f"{args.nom}.jsonl"
-    faites = {(r["jeu"], r["cle"], r["passage"]) for r in lire(releve)}
-    reste = [
-        (q, passage)
-        for passage in ([args.passage] if args.passage else range(1, args.passages + 1))
-        for q in questions
-        if (q["jeu"], q["cle"], passage) not in faites
-    ]
-    print(f"{args.nom} : {len(reste)} à poser, {len(faites)} déjà faites", flush=True)
-    if not reste:
-        return
+    verrous = [verrouiller(args.sortie / "verrous" / args.nom, f"{args.nom} tourne déjà.")]
+    pannes = args.sortie / "pannes" / f"{args.nom}.jsonl"
+    pannes.parent.mkdir(exist_ok=True)
+    reparer(releve)
+    reparer(pannes)
+
     credit, gratuites = lire_la_cle(args.adresse, cle) if en_ligne else (None, 0)
     if gratuit := fiche.get("gratuit"):
         if gratuites >= gratuit["par_jour"]:
             fiche = fiche | gratuit
+        elif args.gratuit_seulement:
+            sys.exit(f"{gratuites} requêtes gratuites par jour : pas assez, rien n'est posé.")
         print(f"{gratuites} requêtes gratuites par jour : {fiche['modele']}", flush=True)
-    deja = {r["fournisseur"] for r in lire(releve)}
+    if en_ligne and any(fiche["prix"].values()):
+        # Avant de lire la dépense : deux modèles payants à la fois ne se verraient pas.
+        verrous.append(verrouiller(args.journal.parent / "verrous" / "payant", "Un payant tourne."))
+    deja = {r["fournisseur"] for r in lire_lignes(releve)}
     if deja - {fiche.get("fournisseur") or "local"}:
         sys.exit(f"{args.nom} : relevé commencé chez {deja}, un seul fournisseur par modèle.")
     guichet = Guichet(
-        args.journal, fiche.get("prix"), credit, fiche.get("par_minute"), args.plafond
+        args.journal,
+        fiche.get("prix"),
+        credit,
+        fiche.get("par_minute"),
+        args.plafond,
+        args.sortie / "echanges" / f"{args.nom}.jsonl.gz",
     )
     if en_ligne:
         print(
             f"crédit {credit:.3f} $, déjà {guichet.depense:.3f} $, plafond {guichet.plafond:.3f} $"
         )
-    disponible = guichet.plafond - guichet.depense
-    if not faites and en_ligne and disponible < fiche.get("reserve", 0):
-        sys.exit(f"{args.nom} : {fiche['reserve']} $ d'avance exigés, il reste {disponible:.2f} $")
     fin = heure_limite(args.jusqu_a)
-    fichier = releve.open("a", encoding="utf-8")
+    attente = args.attente or (180 if en_ligne else 600)
+    commun = {
+        "commit": git("rev-parse", "--short", "HEAD"),
+        "modifie": bool(git("status", "--porcelain")),
+        "empreinte": empreinte(questions),
+    }
 
     def une(tache) -> None:
         q, passage = tache
+        if guichet.arret or time.time() >= fin:
+            return
         question = jeu(q["jeu"])[q["cle"]]
         reglages = Settings(
             llm_base_url=args.adresse,
             llm_model=fiche["modele"],
             llm_api_key=cle,
-            llm_timeout=args.attente,
+            llm_timeout=attente,
             llm_max_retries=0,  # les reprises se font dans Compteur, où elles se voient
             catalog_path=Path(CATALOGUES[catalogue(q["jeu"])]),
         )
-        for essai in range(1, ESSAIS + 1):  # noqa: B007 — relu après la boucle
-            if guichet.arret or time.time() >= fin:
-                return
-            # Un agent neuf par question : aucun compteur partagé, aucune mémoire d'une autre.
-            compteur = modele(fiche, reglages, guichet)
-            agent = Orchestrator(
-                settings=reglages,
-                model=compteur,
-                catalog=load_catalog(reglages.catalog_path),
-                registry=Registry.load(reglages.models_registry_path),
-            )
-            depart = time.monotonic()
-            r = agent.ask(
-                question.message,
-                conversation_id=f"modeles-{uuid.uuid4().hex}",
-                source_de_travail=question.source,
-            )
-            secondes = time.monotonic() - depart
-            if guichet.arret:  # la réponse a été coupée par l'arrêt : elle ne compte pas
-                return
-            trace = [f"{s.node} : {s.detail}" for s in r.trace]
-            panne = bool(PANNE.search("\n".join([r.error or "", *trace])))
-            if not panne:
-                break
+        # Un agent neuf par question : aucun compteur partagé, aucune mémoire d'une autre.
+        essai = uuid.uuid4().hex[:12]  # relie la ligne du relevé à ses appels gardés
+        quoi = {"nom": args.nom, "jeu": q["jeu"], "cle": q["cle"], "passage": passage}
+        suivi = Suivi(guichet, **quoi, essai=essai)
+        compteur = modele(fiche, reglages, suivi, tuple(args.pauses))
+        agent = Orchestrator(
+            settings=reglages,
+            model=compteur,
+            catalog=load_catalog(reglages.catalog_path),
+            registry=Registry.load(reglages.models_registry_path),
+        )
+        debut, depart = maintenant(), time.monotonic()
+        r = agent.ask(
+            question.message,
+            conversation_id=f"modeles-{uuid.uuid4().hex}",
+            source_de_travail=question.source,
+        )
+        secondes = time.monotonic() - depart
+        trace = [f"{s.node} : {s.detail}" for s in r.trace]
         tableaux = [a.data for a in r.artifacts if a.mime == "application/json"]
         verdict, pourquoi = etapes.classer(
             question, r.error, r.answer, "\n".join(tableaux), "\n".join(trace)
         )
         prix = fiche.get("prix")
-        ligne = q | {
-            "passage": passage,
-            "modele": fiche["modele"],
-            "fournisseur": fiche.get("fournisseur") or "local",
-            "precision": fiche.get("precision") or "Q4_K_M",
-            "fournisseurs_vus": sorted(guichet.fournisseurs),
-            "attendu": question.attendu,
-            "verdict": verdict,
-            "avertie": "Avertissement sur" in r.answer,
-            "pourquoi": pourquoi,
-            "secondes": round(secondes, 1),
-            "appels": compteur.appels,
-            "jetons_lus": compteur.lus,
-            "jetons_ecrits": compteur.ecrits,
-            "plus_grosse_requete": compteur.plus_grosse,
-            # Au prix affiché ; le coût réel, cache compris, est dans depenses.jsonl.
-            "cout_affiche": (compteur.lus * prix["entree"] + compteur.ecrits * prix["sortie"]) / 1e6
-            if prix
-            else 0,
-            "essais": essai,
-            "panne": panne,
-            "reponse": r.answer,
-            "tableaux": tableaux,
-            "trace": trace,
-        }
-        fichier.write(json.dumps(ligne, ensure_ascii=False) + "\n")
-        fichier.flush()
-        os.fsync(fichier.fileno())
-        print(f"{q['cle']}·{passage} {verdict} {pourquoi} ({secondes:.0f} s)", flush=True)
+        ligne = (
+            q
+            | {
+                "passage": passage,
+                "essai": essai,
+                "debut": debut,
+                "fin": maintenant(),
+                "modele": fiche["modele"],
+                "version": [*sorted(suivi.versions), *fiche.get("fichier", [])],
+                "fournisseur": fiche.get("fournisseur") or "local",
+                "fournisseurs_vus": sorted(suivi.fournisseurs),
+                "precision": fiche.get("precision") or "Q4_K_M",
+                "reglages": suivi.reglages,
+                "attendu": question.attendu,
+                "verdict": verdict,
+                "avertie": "Avertissement sur" in r.answer,
+                "pourquoi": pourquoi,
+                "erreur": r.error,
+                "secondes": round(secondes, 1),
+                "appels": compteur.appels - suivi.refaits,
+                "appels_refaits": suivi.refaits,
+                "coupee": suivi.coupee,
+                "jetons_lus": compteur.lus,
+                "jetons_ecrits": compteur.ecrits,
+                "plus_grosse_requete": compteur.plus_grosse,
+                "cout_reel": suivi.cout,
+                "cout_affiche": (compteur.lus * prix["entree"] + compteur.ecrits * prix["sortie"])
+                / 1e6
+                if prix
+                else 0,
+                "reponse": r.answer,
+                "tableaux": tableaux,
+                "trace": trace,
+            }
+            | commun
+        )
+        # L'agent peut finir malgré un appel raté en route : sa réponse en est faussée quand même.
+        panne = suivi.panne or guichet.arret
+        if panne:
+            ligne = {"panne": panne} | ligne
+        with ecriture:
+            texte = COMPTE.sub("user_...", json.dumps(ligne, ensure_ascii=False)) + "\n"
+            ajouter(pannes if panne else releve, texte.encode())
+        if suivi.panne or not guichet.arret:
+            guichet.compter(bool(suivi.panne))
+        bilan = f"PANNE {panne[:150]}" if panne else f"{verdict} {pourquoi}"
+        print(f"{q['cle']}·{passage} {bilan} ({secondes:.0f} s)", flush=True)
 
-    try:
-        with fichier, ThreadPoolExecutor(args.en_parallele) as places:
+    ecriture = threading.Lock()
+    for _ in range(TOURS):
+        faites = {(r["jeu"], r["cle"], r["passage"]) for r in lire_lignes(releve)}
+        reste = [
+            (q, passage)
+            for passage in ([args.passage] if args.passage else range(1, args.passages + 1))
+            for q in questions
+            if (q["jeu"], q["cle"], passage) not in faites
+        ]
+        print(f"{args.nom} : {len(reste)} à poser, {len(faites)} déjà faites", flush=True)
+        if not reste or guichet.arret or time.time() >= fin:
+            break
+        with ThreadPoolExecutor(args.en_parallele) as places:
             for fait in [places.submit(une, tache) for tache in reste]:
                 fait.result()
-    finally:
-        guichet.fermer()
     if guichet.arret:
         sys.exit(f"ARRÊT : {guichet.arret}")
+
+
+def etat(args: argparse.Namespace) -> None:
+    """Où en est chaque modèle, et la commande pour reprendre."""
+    questions = json.loads(args.questions.read_text(encoding="utf-8"))
+    depenses = lire_lignes(args.journal)
+    for d in depenses:  # l'ancien journal ne disait que le modèle ; il n'y avait qu'un passage
+        noms = [n for n, f in FICHES.items() if (d.get("modele") or "").startswith(f["modele"])]
+        d.setdefault("nom", noms[0] if noms else "?")
+        d.setdefault("passage", 1)
+    for nom in FICHES:
+        faites = lire_lignes(args.sortie / f"{nom}.jsonl")
+        ratees = lire_lignes(args.sortie / "pannes" / f"{nom}.jsonl")
+        for passage in (1, 2):
+            du = {(r["jeu"], r["cle"]) for r in faites if r["passage"] == passage}
+            panne = {(r["jeu"], r["cle"]) for r in ratees if r["passage"] == passage} - du
+            cout = sum(
+                d["cout"] for d in depenses if (d.get("nom"), d.get("passage")) == (nom, passage)
+            )
+            trace = (
+                ""
+                if all("debut" in r for r in faites if r["passage"] == passage)
+                else (" ; sans trace complète")
+            )
+            suite = f"bash scripts/mesurer_modeles.sh reprendre {nom} {passage}"
+            print(
+                f"{nom:24} passage {passage} : {len(du):2} faites, {len(questions) - len(du):2} à "
+                f"faire dont {len(panne)} en panne, {cout:.3f} ${trace}"
+                f"{' ; ' + suite if len(du) < len(questions) else ''}"
+            )
+    total = sum(d["cout"] for d in depenses)
+    print(f"dépensé en tout {total:.3f} $ sur {PLAFOND} $")
+
+
+def rejuger(args: argparse.Namespace) -> None:
+    """Recalcule les verdicts depuis les réponses gardées, sans aucun appel."""
+    for nom in FICHES:
+        releve = args.sortie / f"{nom}.jsonl"
+        lignes, changes = lire_lignes(releve), 0
+        for r in lignes:
+            ancien = (
+                r["pourquoi"].removeprefix("erreur : ") if "erreur : " in r["pourquoi"] else None
+            )
+            neuf = etapes.classer(
+                jeu(r["jeu"])[r["cle"]],
+                r.get("erreur", ancien),
+                r["reponse"],
+                "\n".join(r["tableaux"]),
+                "\n".join(r["trace"]),
+            )
+            if neuf != (r["verdict"], r["pourquoi"]):
+                changes += 1
+                print(f"  {nom} {r['cle']}·{r['passage']} : {r['verdict']} -> {neuf[0]} {neuf[1]}")
+                r["verdict"], r["pourquoi"] = neuf
+        if lignes:
+            print(f"{nom} : {len(lignes)} réponses rejugées, {changes} verdict(s) changé(s)")
+        if changes and args.ecrire:
+            neuf = releve.with_suffix(".neuf")
+            neuf.write_text(
+                "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in lignes), encoding="utf-8"
+            )
+            neuf.replace(releve)
+
+
+def verifier(args: argparse.Namespace) -> None:
+    """Relevés sans doublon, réponses du bon fournisseur, traces complètes et lisibles."""
+    for nom in FICHES:
+        lignes = lire_lignes(args.sortie / f"{nom}.jsonl")
+        if not lignes:
+            continue
+        vues = Counter((r["jeu"], r["cle"], r["passage"]) for r in lignes)
+        gardes = Counter(
+            e["essai"] for e in lire_echanges(args.sortie / "echanges" / f"{nom}.jsonl.gz")[0]
+        )
+        tracees = [r for r in lignes if "debut" in r]
+        courtes = [
+            r["cle"] for r in tracees if gardes[r["essai"]] != r["appels"] + r["appels_refaits"]
+        ]
+        print(
+            f"{nom} : {len(lignes)} lignes, {sum(n > 1 for n in vues.values())} doublon(s), "
+            f"{len(tracees)} tracées, {len(courtes)} à la trace incomplète {courtes[:5]}, "
+            f"{sum(r['coupee'] for r in tracees)} coupée(s) ; fournisseurs vus "
+            f"{sorted({f for r in tracees for f in r['fournisseurs_vus']})}, versions "
+            f"{sorted({v for r in tracees for v in r['version']})}, empreintes "
+            f"{sorted({str(r['empreinte']) for r in tracees})}"
+        )
 
 
 def offres(args: argparse.Namespace) -> None:
@@ -358,18 +536,6 @@ def offres(args: argparse.Namespace) -> None:
                     f"contexte {o['context_length']} ; ne règle pas : {sorted(manque)}"
                     f"{' ; CHOISI, fiche ' + str(fiche['prix']) if choisi else ''}"
                 )
-
-
-def lire(releve: Path) -> list[dict]:
-    if not releve.exists():
-        return []
-    lignes = []
-    for texte in releve.read_text(encoding="utf-8").splitlines():
-        try:
-            lignes.append(json.loads(texte))
-        except json.JSONDecodeError:  # la dernière ligne, coupée par un arrêt brutal
-            print(f"{releve.name} : une ligne coupée, ignorée", file=sys.stderr)
-    return lignes
 
 
 def signe(gagnees: int, perdues: int) -> float:
@@ -397,22 +563,22 @@ def face_a_face(a: list[dict], b: list[dict]) -> tuple[list, list, list]:
 
 
 def comparer(args: argparse.Namespace) -> None:
-    releves = {nom: lire(args.sortie / f"{nom}.jsonl") for nom in args.noms}
+    releves = {nom: lire_lignes(args.sortie / f"{nom}.jsonl") for nom in args.noms}
     reference, *autres = args.noms
     for nom, lot in releves.items():
         for passage in sorted({r["passage"] for r in lot}):
             du = [r for r in lot if r["passage"] == passage]
             vus = Counter(classe(r) for r in du)
-            temps = sorted(r["secondes"] for r in du if not r["panne"]) or [0]
+            temps = sorted(r["secondes"] for r in du)
             print(
                 f"{nom} ({du[0]['fournisseur']}, {du[0]['precision']}) passage {passage} : "
                 f"{vus['juste']} justes sur {len(du)}, {vus['fausse']} fausses sans avertissement, "
-                f"{vus['avertie']} averties, {vus['ne sait pas']} sans réponse dont "
-                f"{sum(r['panne'] for r in du)} pannes ; médiane {statistics.median(temps):.0f} s, "
+                f"{vus['avertie']} averties, {vus['ne sait pas']} sans réponse ; "
+                f"médiane {statistics.median(temps):.0f} s, "
                 f"p95 {temps[math.ceil(0.95 * len(temps)) - 1]:.0f} s ; "
                 f"{sum(r['jetons_lus'] for r in du)} jetons lus, "
                 f"{sum(r['jetons_ecrits'] for r in du)} écrits, "
-                f"{sum(r['cout_affiche'] for r in du):.3f} $ au prix affiché ; "
+                f"{sum(r.get('cout_reel', r['cout_affiche']) for r in du):.3f} $ ; "
                 f"plus grosse requête {max(r['plus_grosse_requete'] for r in du)}"
             )
             genres = {g: [classe(r) for r in du if r["genre"] == g] for g in GENRES}
@@ -469,7 +635,9 @@ def main() -> None:
     p.add_argument("--passages", type=int, default=1, help="poser les passages 1 à N")
     p.add_argument("--passage", type=int, help="poser ce seul passage")
     p.add_argument("--en-parallele", type=int, default=1)
-    p.add_argument("--attente", type=float, default=600, help="secondes par appel au modèle")
+    p.add_argument("--attente", type=float, help="secondes par appel : 180 en ligne, 600 en local")
+    p.add_argument("--pauses", type=float, nargs="*", default=PAUSES)
+    p.add_argument("--gratuit-seulement", action="store_true", help="jamais la version payante")
     p.add_argument(
         "--plafond", type=float, default=PLAFOND, help="dollars, tout le journal compris"
     )
@@ -480,11 +648,19 @@ def main() -> None:
     p = actions.add_parser("comparer")
     p.add_argument("noms", nargs="+", choices=FICHES, help="la référence d'abord")
     p.add_argument("--sortie", type=Path, default=Path("var/modeles"))
+    for nom in ("etat", "rejuger", "verifier"):
+        p = actions.add_parser(nom)
+        p.add_argument("--sortie", type=Path, default=Path("var/modeles"))
+        p.add_argument("--journal", type=Path, default=Path("var/modeles/depenses.jsonl"))
+        p.add_argument("--questions", type=Path, default=TIRAGE)
+        p.add_argument(
+            "--ecrire", action="store_true", help="rejuger : garder les nouveaux verdicts"
+        )
     args = parseur.parse_args()
     if args.action == "tirer":
         print("[\n" + ",\n".join(json.dumps(q, ensure_ascii=False) for q in tirer()) + "\n]")
     else:
-        {"poser": poser, "offres": offres, "comparer": comparer}[args.action](args)
+        globals()[args.action](args)
 
 
 if __name__ == "__main__":

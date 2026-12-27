@@ -17,13 +17,15 @@ _spec.loader.exec_module(guichet)
 PRIX = {"entree": 1.0, "sortie": 10.0}
 
 
-async def envoyer(g, texte="Combien de commandes ?", reponse=None, entetes=None):
+async def envoyer(g, texte="Combien de commandes ?", reponse=None, entetes=None, code=200):
     reponse = reponse or {"provider": "X", "usage": {"cost": 0.01, "prompt_tokens": 9}}
-    transport = httpx.MockTransport(lambda _: httpx.Response(200, json=reponse))
+    transport = httpx.MockTransport(lambda _: httpx.Response(code, json=reponse))
     async with httpx.AsyncClient(transport=transport) as client:
-        g.brancher(client)
+        suivi = guichet.Suivi(g, nom="m", passage=1)
+        suivi.brancher(client)
         corps = {"messages": [{"content": texte}], "max_completion_tokens": 1000}
         await client.post("https://exemple.test/v1", json=corps, headers=entetes)
+    return suivi
 
 
 @pytest.mark.anyio
@@ -34,6 +36,60 @@ async def test_le_cout_reel_s_ajoute_et_survit_a_une_reprise(tmp_path):
     assert g.depense == pytest.approx(0.02)
     assert guichet.Guichet(tmp_path / "d.jsonl", PRIX, 1.0).depense == pytest.approx(0.02)
     assert "secret" not in (tmp_path / "d.jsonl").read_text()
+
+
+@pytest.mark.anyio
+async def test_la_trace_garde_l_echange_sans_la_cle_et_survit_a_une_coupure(tmp_path):
+    trace = tmp_path / "echanges" / "m.jsonl.gz"
+    g = guichet.Guichet(tmp_path / "d.jsonl", PRIX, 1.0, echanges=trace)
+    compte = {"error": {"message": "x"}, "user_id": "user_3MI4abcdefghijklmnop"}
+    await envoyer(g, entetes={"Authorization": "Bearer secret-xyz"})
+    await envoyer(g, reponse=compte, code=503)
+    entier = trace.read_bytes()
+    trace.write_bytes(entier + entier[:40])  # tué au milieu d'une écriture
+    g = guichet.Guichet(tmp_path / "d.jsonl", PRIX, 1.0, echanges=trace)
+    await envoyer(g)
+    echanges, place = guichet.lire_echanges(trace)
+    assert [e["code"] for e in echanges] == [200, 503, 200]
+    assert place == trace.stat().st_size
+    assert echanges[0]["requete"]["messages"] == [{"content": "Combien de commandes ?"}]
+    assert "secret" not in str(echanges)
+    assert "3MI4" not in str(echanges)
+
+
+@pytest.mark.anyio
+@pytest.mark.parametrize(
+    ("code", "reponse", "panne"),
+    [
+        (503, {"error": {"message": "surchargé"}}, True),
+        (200, {"error": {"message": "fournisseur en erreur"}}, True),
+        (200, {"choices": [{"finish_reason": "error"}], "usage": {"cost": 0}}, True),
+        (500, {"error": {"message": "Failed to parse tool call arguments as JSON"}}, False),
+        (200, {"choices": [{"finish_reason": "stop"}], "usage": {"cost": 0}}, False),
+    ],
+)
+async def test_une_panne_n_est_pas_une_faute_du_modele(tmp_path, code, reponse, panne):
+    suivi = await envoyer(
+        guichet.Guichet(tmp_path / "d.jsonl", PRIX, 1.0), reponse=reponse, code=code
+    )
+    assert bool(suivi.defaut) is panne
+
+
+def test_cinq_pannes_de_suite_arretent(tmp_path):
+    g = guichet.Guichet(tmp_path / "d.jsonl", None, None)
+    for panne in (True, True, False, True, True, True, True):
+        g.compter(panne)
+    assert not g.arret
+    g.compter(True)
+    assert g.arret
+
+
+def test_un_seul_payant_a_la_fois(tmp_path):
+    premier = guichet.verrouiller(tmp_path / "v" / "payant", "déjà pris")
+    with pytest.raises(SystemExit, match="déjà pris"):
+        guichet.verrouiller(tmp_path / "v" / "payant", "déjà pris")
+    premier.close()
+    guichet.verrouiller(tmp_path / "v" / "payant", "déjà pris")
 
 
 @pytest.mark.anyio
