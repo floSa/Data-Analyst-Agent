@@ -49,7 +49,14 @@ INTERDITS: dict[str, str] = {
     _ETIQUETTE: "l'étiquette de modèle de l'ancien moteur",
 }
 
-MOTIF = re.compile("|".join(re.escape(mot) for mot in INTERDITS), re.IGNORECASE)
+
+def _motif(*mots: str) -> re.Pattern[str]:
+    """Le port se cherche en entier : un coût relevé de 0,00…342 $ le contenait par hasard."""
+    bornes = (rf"(?<!\d){mot}(?!\d)" if mot.isdigit() else re.escape(mot) for mot in mots)
+    return re.compile("|".join(bornes), re.IGNORECASE)
+
+
+MOTIF = _motif(*INTERDITS)
 
 # Les chemins balayés, nommés plutôt que devinés : un dossier ajouté au dépôt et
 # oublié ici ne serait pas couvert, et une liste explicite se relit.
@@ -126,12 +133,14 @@ def test_le_motif_reconnait_ce_quil_doit_interdire():
     assert not MOTIF.search("--tool-call-parser gemma4")
     assert not MOTIF.search("google/gemma-4-E4B-it-qat-w4a16-ct")
     assert not MOTIF.search("http://localhost:8100/v1")
+    assert not MOTIF.search(f"0.00{_PORT}2")
+    assert MOTIF.search(f"http://localhost:{_PORT}/v1")
 
 
 @pytest.mark.parametrize(("mot", "raison"), sorted(INTERDITS.items()))
 def test_le_nom_de_lancien_moteur_ne_reapparait_pas(mot: str, raison: str):
     """Un paramètre par interdit : l'échec dit LEQUEL est revenu, et où."""
-    motif = re.compile(re.escape(mot), re.IGNORECASE)
+    motif = _motif(mot)
     fautifs: list[str] = []
 
     for fichier in _fichiers_suivis():

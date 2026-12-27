@@ -73,6 +73,21 @@ Comment les lire :
 
 Règles, tableaux complets et essais écartés : [relevé de livraison](docs/releve-de-livraison.md).
 
+### Et avec un plus gros modèle ?
+
+Même agent, mêmes 60 questions, posées deux fois. Seul le modèle change. Tous tiennent, compressés, sur une carte de moins de 24 Go.
+
+| Modèle | Justes sur 120 | Fausses sans avertissement | Mémoire calculée |
+|---|---:|---:|---:|
+| Qwen3.5-4B, livré par défaut | 94 | 20 | 4,0 Go |
+| Muse Glimmer 1.5 30B | **115** | 5 | 16,9 Go |
+| Inkling 2 Mini | **115** | 5 | 18,0 Go |
+| Qwen3.8-27B | 114 | 5 | 18,2 Go |
+| Gemma 4 26B-A4B | 114 | 6 | 18,2 Go |
+| Qwen4-35B-A3B | 114 | 6 | 21,7 Go, plus 11,5 hors de la carte |
+
+La plupart des erreurs viennent donc du petit modèle. Rien ne sépare les cinq autres. Seul Gemma a tourné sur une vraie carte, en partie sur le processeur : les autres ont répondu en ligne, dans une version compressée proche. Règle, échecs et limites : [quel modèle pour l'agent](docs/petit-ou-gros-modele.md).
+
 ## Ce qui ne marche pas encore
 
 - **Des réponses fausses restent plausibles.** Vérifier un chiffre avant de décider avec.
@@ -124,6 +139,7 @@ Les tests : `uv run pytest`. Ils se passent de modèle ; ceux qui demandent Dock
 | Brancher ses données | [Ajouter une source](docs/AJOUTER-UNE-SOURCE.md), [donner le sens d'une base](docs/donner-le-sens-d-une-base.md), [rédiger un dictionnaire](docs/rediger-un-dictionnaire-de-source.md) |
 | Installer et exploiter | [Installation](docs/INSTALLATION.md), [exploitation](docs/EXPLOITATION.md), [moteur](docs/MOTEUR.md) |
 | Comprendre et modifier | [Architecture](docs/ARCHITECTURE.md), [développement](docs/DEVELOPPEMENT.md), [dette technique](docs/axes-amelioration.md) |
+| Choisir un modèle | [Comparatif pour une carte de moins de 24 Go](docs/petit-ou-gros-modele.md) |
 | Juger la qualité | [Livraison](docs/LIVRAISON.md), [relevé de livraison](docs/releve-de-livraison.md), [campagnes de mesure](scripts/README.md) |
 | Connaître l'histoire du projet | [Historique](docs/historique/README.md) |
 
