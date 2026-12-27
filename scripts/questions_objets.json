@@ -1,0 +1,252 @@
+{
+ "pliant": [
+  26.1
+ ],
+ "sacoche": [
+  17.8
+ ],
+ "antivol": [
+  16.1
+ ],
+ "gravel-s2": [
+  23.4
+ ],
+ "vel06": [
+  22.2
+ ],
+ "vel03-expediees": [
+  22.9
+ ],
+ "vtt": [
+  42.2
+ ],
+ "vtt-magasin": [
+  42.0
+ ],
+ "ville-bordeaux": [
+  60.0
+ ],
+ "unitaire": [
+  31.1
+ ],
+ "ligne-5000": [
+  54.4
+ ],
+ "clients-electrique": [
+  88.9
+ ],
+ "clients-decembre": [
+  50.0
+ ],
+ "clients-annulation": [
+  61.1
+ ],
+ "n-velo-ete": [
+  34
+ ],
+ "n-accessoire-mars": [
+  8
+ ],
+ "n-clients-cargo": [
+  17
+ ],
+ "n-clients-juin": [
+  8
+ ],
+ "machines-outil": [
+  77.8
+ ],
+ "machines-rupture": [
+  66.7
+ ],
+ "machines-longs": [
+  88.9
+ ],
+ "machines-vel05": [
+  77.8
+ ],
+ "machines-rebut3": [
+  44.4
+ ],
+ "n-machines-preventif": [
+  8
+ ],
+ "n-machines-vel08": [
+  8
+ ],
+ "n-machines-novembre": [
+  4
+ ],
+ "n-produits-retour": [
+  9
+ ],
+ "produits-rebut": [
+  66.7
+ ],
+ "produits-reception": [
+  83.3
+ ],
+ "stations-t2": [
+  66.7
+ ],
+ "stations-lentes": [
+  55.3
+ ],
+ "stations-150": [
+  78.9
+ ],
+ "clients-occitanie-juin": [
+  40.5
+ ],
+ "clients-echec-mai": [
+  10.3
+ ],
+ "clients-hc-octobre": [
+  71.0
+ ],
+ "bornes-echec-mars": [
+  27.6
+ ],
+ "n-stations-ccs-gd-est": [
+  15
+ ],
+ "n-clients-flotte-fevrier": [
+  164
+ ],
+ "n-bornes-interrompues": [
+  77
+ ],
+ "bornes-incident": [
+  46.3
+ ],
+ "bornes-logiciel": [
+  15.3
+ ],
+ "bornes-aout": [
+  28.2
+ ],
+ "bornes-300-incident": [
+  52.7
+ ],
+ "n-bornes-juillet": [
+  96
+ ],
+ "factures-hc-juin": [
+  64.6
+ ],
+ "factures-impayees-abo": [
+  59.4
+ ],
+ "factures-200kwh": [
+  31.7
+ ],
+ "factures-st010": [
+  3.6
+ ],
+ "clients-impayes": [
+  31.3
+ ],
+ "n-factures-base-avril": [
+  63
+ ],
+ "n-clients-attente": [
+  194
+ ],
+ "n-stations-hp-janvier": [
+  71
+ ],
+ "stations-cable": [
+  60.0
+ ],
+ "stations-tech07": [
+  33.3
+ ],
+ "stations-hs-ete": [
+  21.2
+ ],
+ "stations-paiement": [
+  65.3
+ ],
+ "n-stations-tech12": [
+  39
+ ],
+ "n-techniciens-ecran": [
+  7
+ ],
+ "n-stations-reseau-q4": [
+  33
+ ],
+ "t-lignes-acc02": [
+  6.3
+ ],
+ "t-lignes-route": [
+  80
+ ],
+ "t-produits-par-commande": [
+  2.57
+ ],
+ "t-commandes-et-lignes": [
+  16,
+  47
+ ],
+ "t-statut-exp": [
+  33.3
+ ],
+ "t-commandes-rennes": [
+  8
+ ],
+ "t-produit-puis-commandes": [
+  48
+ ],
+ "t-arrets-qualite": [
+  20.0
+ ],
+ "t-ordres-peinture": [
+  53
+ ],
+ "t-machine-puis-arrets": [
+  6
+ ],
+ "t-motif-puis-machines": [
+  7
+ ],
+ "t-mouvements-lille": [
+  35.4
+ ],
+ "t-sessions-ete-hp": [
+  1050
+ ],
+ "t-sessions-t2": [
+  32.9
+ ],
+ "t-bornes-normandie": [
+  50
+ ],
+ "t-flotte": [
+  18.3
+ ],
+ "t-bornes-par-station": [
+  3.3
+ ],
+ "t-incidents-modem": [
+  25.4
+ ],
+ "t-incidents-150": [
+  41
+ ],
+ "t-lignes-abo": [
+  25.0
+ ],
+ "t-factures-attente": [
+  18.2
+ ],
+ "t-lignes-par-facture": [
+  4.1
+ ],
+ "t-inter-tech03": [
+  54
+ ],
+ "t-station-puis-inter": [
+  2
+ ]
+}

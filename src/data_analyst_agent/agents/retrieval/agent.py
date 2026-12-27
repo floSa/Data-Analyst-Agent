@@ -50,6 +50,7 @@ from data_analyst_agent.agents.retrieval.etapes import (
 )
 from data_analyst_agent.agents.retrieval.etapes import consigne as consigne_des_etapes
 from data_analyst_agent.agents.retrieval.noms import Liens, relier
+from data_analyst_agent.agents.retrieval.objets import objet_repete
 from data_analyst_agent.agents.retrieval.periodes import periode_non_couverte
 from data_analyst_agent.agents.retrieval.renommage import grandeur_renommee
 from data_analyst_agent.agents.retrieval.sql import (
@@ -199,6 +200,7 @@ class RetrievalDeps:
     # filtre. Deux allers-retours au pire, sous `retrieval_request_limit`.
     relance_de_multiplication: bool = False
     relance_de_filtre: bool = False
+    relance_d_objet: bool = False
     relance_de_renommage: bool = False
     # Ce qui a déjà échoué dans ce tour : signature de la requête -> son erreur.
     # Sans lui, une requête renvoyée à l'identique recevait son erreur inchangée
@@ -334,8 +336,9 @@ def _remarques(deps: RetrievalDeps, query: str) -> list[str]:
     Trois propriétés du SQL, toutes vraies ou fausses quelle que soit la
     question : le palmarès qui porte ses chiffres (`classement`), la somme que
     la jointure ne doit pas multiplier et la somme que sa source oblige à
-    filtrer (`verification`). Une quatrième lit aussi la question : l'alias qui
-    donne à un calcul le nom d'une grandeur que la source ignore (`renommage`).
+    filtrer (`verification`). Deux autres lisent aussi la question : les lignes comptées
+    à la place des objets qu'elle nomme (`objets`), et l'alias qui donne à un calcul
+    le nom d'une grandeur que la source ignore (`renommage`).
 
     **Appendues au résultat, jamais à sa place.** Le tableau est calculé ; le
     retenir pour forcer une correction transformerait un tour en tour mort. Le
@@ -375,6 +378,16 @@ def _remarques(deps: RetrievalDeps, query: str) -> list[str]:
         if not deps.relance_de_filtre:
             deps.relance_de_filtre = True
             remarques.append(non_filtree.pour_le_modele())
+
+    repete = objet_repete(deps.question, query, deps.adapter, deps.demandes, deps.etapes)
+    if repete is not None:
+        avertissements.append(repete.pour_l_utilisateur())
+        if not deps.relance_d_objet:
+            deps.relance_d_objet = True
+            # Faute la première fois seulement : la question peut avoir été mal lue, et une
+            # requête maintenue par le modèle est servie, avec l'avertissement.
+            deps.fautes.append(repete.pour_le_modele())
+            remarques.append(repete.pour_le_modele())
 
     texte = deps.dictionnaire.texte if deps.dictionnaire is not None else ""
     renommee = grandeur_renommee(query, deps.question, deps.adapter.schema(), texte)

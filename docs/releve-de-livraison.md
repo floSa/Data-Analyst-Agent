@@ -1402,3 +1402,49 @@ réponses fausses doit être prouvée (borne à 95 % sous zéro).
 compter des lignes des deux côtés quand la question porte sur des commandes (8,4 % au lieu de
 21,7 %). Le message de renvoi y poussait sans doute, car il proposait aussi la forme par lignes. Le
 code n'est pas publié.
+
+## Objets comptés : cause et contrôle (27 décembre 2026)
+
+**La faute.** « Quelle part des commandes comporte le VEL-01 ? » compte les lignes de commande des deux
+côtés : 8,4 % des lignes, au lieu de 21,7 % des commandes. La requête est cohérente ; seule la question
+dit qu'elle est fausse.
+
+**Le contrôle** (`agents/retrieval/objets.py`), sans modèle, rapproche trois faits : l'objet que la
+question compte (« combien de… », « part des… », « le plus de… »), la colonne qui l'identifie dans la
+requête, et la base, qui dit si cette colonne se répète sur les lignes comptées. La requête repart une
+fois au modèle avec la raison et une seule forme, `COUNT(DISTINCT …)`. S'il maintient sa requête, elle
+est servie avec un avertissement. Il se tait si la question compte deux choses ou une moyenne.
+
+**Rejoué sur les réponses gardées** du 24 au 27 décembre (`scripts/rejouer_objets.py`) : 2 555 réponses,
+dont 1 220 où la question nomme un objet compté.
+
+| Réponses | Nombre |
+|---|---|
+| Fausses signalées | 44 |
+| Sans réponse, signalées | 2 |
+| Justes signalées à tort | **0 sur 1 661** (854 avec un objet nommé) |
+| Même genre de faute, non vue | au moins 4 |
+
+- 44 des 46 signalées portent sur une part. « Combien de commandes… » est presque toujours juste.
+- Les 4 non vues : deux passent par une sous-requête `DISTINCT` qui perd la commande ou la station,
+  deux sont masquées par le rejeu (la requête fautive y est devenue une étape).
+- Ces réponses ont servi à écrire le contrôle : elles ne prouvent pas qu'il aide.
+
+## Objets comptés : règle de décision (27 décembre 2026, écrite avant la mesure)
+
+**Questions** (`scripts/questions_objets.py`), toutes neuves : 59 qui comptent des objets reconnus par
+leurs lignes (41 parts, 18 nombres), et 24 témoins où il faut compter des lignes, une moyenne ou deux
+choses. La valeur attendue diffère toujours de celle du piège.
+
+**Mesure** : version publiée (A, `680a9f0`) contre la même avec le contrôle (B), deux passages, trois
+demandes à la fois, 332 réponses, une heure au plus : `bash scripts/mesurer_objets.sh`.
+
+**Taille.** Si 2 questions sur 10 sont touchées et que le contrôle en répare la moitié, l'effet est vu
+88 fois sur 100 ; 3 sur 10 : 99 fois.
+
+- **Non concluant** si le contrôle voit moins de 8 réponses non justes dans A, ou si la mesure est
+  incomplète.
+- **Retenu** si, sur les objets, les réponses fausses sans avertissement baissent (borne à 95 % sous
+  zéro) et les justes augmentent ; si les témoins ne perdent pas plus de 4 points de justes ; et si le
+  contrôle ne signale pas plus d'une réponse juste de A.
+- **Écarté** sinon.
