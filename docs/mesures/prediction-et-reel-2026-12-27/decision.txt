@@ -1,0 +1,17 @@
+| question | A1 | A2 | B1 | B2 |
+|---|---|---|---|---|
+| `sort-puis-modele` | ne sait pas | ne sait pas | juste | juste |
+| `se-trompe-t-il` | faux | faux | juste | juste |
+| `espece-petale-court` | faux | faux | faux | ne sait pas |
+| `prix-et-survie` | ne sait pas | faux | juste | juste |
+| `groupe-ages` | ne sait pas | ne sait pas | juste | juste |
+| `poids-absent` | faux | faux | faux | faux |
+| `prediction-ligne` | ne sait pas | ne sait pas | ne sait pas | ne sait pas |
+| `prediction-fleur` | juste | juste | juste | juste |
+| `donnee-age` | juste | faux | juste | juste |
+| `donnee-petales` | juste | juste | juste | juste |
+
+Gagnées aux deux passages : 4 sur 6 (il en faut 4)
+Perdues : 0 double(s), 0 témoin(s) (il en faut 0 et 0)
+Faux sans avertir : A 8, B 3
+RÈGLE TENUE

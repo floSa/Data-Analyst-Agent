@@ -43,6 +43,8 @@ from data_analyst_agent.agents.inference.predict import (
     run_batch_inference,
     run_inference,
 )
+from data_analyst_agent.agents.inference.reel import colonne_reelle, constat, demande_les_deux
+from data_analyst_agent.agents.inference.reel import consigne as consigne_du_reel
 from data_analyst_agent.agents.inference.registry import Registry
 from data_analyst_agent.agents.inference.schemas import SCHEMAS, describe_features, get_schema
 from data_analyst_agent.agents.retrieval.agent import RetrievalResult, run_retrieval
@@ -58,7 +60,7 @@ from data_analyst_agent.agents.retrieval.croisement import (
     ouvrir_le_croisement,
     prefixer,
 )
-from data_analyst_agent.agents.retrieval.etapes import decouper
+from data_analyst_agent.agents.retrieval.etapes import decouper, demande_du_code
 from data_analyst_agent.agents.retrieval.faits import ReglagesDuReleve, RelevesDuCatalogue
 from data_analyst_agent.agents.retrieval.sql import QueryResult
 from data_analyst_agent.config import Settings, get_settings
@@ -193,6 +195,8 @@ class OrchestratorState(TypedDict, total=False):
     analysis: AnalysisResult | None
     inference: InferenceOutcome | None
     batch: BatchInferenceOutcome | None
+    # Ce que la source dit des lignes prédites, quand la question demandait les deux.
+    reel: str
     pending_in: PendingInference | None
     pending_out: PendingInference | None
     # Le tour d'avant : (ce que l'utilisateur a dit, ce que l'agent a répondu).
@@ -1359,6 +1363,24 @@ class Orchestrator:
             return None
         return self._proposer(ctx)
 
+    def _regle_completer_par_la_prediction(self, plan: Plan, ctx: PlanContext) -> str | None:
+        """``query`` ou ``analyze`` quand la question veut AUSSI une prédiction : les deux.
+
+        Classée ainsi, elle rendait la donnée réelle, et le modèle de langage écrivait de
+        lui-même que « le modèle la retrouve », sans que rien n'ait été prédit. La source doit
+        déclarer les colonnes d'un seul modèle du registre : sinon, on ne devine pas lequel.
+        """
+        if plan.capability not in ("query", "analyze") or plan.sources:
+            return None
+        if not demande_les_deux(ctx.question) or demande_du_code(ctx.question):
+            return None
+        for source in ctx.catalogue_declare.sources:
+            modeles = [d for d in source.features if d in self.registry.datasets]
+            if source.name == plan.source and len(modeles) == 1:
+                plan.capability = "fetch_then_predict"
+                plan.dataset = modeles[0]
+        return None
+
     def _proposer(self, ctx: PlanContext) -> str:
         """L'inventaire posé comme une question, faits relevés à l'appui.
 
@@ -1465,6 +1487,7 @@ class Orchestrator:
         _regle_normaliser_le_nom_de_source,
         _regle_relire_une_requete_en_prediction,
         _regle_choisir_la_source,
+        _regle_completer_par_la_prediction,
         _regle_choisir_le_modele,
         _regle_lire_labsence_daccompagnants,
         _regle_chainer_sur_le_dernier_tableau,
@@ -3154,7 +3177,18 @@ class Orchestrator:
         """
         start = time.monotonic()
         plan = state["plan"]
+        les_deux = demande_les_deux(state["question"])
         data_question = plan.data_question or state["question"]
+        donnees = plan.features
+        if les_deux:
+            # Le réel d'une ligne se compare à la prédiction de CETTE ligne : des valeurs venues
+            # du plan, que le petit modèle invente parfois, en feraient un autre individu.
+            donnees = {}
+            if not state.get("echange_precedent"):
+                # La reformulation du plan perd la donnée demandée à côté de la prédiction. Dans un
+                # fil, on la garde : elle seule dit qui est « il ».
+                data_question = state["question"]
+        colonne = None
         source = self._resolve_source(plan, self._effective_catalog(state))
         # Une source du CATALOGUE doit déclarer ; un tableau du tour précédent,
         # réinjecté par l'espace de travail, n'a aucun YAML où le faire — ses
@@ -3184,6 +3218,9 @@ class Orchestrator:
                 # comportement voulu — pas une faute de catalogue à corriger.
                 if du_catalogue:
                     correspondance.confronter(adapter.schema())
+                if les_deux:
+                    cible = self.registry.get(plan.dataset or "").target
+                    colonne = colonne_reelle(adapter.schema(), cible)
             except CorrespondanceIndisponible as exc:
                 return {
                     "error": str(exc),
@@ -3191,7 +3228,8 @@ class Orchestrator:
                 }
             retrieval = run_retrieval(
                 data_question,
-                consigne=correspondance.consigne_sql(),
+                consigne=correspondance.consigne_sql()
+                + (consigne_du_reel(colonne, cible) if les_deux else ""),
                 adapter=adapter,
                 model=self.model,
                 settings=self.settings,
@@ -3211,9 +3249,15 @@ class Orchestrator:
             }
         payloads = [
             # ce que l'utilisateur a donné explicitement prime sur la ligne lue
-            {**correspondance.payload(retrieval.result.columns, row), **plan.features}
+            {**correspondance.payload(retrieval.result.columns, row), **donnees}
             for row in retrieval.result.rows
         ]
+
+        def reel(predictions: list) -> dict:
+            if not les_deux:
+                return {}
+            entree = self.registry.get(plan.dataset or "")
+            return {"reel": constat(entree, source.name, colonne, retrieval.result, predictions)}
 
         if len(payloads) == 1:
             inference = run_inference(plan.dataset or "", payloads[0], registry=self.registry)
@@ -3222,6 +3266,7 @@ class Orchestrator:
                 "retrieval": retrieval,
                 "inference": inference,
                 "trace": [self._step("fetch_predict", detail, start)],
+                **reel([inference.prediction]),
             }
             if inference.status == "invalid":
                 update["pending_out"] = PendingInference(
@@ -3238,6 +3283,7 @@ class Orchestrator:
             "batch": batch,
             "artifacts": [detail_table],
             "trace": [self._step("fetch_predict", detail, start)],
+            **reel([ligne.prediction for ligne in batch.rows]),
         }
 
     @staticmethod
@@ -3313,7 +3359,10 @@ class Orchestrator:
         # le message a nommés. Vide partout ailleurs — seuls les deux nœuds qui
         # regardent les données le renseignent (cf. `_pied_du_dictionnaire`).
         pied = self._pied_du_dictionnaire(state, answer)
-        answer = "\n\n".join([p for p in (*preambules, answer, pied) if p])
+        reel = state.get("reel", "")
+        # Une relance se termine par sa question : le réel passe devant.
+        corps = (reel, answer) if mode == "relance" else (answer, reel)
+        answer = "\n\n".join([p for p in (*preambules, *corps, pied) if p])
         return {"answer": answer, "trace": [self._step("synthesize", mode, start)]}
 
     @staticmethod

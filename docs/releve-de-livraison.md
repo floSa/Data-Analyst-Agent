@@ -1643,3 +1643,24 @@ qui filtrait aussi le comptage. Quand la requête compte à part, elle demande m
 - Faire taire le contrôle dans ce cas a été essayé, puis retiré : sur les réponses gardées, cela ne
   libérait aucune juste et cachait deux fausses, dont un chiffre d'affaires limité aux livrées sans que
   la question le demande.
+
+## Donnée réelle et prédiction dans la même question, 27 décembre 2026
+
+« Le modèle prédit-il bien ce qui est arrivé à ce passager ? » recevait la prédiction seule. Les huit
+modèles du [comparatif](petit-ou-gros-modele.md) échouaient : la requête ne lisait que les colonnes utiles
+à la prédiction, et la réponse ne montrait que sa sortie. L'agent lit maintenant aussi la vraie valeur, dit
+si la prédiction est juste, et affiche la ligne lue. Si la source n'a pas la colonne, il le dit.
+
+**Règle tenue, de justesse** ([règle et questions](../scripts/questions_prediction_et_reel.py),
+[relevés](mesures/prediction-et-reel-2026-12-27/LISEZMOI.md)) : 4 questions doubles sur 6 gagnées aux deux
+passages, pour 4 exigées ; aucune perdue ; fausses sans avertissement 8 puis 3 sur 20. Une retouche faite
+après ce jugement, sur les mêmes questions, donne 5 sur 6 : ce n'est pas une preuve neuve.
+
+**Ce que cela ne prouve pas.** Dix questions seulement, avec le petit modèle. La question de départ est
+juste, vérifiée une fois ; les plus gros modèles n'ont pas été reposés.
+
+**Reste ouvert :**
+
+- La demande se reconnaît à ses mots : une tournure inconnue reçoit la prédiction seule, comme avant.
+- Une autre donnée absente de la source (le poids d'un passager) n'est pas signalée.
+- Une prédiction seule sur un passager désigné par son numéro échoue souvent, avant comme après.
