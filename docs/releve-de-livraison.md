@@ -1640,3 +1640,6 @@ qui filtrait aussi le comptage. Quand la requête compte à part, elle demande m
 - Défaut antérieur : `statut = 'LIV'` écarte déjà les annulées, mais le contrôle réclame quand même le
   filtre. La réparation étend ce faux signalement aux colonnes sans alias. Aucune réponse gardée n'est
   dans ce cas ; 11 justes étaient déjà signalées avant elle, toutes causes confondues.
+- Faire taire le contrôle dans ce cas a été essayé, puis retiré : sur les réponses gardées, cela ne
+  libérait aucune juste et cachait deux fausses, dont un chiffre d'affaires limité aux livrées sans que
+  la question le demande.
