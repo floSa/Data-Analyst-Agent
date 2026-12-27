@@ -126,6 +126,46 @@ sur les finalistes.
 seule case : erreur du modèle ; défaut de l'agent (consigne, contrôle, étape perdue) ; document de la
 source ; question ou valeur attendue discutable. Le verdict ne change pas après cette lecture.
 
+## Résultats, 27 décembre 2026
+
+Relevés et sortie complète de `comparer` : `docs/mesures/modeles-2026-12-27/`.
+
+| Modèle | Justes sur 60, passages 1 et 2 | Fausses sans avertissement | Gagnées / perdues contre le petit | Place |
+|---|---|---|---|---|
+| Qwen3.5-4B, en service | 48, 46 | 10, 10 | | 4,0 Go |
+| Muse Glimmer 1.5 | 58, 57 | 2, 3 | 14 / 1 | 16,9 Go |
+| Inkling 2 Mini | 58, 57 | 2, 3 | 13 / 2 | 18,0 Go |
+| Qwen3.8-27B | 58, 56 | 2, 3 | 13 / 1 | 18,2 Go |
+| Gemma 4 26B-A4B, en local | 57, 57 | 3, 3 | 13 / 1 | 18,2 Go |
+| Qwen4-35B-A3B | 57, 57 | 3, 3 | 13 / 2 | 21,7 Go |
+| Nemotron 3.5 Lightning | 48, à faire | 9 | 8 / 8, provisoire | 20,0 Go |
+| DeepSeek V4.1 Flash, repère | 59, 59 | 1, 1 | 14 / 0 | ne tient pas |
+
+**Est-ce le petit modèle ? Oui, surtout.** Pour cinq candidats l'écart est démontré, et ils réparent 77 à
+81 % de ce que le petit manque. Nemotron, sur un seul passage, ne fait pas mieux que le petit.
+
+**Choix par carte.** 8, 12 et 16 Go : le petit, seul de la liste à y tenir. 24 Go : le test du signe ne
+sépare aucun des cinq ; la règle retient alors le moins gourmand, Muse Glimmer 1.5. C'est un choix sur
+la mémoire, pas sur la justesse, à confirmer en local et compressé.
+
+**Échecs restants de Muse et de Gemma 26B.**
+
+| Question | Qui | Case |
+|---|---|---|
+| `passager-puis-prediction` | les deux, deux fois (et tous les autres) | défaut de l'agent : il rend la prédiction sans la comparer au sort réel |
+| `heures-rouen` | Muse, deux fois | défaut de l'agent : table coupée à 10 000 lignes ; la réponse le dit, mais compte comme fausse |
+| `classe-puis-part` | Gemma deux fois, Muse une fois | erreur du modèle : part prise sur le mauvais total |
+| `rennes-les-deux` | Gemma, deux fois | erreur du modèle : commandes annulées ôtées aussi du comptage |
+
+**Mémoire et vitesse.** Gemma 26B en local : 36 jetons écrits et 689 lus par seconde, 25 s par question
+en médiane, 15,7 Go au plus sur la carte (tout compris) et 8,8 Go en mémoire vive pour son conteneur.
+Qwen3.8 a une fois redemandé 131 fois la liste des sources : une requête de 29 166 jetons, au-delà
+des 16 384 prévus en local.
+
+**Non mesuré.** Second passage de Nemotron. Les candidats en ligne sur une vraie carte, dans le fichier
+compressé qui y tournerait. Des questions dont la bonne réponse est « absent », ou qui demandent deux
+sources.
+
 ## Rejouer
 
 `scripts/mesurer_modeles.sh`. `scripts/mesure_modeles.py etat` dit où en est chaque modèle et la
