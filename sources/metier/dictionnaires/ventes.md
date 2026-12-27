@@ -67,12 +67,7 @@ Une commande porte de 1 à 4 lignes, et jamais deux fois le même produit.
 
 ## Les pièges de cette source
 
-### 1. `statut` se filtre pour une mesure et pas pour une autre
-
-Les trois codes désignent des commandes **également enregistrées** : les 180
-lignes sont 180 commandes reçues, quel que soit le statut. Ce qui les distingue
-n'est pas leur nature, c'est leur **aboutissement commercial** — ce qui est
-effectivement parti du quai et parti en facturation.
+### 1. `statut` : les annulées sortent des euros et des unités, pas des comptages
 
 | Code | Sens | Nombre |
 |---|---|---|
@@ -80,62 +75,60 @@ effectivement parti du quai et parti en facturation.
 | `EXP` | Expédiée, non encore livrée | 48 |
 | `ANN` | Annulée avant expédition — rien n'est parti, rien n'est facturé | 16 |
 
-**Règle par défaut : AUCUN filtre sur `statut`.** Tout **comptage** de commandes,
-de lignes ou de clients porte sur les 180 commandes, les trois codes confondus.
-Cela vaut quel que soit le mot employé pour les désigner — commandes, bons,
-affaires, dossiers.
+**Toute somme ou moyenne d'euros ou d'unités : `statut <> 'ANN'`.** Chiffre
+d'affaires, recette, panier moyen, unités vendues ou expédiées, au total comme
+par produit ou par famille. `statut` vit dans `commandes` : quand la question
+descend au produit, il faut **joindre `commandes`** pour pouvoir filtrer.
 
-**L'unique exception, dite comme une propriété :** la question porte sur ce qui
-a été **effectivement facturé ou effectivement expédié** — elle distingue ce qui
-est parti de ce qui a seulement été enregistré. C'est le cas de toute somme en
-**euros** (chiffre d'affaires, recette, montant facturé, total encaissé) et de
-toute somme d'**unités vendues ou expédiées**. On pose alors
-`WHERE statut <> 'ANN'`, et dans ce cas seulement.
+```sql
+SELECT p.famille, sum(l.montant_ligne_eur), sum(l.quantite)
+FROM lignes_commande l
+JOIN commandes o ON o.commande_id = l.commande_id
+JOIN produits p ON p.produit_id = l.produit_id
+WHERE o.statut <> 'ANN' GROUP BY p.famille
+```
 
-Demander « combien de commandes avons-nous reçues » ne fait aucune distinction
-de ce genre : aucun filtre. Filtrer quand rien ne le demande coûte exactement
-aussi cher que l'oublier.
+**Tout comptage de commandes, de lignes ou de clients : AUCUN filtre.** Les 180
+commandes ont été reçues, quel que soit leur statut et le mot employé (bons,
+affaires, dossiers). Filtrer sans raison coûte aussi cher qu'oublier.
 
-| Ce qu'on demande | Filtre | Le bon résultat, et le faux qu'on obtient sinon |
+| Ce qu'on demande | Filtre | Le bon résultat |
 |---|---|---|
 | « combien de commandes en 2025 ? » | aucun | **180** — et non 164 |
 | « combien de lignes de commande ? » | aucun | **463** |
-| « quel chiffre d'affaires sur 2025 ? » | `statut <> 'ANN'` | **1 496 743,00 €** — et non 1 636 093,00 € : les 16 annulées pèsent 139 350,00 € qui n'ont jamais été facturés |
-| « quel est notre meilleur client ? » | `statut <> 'ANN'` | **Vélocité Bordeaux**, 170 149,00 € : c'est un classement en euros, donc facturé |
-| « quel produit s'est le plus vendu ? » | `statut <> 'ANN'` | **ACC-03**, 264 unités : c'est un volume expédié |
+| « quel chiffre d'affaires sur 2025 ? » | `statut <> 'ANN'` | **1 496 743,00 €** — et non 1 636 093,00 € |
+| « quel est notre meilleur client ? » | `statut <> 'ANN'` | **Vélocité Bordeaux**, 170 149,00 € |
+| « quel produit s'est le plus vendu ? » | `statut <> 'ANN'` | **ACC-03**, 264 unités |
 
 ### 2. `montant_total_eur` est au niveau de la COMMANDE, pas de la ligne
 
-`commandes.montant_total_eur` est porté une fois par commande.
-`lignes_commande.montant_ligne_eur` est porté une fois par ligne. Les deux sont
-justes, et la somme de l'un égale la somme de l'autre — **tant qu'on ne les
-mélange pas dans la même requête**.
+Joindre `commandes` à `lignes_commande` **répète l'en-tête** : une commande de
+quatre lignes apporte quatre fois son `montant_total_eur`. La somme gonfle (2,57
+lignes par commande) et la **moyenne** penche vers les commandes à plusieurs
+lignes — sans erreur, sans avertissement.
 
-Joindre `commandes` à `lignes_commande` **duplique l'en-tête** : une commande de
-quatre lignes apporte quatre fois son `montant_total_eur`. La somme gonfle alors
-du nombre moyen de lignes par commande, ici 2,57 — sans erreur, sans
-avertissement, avec un nombre qui a l'air d'un chiffre d'affaires.
+**Ne joindre QUE ce dont on a besoin.** Un chiffre d'affaires ou un panier moyen
+par client ou par canal se calcule sur `commandes` et `clients` seules.
 
-**Règle par défaut : pour toute somme d'argent, ne joindre QUE ce dont on a
-besoin.** Un chiffre d'affaires par client ou par canal se calcule sur
-`commandes` seule, jointe à `clients` — `lignes_commande` n'y a rien à faire :
+**« Les commandes qui contiennent… »** : la condition va dans un `EXISTS`, qui
+garde une ligne par commande. Le montant de la commande et le nombre de commandes
+restent alors justes :
 
 ```sql
-SELECT cl.canal, sum(o.montant_total_eur)
-FROM commandes o JOIN clients cl ON cl.client_id = o.client_id
-WHERE o.statut <> 'ANN' GROUP BY cl.canal
+SELECT count(*), avg(o.montant_total_eur) FROM commandes o
+WHERE o.statut <> 'ANN' AND EXISTS (SELECT 1 FROM lignes_commande l
+  JOIN produits p ON p.produit_id = l.produit_id
+  WHERE l.commande_id = o.commande_id AND p.famille = 'route')
 ```
 
-**L'exception :** la question descend au **produit** — chiffre d'affaires par
-produit, par famille, par référence. Il faut alors `lignes_commande`, et on
-somme `montant_ligne_eur`, **jamais** `montant_total_eur`.
+**L'exception :** le chiffre d'affaires **par produit, famille ou référence**. On
+somme alors `montant_ligne_eur`, **jamais** `montant_total_eur`.
 
-| Ce qu'on demande | Ce qu'on joint | Ce qu'on somme | Le bon résultat |
-|---|---|---|---|
-| CA par canal | `commandes` + `clients` | `montant_total_eur` | magasin **862 229 €**, en ligne **331 499 €**, grossiste **303 015 €** |
-| CA par canal, via les lignes | + `lignes_commande` | `montant_ligne_eur` | les **mêmes** trois chiffres |
-| CA par canal, en sommant l'en-tête après cette jointure | + `lignes_commande` | `montant_total_eur` | **FAUX** : 2 630 871 / 1 017 293 / 949 647 |
-| CA par produit | `lignes_commande` + `produits` + `commandes` | `montant_ligne_eur` | le seul chemin possible |
+| Ce qu'on demande | Ce qu'on somme | Le bon résultat |
+|---|---|---|
+| CA par canal, `commandes` + `clients` | `montant_total_eur` | magasin **862 229 €**, en ligne **331 499 €**, grossiste **303 015 €** |
+| CA par canal, après jointure aux lignes | `montant_total_eur` | **FAUX** : 2 630 871 / 1 017 293 / 949 647 |
+| CA par produit | `montant_ligne_eur` | le seul chemin possible |
 
 ### 3. `produits` ne dit pas ce qui est fabriqué
 
