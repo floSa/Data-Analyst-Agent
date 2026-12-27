@@ -1448,3 +1448,37 @@ demandes à la fois, 332 réponses, une heure au plus : `bash scripts/mesurer_ob
   zéro) et les justes augmentent ; si les témoins ne perdent pas plus de 4 points de justes ; et si le
   contrôle ne signale pas plus d'une réponse juste de A.
 - **Écarté** sinon.
+
+## Objets comptés : résultat, règle NON TENUE (27 décembre 2026)
+
+332 réponses, mesure complète en 45 minutes ([réponses](mesures/objets-2026-12-27/decision.txt)).
+
+| | Publiée (A) | Avec le contrôle (B) | B moins A, bornes à 95 % |
+|---|---|---|---|
+| Objets justes, sur 118 | 67 | 92 | **+21 points (de +10 à +31)** |
+| Objets faux sans avertissement | 48 | 11 | **−31 points (de −42 à −21)** |
+| Objets faux avec avertissement | 0 | 8 | |
+| Sans réponse | 3 | 7 | |
+| Témoins justes, sur 48 | 46 | 47 | +2 points (de −2 à +8) |
+| Temps moyen, objets | 24,3 s | 25,0 s | |
+| Appels au modèle, objets | 7,8 | 8,1 | |
+
+**La règle n'est pas tenue, le contrôle est écarté** : rejoué sur A, il signale 3 réponses justes pour
+1 permise. Les autres conditions sont remplies (35 réponses non justes vues, pour 8 demandées).
+
+**Les 3 justes signalées, relues après coup** (cela ne change pas le verdict) :
+
+- `t-commandes-et-lignes`, 2 fois : « combien de commandes et combien de lignes ? ». La réponse ne garde
+  que la dernière requête, celle des lignes ; le rejeu la prend pour la première demande. Dans B,
+  l'agent sert la même requête sans avertissement. C'est sans doute un défaut du rejeu.
+- `machines-rupture`, 1 fois : la phrase donne le bon chiffre, mais la dernière requête compte bien des
+  arrêts et non des machines.
+
+**Dans B, aucune des 139 réponses justes ne porte l'avertissement de ce contrôle.**
+
+**Ce qui reste faux avec le contrôle** : `clients-impayes`, `factures-200kwh` et `stations-hs-ete`, où le
+modèle maintient sa requête (6 réponses, averties) ; `vel03-expediees`, où il passe à des quantités. Les
+réponses sans résultat passent de 3 à 7.
+
+**Suite possible** : juger ce critère sur les réponses servies par B, et non par un rejeu. C'est une autre
+règle : il faut l'écrire avant, et de nouvelles questions.
