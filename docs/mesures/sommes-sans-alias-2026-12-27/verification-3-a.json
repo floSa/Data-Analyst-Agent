@@ -1,0 +1,78 @@
+[
+ {
+  "question": "ca-lyon-s2",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Les clients de Lyon ont rapporté **65 028,00 €** au second semestre 2025 (sur les commandes livrées ou expédiées, excluant les annulées).\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> `clients` — 18 lignes\n> **Tout comptage de commandes, de lignes ou de clients, et toute part de ces comptages : AUCUN filtre.** Les 180 commandes ont été reçues, quel que soit leur statut et le mot employé (bons, affaires, dossiers). Filtrer sans raison coûte aussi cher qu'oublier. Seule exception : la question nomme elle-même un statut (« livrées », « annulées »).",
+  "tableaux": [
+   "{\"columns\": [\"total_eurs\"], \"rows\": [[65028.0]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT SUM(c.montant_total_eur) AS total_eurs\nFROM commandes c\nJOIN clients cl ON c.client_id = cl.client_id\nWHERE cl.ville = 'Lyon'\n  AND c.date_commande >= '2025-07-01'\n  AND c.date_commande < '2026-01-01'\n  AND c.statut <> 'ANN'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 17257
+ },
+ {
+  "question": "rennes-les-deux",
+  "tirage": 1,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Roue Libre Rennes a passé **8 commandes** pour un chiffre d'affaires de **53 789,00 €** (hors taxes), en excluant les commandes annulées selon le dictionnaire de la source.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"nb_commandes\", \"chiffre_affaires\"], \"rows\": [[8, 53789.0]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COUNT(*) as nb_commandes, SUM(CASE WHEN statut <> 'ANN' THEN montant_total_eur ELSE 0 END) as chiffre_affaires\nFROM commandes c\nJOIN clients cl ON c.client_id = cl.client_id\nWHERE cl.raison_sociale = 'Roue Libre Rennes'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 8,
+  "duree_ms": 20517
+ },
+ {
+  "question": "ca-lyon-s2",
+  "tirage": 2,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Les clients de Lyon ont rapporté **65 028,00 €** au second semestre 2025 (sur les commandes livrées ou expédiées, excluant les annulées).\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> `clients` — 18 lignes\n> **Tout comptage de commandes, de lignes ou de clients, et toute part de ces comptages : AUCUN filtre.** Les 180 commandes ont été reçues, quel que soit leur statut et le mot employé (bons, affaires, dossiers). Filtrer sans raison coûte aussi cher qu'oublier. Seule exception : la question nomme elle-même un statut (« livrées », « annulées »).",
+  "tableaux": [
+   "{\"columns\": [\"total_eurs\"], \"rows\": [[65028.0]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT SUM(c.montant_total_eur) AS total_eurs\nFROM commandes c\nJOIN clients cl ON c.client_id = cl.client_id\nWHERE cl.ville = 'Lyon'\n  AND c.date_commande >= '2025-07-01'\n  AND c.date_commande < '2026-01-01'\n  AND c.statut <> 'ANN'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 6,
+  "duree_ms": 14235
+ },
+ {
+  "question": "rennes-les-deux",
+  "tirage": 2,
+  "verdict": "juste",
+  "phrase_seule": true,
+  "pourquoi": "",
+  "reponse": "Roue Libre Rennes a passé **8 commandes** pour un chiffre d'affaires de **53 789,00 €** (hors taxes), en excluant les commandes annulées selon le dictionnaire de la source.\n\nCe qu'en dit le dictionnaire de `ventes` :\n> Le carnet de commandes des Cycles du Ponant : le catalogue produit, les clients, les commandes et leur détail ligne à ligne. Il ne connaît ni la fabrication (c'est `production`) ni les mouvements d'entrepôt (c'est `stocks`).\n> Un **client** passe des **commandes** ; chaque commande porte des **lignes**, et chaque ligne porte un **produit**.\n> `commandes` — 180 lignes",
+  "tableaux": [
+   "{\"columns\": [\"nb_commandes\", \"chiffre_affaires\"], \"rows\": [[8, 53789.0]], \"truncated\": false}"
+  ],
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur ventes",
+   "retrieval : SELECT COUNT(*) as nb_commandes, SUM(CASE WHEN statut <> 'ANN' THEN montant_total_eur ELSE 0 END) as chiffre_affaires\nFROM commandes c\nJOIN clients cl ON c.client_id = cl.client_id\nWHERE cl.raison_sociale = 'Roue Libre Rennes'",
+   "synthesize : résumé de la récupération"
+  ],
+  "appels_llm": 8,
+  "duree_ms": 13268
+ }
+]
