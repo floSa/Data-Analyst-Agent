@@ -32,11 +32,17 @@ poser() {
     "$PY" scripts/mesure_modeles.py poser "$@" 2>&1 | tee -a "$SORTIE/$1.log"
 }
 
-echange() { free -m | awk '/Swap/ {print $3}'; }
-surveiller() {  # la machine passe avant la mesure : échange disque ou mémoire vide, le gros s'en va
-    local depart; depart=$(echange)
+echanges() { awk '/^pswp(in|out) / {n += $2} END {print n}' /proc/vmstat; }  # pages, depuis le démarrage
+surveiller() {  # la machine passe avant la mesure : 30 s d'échange disque soutenu, ou mémoire vide
+    local avant maintenant suite=0
+    avant=$(echanges)
     while sleep 5; do
-        if [ $(($(echange) - depart)) -gt 500 ] || [ "$(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo)" -lt 1000 ]; then
+        maintenant=$(echanges)
+        # 12 800 pages de 4 Ko en 5 s : 10 Mo par seconde. L'activité compte, pas le remplissage.
+        if [ $((maintenant - avant)) -gt 12800 ]; then suite=$((suite + 1)); else suite=0; fi
+        echo "$(date +%T) $((maintenant - avant)) $(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo)" >>"$SORTIE/memoire.log"
+        avant=$maintenant
+        if [ "$suite" -ge 6 ] || [ "$(awk '/MemAvailable/ {print int($2/1024)}' /proc/meminfo)" -lt 1000 ]; then
             echo "Mémoire insuffisante : gros modèle arrêté."
             docker rm -f "$GROS" >/dev/null 2>&1; return
         fi
