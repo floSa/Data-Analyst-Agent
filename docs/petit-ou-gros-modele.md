@@ -74,8 +74,15 @@ DeepSeek, qui suffit pour un premier classement ; un second passage dans le mêm
 reste ; enfin Muse, une seule fois, le plus cher et le moins prévisible puisqu'il réfléchit. Il ne
 commence que s'il reste 1 dollar, pour environ 0,70 attendu.
 
+**Version gratuite.** Nemotron passe par sa version gratuite (Nvidia, nvfp4, 20 requêtes par minute)
+si la clé a droit à 1 000 requêtes gratuites par jour, sinon par la version payante ; jamais les deux
+dans un même relevé. Le fournisseur gratuit peut garder les requêtes, sans `data_collection: deny` :
+seules des bases inventées partent. Gemma 31B reste payant : sa version gratuite n'annonce pas sa
+précision.
+
 **Classes.** Celles des mesures précédentes : juste, fausse sans avertissement, avertie, sans réponse.
-Une panne se repose deux fois, puis compte « sans réponse ».
+Une panne se repose deux fois, puis compte « sans réponse ». Un quota épuisé arrête la mesure sans rien
+compter ; elle reprend plus tard.
 
 **Lecture.** Une question est gagnée si le candidat y est juste plus souvent que le petit, sur les
 mêmes passages ; perdue dans l'autre sens. Un écart n'est « démontré » que par un test du signe exact

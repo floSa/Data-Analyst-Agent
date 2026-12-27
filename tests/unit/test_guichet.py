@@ -3,6 +3,7 @@
 import getpass
 import importlib.util
 import json
+import time
 from pathlib import Path
 
 import httpx
@@ -68,3 +69,20 @@ def test_un_seul_reglage_et_un_ordre_sans_trou():
     fiches = json.loads(chemin.read_text(encoding="utf-8")).values()
     assert all(f["reglages"] == {"temperature": 0.0} for f in fiches)
     assert [f["rang"] for f in fiches if "rang" in f] == [1, 2, 3, 4, 5, 6, 7]
+
+
+@pytest.mark.parametrize(
+    ("valeur", "attendu"), [(1000, 1000), ({"limit": 50, "remaining": 3}, 50), (None, 0), ("?", 0)]
+)
+def test_limite_gratuite_lue_ou_supposee_nulle(valeur, attendu):
+    assert guichet.requetes_gratuites(valeur) == attendu
+
+
+@pytest.mark.anyio
+async def test_le_rythme_espace_les_envois(tmp_path):
+    g = guichet.Guichet(tmp_path / "d.jsonl", {"entree": 0, "sortie": 0}, 1.0, par_minute=600)
+    depart = time.monotonic()
+    for _ in range(4):
+        await envoyer(g, reponse={"usage": {"cost": 0}})
+    assert time.monotonic() - depart >= 0.3
+    assert not g.arret  # un coût nul est un coût renvoyé

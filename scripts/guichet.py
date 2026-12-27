@@ -5,6 +5,7 @@ dans le budget. Après : le coût réel renvoyé par le fournisseur s'ajoute à 
 les modèles. La clé n'est jamais écrite.
 """
 
+import asyncio
 import getpass
 import json
 import os
@@ -12,6 +13,7 @@ import re
 import socket
 import subprocess
 import threading
+import time
 from collections import Counter
 from pathlib import Path
 
@@ -38,9 +40,17 @@ def motif_personnel() -> re.Pattern:
 
 
 class Guichet:
-    def __init__(self, journal: Path, prix: dict | None, credit: float | None) -> None:
+    def __init__(
+        self,
+        journal: Path,
+        prix: dict | None,
+        credit: float | None,
+        par_minute: int | None = None,
+    ) -> None:
         """``prix`` en dollars par million de jetons ; absent, le modèle est local et gratuit."""
         self.journal, self.prix = journal, prix
+        self.ecart = 60 / par_minute * 1.03 if par_minute else 0  # secondes entre deux envois
+        self.prochain = 0.0
         self.personnel = motif_personnel()
         self.verrou = threading.Lock()
         self.reserves: dict[int, float] = {}
@@ -74,6 +84,11 @@ class Guichet:
         if vu := self.personnel.search(envoye):
             autour = envoye[max(0, vu.start() - 40) : vu.end() + 40]
             self._refuser(f"donnée personnelle dans la requête : « {autour} »")
+        if self.ecart:
+            with self.verrou:
+                quand = max(time.monotonic(), self.prochain)
+                self.prochain = quand + self.ecart
+            await asyncio.sleep(quand - time.monotonic())
         if self.prix is None:
             return
         ecrits = json.loads(corps).get("max_completion_tokens") or json.loads(corps)["max_tokens"]
@@ -126,15 +141,22 @@ class Guichet:
         self.reserves.clear()
 
 
-def credit_restant(adresse: str, cle: str) -> float:
-    """Ce que la clé peut encore dépenser : le plus petit des deux chiffres que le service donne."""
-    entete, restes = {"Authorization": f"Bearer {cle}"}, []
+def lire_la_cle(adresse: str, cle: str) -> tuple[float, int]:
+    """Ce que la clé peut encore dépenser, et ses requêtes gratuites par jour (0 si illisible)."""
+    entete = {"Authorization": f"Bearer {cle}"}
     r = httpx.get(f"{adresse}/key", headers=entete, timeout=20)
-    if r.is_success and (reste := r.json()["data"].get("limit_remaining")) is not None:
-        restes.append(reste)
+    donnees = r.json()["data"] if r.is_success else {}
+    restes = [donnees["limit_remaining"]] if donnees.get("limit_remaining") is not None else []
     r = httpx.get(f"{adresse}/credits", headers=entete, timeout=20)
     if r.is_success:
         restes.append(r.json()["data"]["total_credits"] - r.json()["data"]["total_usage"])
     if not restes:
         raise SystemExit("Crédit restant illisible avec cette clé : aucun appel.")
-    return max(0.0, min(restes))
+    return max(0.0, min(restes)), requetes_gratuites(donnees.get("free_model_daily_requests"))
+
+
+def requetes_gratuites(valeur) -> int:
+    """La limite du jour, donnée seule ou dans un objet ; dans le doute 0, donc version payante."""
+    if isinstance(valeur, dict):
+        valeur = valeur.get("limit")
+    return int(valeur) if isinstance(valeur, int | float) else 0

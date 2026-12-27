@@ -38,7 +38,7 @@ from pathlib import Path
 import httpx
 import mesure_questions_en_etapes as etapes
 from decision_filtre import classe, ecart
-from guichet import Guichet, credit_restant
+from guichet import Guichet, lire_la_cle
 from pydantic_ai.exceptions import ModelAPIError, ModelHTTPError
 
 from data_analyst_agent.agents.inference.registry import Registry
@@ -165,8 +165,10 @@ class Compteur(etapes.ModeleCompteur):
                 break
             except (ModelHTTPError, ModelAPIError) as erreur:
                 passagere = getattr(erreur, "status_code", 0) in (0, 408, 429, 500, 502, 503, 529)
-                if attente is None and self.guichet.prix is None:
-                    self.guichet.arret = "le serveur local ne répond plus"  # rien n'est compté
+                code = getattr(erreur, "status_code", 0)
+                if attente is None and (self.guichet.prix is None or code == 429):
+                    # Serveur local tombé ou quota épuisé : rien n'est compté, on reprendra.
+                    self.guichet.arret = self.guichet.arret or f"plus de réponse (code {code})"
                 if self.guichet.arret or not passagere or attente is None:
                     raise
                 await asyncio.sleep(attente)
@@ -196,7 +198,7 @@ def modele(fiche: dict, reglages: Settings, guichet: Guichet) -> Compteur:
             "only": [fiche["fournisseur"]],
             "quantizations": [fiche["precision"]],
             "allow_fallbacks": False,
-            "data_collection": "deny",
+            "data_collection": fiche.get("collecte", "deny"),
         }
         corps["usage"] = {"include": True}
     base.settings.update(voulus, extra_body=corps)
@@ -239,17 +241,24 @@ def poser(args: argparse.Namespace) -> None:
     print(f"{args.nom} : {len(reste)} à poser, {len(faites)} déjà faites", flush=True)
     if not reste:
         return
-    credit = credit_restant(args.adresse, cle) if en_ligne else None
-    guichet = Guichet(args.sortie / "depenses.jsonl", fiche.get("prix"), credit)
+    credit, gratuites = lire_la_cle(args.adresse, cle) if en_ligne else (None, 0)
+    if gratuit := fiche.get("gratuit"):
+        if gratuites >= gratuit["par_jour"]:
+            fiche = fiche | gratuit
+        print(f"{gratuites} requêtes gratuites par jour : {fiche['modele']}", flush=True)
+    deja = {r["fournisseur"] for r in lire(releve)}
+    if deja - {fiche.get("fournisseur") or "local"}:
+        sys.exit(f"{args.nom} : relevé commencé chez {deja}, un seul fournisseur par modèle.")
+    guichet = Guichet(
+        args.sortie / "depenses.jsonl", fiche.get("prix"), credit, fiche.get("par_minute")
+    )
     if en_ligne:
         print(
             f"crédit {credit:.3f} $, déjà {guichet.depense:.3f} $, plafond {guichet.plafond:.3f} $"
         )
-    reste_a_depenser = guichet.plafond - guichet.depense
-    if not faites and en_ligne and reste_a_depenser < fiche.get("reserve", 0):
-        sys.exit(
-            f"{args.nom} : il faut {fiche['reserve']} $ d'avance, il reste {reste_a_depenser:.2f}"
-        )
+    disponible = guichet.plafond - guichet.depense
+    if not faites and en_ligne and disponible < fiche.get("reserve", 0):
+        sys.exit(f"{args.nom} : {fiche['reserve']} $ d'avance exigés, il reste {disponible:.2f} $")
     fin = heure_limite(args.jusqu_a)
     fichier = releve.open("a", encoding="utf-8")
 
