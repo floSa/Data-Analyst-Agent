@@ -113,6 +113,16 @@ class Etape:
         return f"{dit} Demande {rang + 1} : « {demandes[rang]} »"
 
 
+def demande_du_code(question: str) -> bool:
+    """La question veut-elle une figure ou un test statistique ?"""
+    return bool(_CODE_DEMANDE.search(question))
+
+
+def interroge(morceau: str) -> bool:
+    """« quel âge avait-il », « le passager a-t-il survécu » : une question à lui seul."""
+    return bool(_EN_TETE.match(morceau) or _INVERSION.match(morceau))
+
+
 def _est_une_demande(morceau: str, avant: str, lien: str) -> bool:
     """Ce morceau pose-t-il une question à lui seul ?
 
@@ -133,7 +143,7 @@ def _est_une_demande(morceau: str, avant: str, lien: str) -> bool:
 def decouper(question: str) -> tuple[str, ...]:
     """Les demandes enchaînées de la question, dans ses propres mots ; () s'il n'y en a pas."""
     question = question.replace("\u2019", "'")
-    if _CODE_DEMANDE.search(question):
+    if demande_du_code(question):
         return ()
     demandes: list[str] = []
     debut = 0  # où commence la demande en cours

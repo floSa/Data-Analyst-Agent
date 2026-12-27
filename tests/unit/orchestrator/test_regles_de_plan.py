@@ -142,6 +142,7 @@ def test_l_ordre_des_regles_est_explicite_et_verrouille():
         "_regle_normaliser_le_nom_de_source",
         "_regle_relire_une_requete_en_prediction",
         "_regle_choisir_la_source",
+        "_regle_completer_par_la_prediction",
         "_regle_choisir_le_modele",
         "_regle_lire_labsence_daccompagnants",
         "_regle_chainer_sur_le_dernier_tableau",
