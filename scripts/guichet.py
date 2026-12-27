@@ -17,7 +17,7 @@ from pathlib import Path
 
 import httpx
 
-PLAFOND = 1.50  # dollars, tous modèles et tous passages compris
+PLAFOND = 3.00  # dollars, tous modèles et tous passages compris
 
 
 class Refus(Exception):

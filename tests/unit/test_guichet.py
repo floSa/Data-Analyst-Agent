@@ -38,12 +38,13 @@ async def test_le_cout_reel_s_ajoute_et_survit_a_une_reprise(tmp_path):
 @pytest.mark.anyio
 @pytest.mark.parametrize("credit", [0.005, 100.0])
 async def test_le_budget_arrete_avant_l_envoi(tmp_path, credit):
-    (tmp_path / "d.jsonl").write_text(json.dumps({"cout": 1.495}) + "\n")
+    presque = guichet.PLAFOND - 0.005
+    (tmp_path / "d.jsonl").write_text(json.dumps({"cout": presque}) + "\n")
     g = guichet.Guichet(tmp_path / "d.jsonl", PRIX, credit)
     with pytest.raises(guichet.Refus):  # 1 000 jetons à 10 $ le million : 0,01 $ au pire
         await envoyer(g)
     assert "budget" in g.arret
-    assert g.depense == pytest.approx(1.495)
+    assert g.depense == pytest.approx(presque)
 
 
 @pytest.mark.anyio
@@ -60,3 +61,10 @@ async def test_rien_de_personnel_ne_part(tmp_path, texte):
     g = guichet.Guichet(tmp_path / "d.jsonl", None, None)
     with pytest.raises(guichet.Refus):
         await envoyer(g, f"voir {texte} ici")
+
+
+def test_un_seul_reglage_et_un_ordre_sans_trou():
+    chemin = Path(__file__).parents[2] / "scripts" / "modeles_compares.json"
+    fiches = json.loads(chemin.read_text(encoding="utf-8")).values()
+    assert all(f["reglages"] == {"temperature": 0.0} for f in fiches)
+    assert [f["rang"] for f in fiches if "rang" in f] == [1, 2, 3, 4, 5, 6, 7]

@@ -222,6 +222,8 @@ def poser(args: argparse.Namespace) -> None:
         sys.exit(f"La variable {args.cle_env} est vide.")
     if en_ligne and not (fiche.get("fournisseur") and fiche.get("precision") and fiche.get("prix")):
         sys.exit("Fournisseur, précision et prix doivent être écrits dans la fiche avant l'appel.")
+    if max(args.passage or 0, args.passages) > fiche.get("passages", 2):
+        sys.exit(f"{args.nom} : un seul passage prévu.")
     args.sortie.mkdir(parents=True, exist_ok=True)
     questions = json.loads(args.questions.read_text(encoding="utf-8"))
     for q in questions:  # avant les fils : charger un jeu touche un dictionnaire partagé
@@ -333,10 +335,14 @@ def offres(args: argparse.Namespace) -> None:
             r = httpx.get(f"{args.adresse}/models/{fiche['modele']}/endpoints", timeout=20)
             for o in r.raise_for_status().json()["data"]["endpoints"]:
                 entree, sortie = (1e6 * float(o["pricing"][k]) for k in ("prompt", "completion"))
+                choisi = o["tag"].startswith(fiche["fournisseur"] or "?") and (
+                    o["quantization"] == fiche["precision"]
+                )
                 manque = {"tools", "reasoning", *fiche["reglages"]} - {*o["supported_parameters"]}
                 print(
                     f"{nom:20} {o['tag']:28} {o['quantization']:8} {entree:.3f} / {sortie:.3f} $ "
                     f"contexte {o['context_length']} ; ne règle pas : {sorted(manque)}"
+                    f"{' ; CHOISI, fiche ' + str(fiche['prix']) if choisi else ''}"
                 )
 
 

@@ -2,7 +2,7 @@
 # Comparatif de modèles pour l'agent ; relancée, chaque étape reprend.
 #   bash scripts/mesurer_modeles.sh soir       petit deux fois, puis Gemma jusqu'à l'heure FIN, puis remise en place
 #   bash scripts/mesurer_modeles.sh petit  [options de « poser »]
-#   bash scripts/mesurer_modeles.sh en-ligne   les modèles d'OpenRouter, 1,50 dollar au plus en tout
+#   bash scripts/mesurer_modeles.sh en-ligne   les modèles d'OpenRouter, 3 dollars au plus en tout
 #   bash scripts/mesurer_modeles.sh charger    décharge le petit, démarre le gros dans un conteneur à part
 #   bash scripts/mesurer_modeles.sh gros   [options de « poser »]
 #   bash scripts/mesurer_modeles.sh remettre   supprime le gros, recharge le petit, vérifie qu'il répond
@@ -64,12 +64,14 @@ petit)
 en-ligne)
     # Un passage de chaque modèle dans l'ordre fixé, puis le second ; le budget arrête tout.
     set -a; . "$HOME/.openrouter.env"; set +a
-    for passage in 1 2; do
-        for nom in qwen4-35b-a3b qwen3.8-27b gemma-4-31b gpt-oss-20b qwen3.5-9b deepseek-v4.1-flash; do
-            poser "$nom" --adresse https://openrouter.ai/api/v1 --cle-env OPENROUTER_API_KEY \
-                --passage "$passage" --en-parallele 3
-        done
-    done ;;
+    lancer() {
+        poser "$1" --adresse https://openrouter.ai/api/v1 --cle-env OPENROUTER_API_KEY \
+            --passage "$2" --en-parallele 3
+    }
+    for nom in qwen4-35b-a3b qwen3.8-27b inkling-2-mini nemotron-3.5-lightning gemma-4-31b \
+        muse-glimmer-1.5 deepseek-v4.1-flash; do lancer "$nom" 1; done
+    for nom in qwen4-35b-a3b qwen3.8-27b inkling-2-mini nemotron-3.5-lightning gemma-4-31b \
+        deepseek-v4.1-flash; do lancer "$nom" 2; done ;;
 charger)
     [ "$(libre)" -ge 11 ] || { echo "Seulement $(libre) Go de mémoire vive libre : refusé."; exit 3; }
     docker rm -f "$GROS" >/dev/null 2>&1 || true
