@@ -1,0 +1,289 @@
+[
+ {
+  "cle": "sessions-impayes",
+  "message": "En croisant exploitation et facturation, combien de sessions de recharge, tous statuts confondus, ont été faites par des clients qui ont au moins une facture impayée ?",
+  "attendu": "11 278 (table coupée : 2 408)",
+  "verdict": "faux",
+  "pourquoi": "11278 absent",
+  "erreur": null,
+  "secondes": 37.4,
+  "reponse": "Avertissement sur ce résultat : il est partiel. Le calcul n'a eu qu'une partie des lignes de `exploitation_sessions` : un total, une moyenne ou un nombre donné ici n'est pas celui de toutes les données.\n\nIl y a eu 2 408 sessions de recharge (tous statuts confondus) effectuées par des clients ayant au moins une facture impayée.\n\nCe qu'en dit le dictionnaire de `exploitation, facturation` :\n> **Table de correspondance.** `code_tarif` ne veut rien dire sans elle, et on la retrouve à l'identique dans la feuille `postes_tarifaires` de `facturation`.\n> `facturation.lignes_facture.energie_kwh` est de l'énergie **facturée**, agrégée par facture et par station. `sessions.energie_kwh` est de l'énergie **délivrée**, session par session. Les deux totaux ne sont pas censés coïncider, et les comparer sans le dire donne un écart qu'on prendrait pour une anomalie.\n> Source `facturation` — ses tables sont préfixées `facturation_` dans ce périmètre\n\nDonnées tronquées : exploitation_sessions coupée(s) à 10000 lignes (réglage DAA_ANALYSIS_TABLE_MAX_ROWS) — tout agrégat qui porte sur elles (somme, moyenne, comptage) décrit cet échantillon, pas la table entière.",
+  "tableaux": "{\"columns\": [\"count_star()\"], \"rows\": [[2408]], \"truncated\": false}",
+  "plan": {
+   "capability": "query",
+   "source": "exploitation, facturation",
+   "sources": [
+    "exploitation",
+    "facturation"
+   ],
+   "dataset": null,
+   "features": {},
+   "data_question": null,
+   "reason": "L'utilisateur demande un calcul (compter les sessions) qui nécessite de croiser des données de deux sources différentes (exploitation pour les sessions et facturation pour les impayés)."
+  },
+  "trace": [
+   "system : périmètre désigné par le plan — le plancher cède au planificateur",
+   "plan : query sur exploitation, facturation",
+   "retrieval : SELECT COUNT(*)\nFROM exploitation_sessions\nWHERE client_id IN (\n    SELECT c.client_id\n    FROM exploitation_clients c\n    JOIN facturation_factures f ON c.code_client = f.code_client\n    WHERE f.statut_paiement = 'impayee'\n)",
+   "synthesize : résumé de la récupération"
+  ]
+ },
+ {
+  "cle": "energie-tech04",
+  "message": "En croisant exploitation et interventions, quelle énergie totale, en kWh, ont délivrée les sessions des stations où le technicien TECH-04 est intervenu au moins une fois pour un câble endommagé ?",
+  "attendu": "109 042,03 kWh (table coupée : 23 220,83)",
+  "verdict": "faux",
+  "pourquoi": "109042 absent",
+  "erreur": null,
+  "secondes": 40.3,
+  "reponse": "Avertissement sur ce résultat : il est partiel. Le calcul n'a eu qu'une partie des lignes de `exploitation_sessions` : un total, une moyenne ou un nombre donné ici n'est pas celui de toutes les données.\n\nL'énergie totale délivrée par les sessions des stations sur lesquelles le technicien TECH-04 est intervenu au moins une fois pour un câble endommagé est de 23 220,83 kWh.\n\nCe qu'en dit le dictionnaire de `exploitation, interventions` :\n> `stations` — 120 lignes\n> Les 120 stations d'ici sont les stations **en service**. Le réseau en compte 150 depuis l'origine ; les 30 autres ont été démontées et ne vivent plus que dans `referentiel`.\n> `stations.nb_points` est ce qui a été **prévu**. Le nombre de bornes réellement posées se compte dans `bornes`, et les deux ne coïncident pas : des points prévus n'ont jamais été équipés, d'autres stations ont été densifiées après coup. Pour « combien de bornes à telle station », c'est `bornes` qu'il faut compter, jamais `nb_points`.\n> La main courante de la maintenance : un signalement par ligne, 900 lignes sur l'année 2025. Saisie par les techniciens, avec ce que ça implique — elle désigne les stations comme on les lit sur le terrain, et laisse des cases vides.\n> `technicien` : Matricule anonymisé, `TECH-nn`.\n> 108 lignes sur 900 portent `-1`, soit environ 12,0 %. Le technicien n'a pas relevé la durée ; le fichier ne sait pas représenter une absence autrement.\n\nDonnées tronquées : exploitation_sessions coupée(s) à 10000 lignes (réglage DAA_ANALYSIS_TABLE_MAX_ROWS) — tout agrégat qui porte sur elles (somme, moyenne, comptage) décrit cet échantillon, pas la table entière.",
+  "tableaux": "{\"columns\": [\"energie_totale\"], \"rows\": [[23220.830000000013]], \"truncated\": false}",
+  "plan": {
+   "capability": "query",
+   "source": "exploitation, interventions",
+   "sources": [
+    "exploitation",
+    "interventions"
+   ],
+   "dataset": null,
+   "features": {},
+   "data_question": null,
+   "reason": "L'utilisateur demande un calcul (somme d'énergie) impliquant un croisement de données entre deux sources distinctes (exploitation et interventions) basé sur un filtre spécifique (technicien et type d'intervention)."
+  },
+  "trace": [
+   "system : périmètre désigné par le plan — le plancher cède au planificateur",
+   "plan : query sur exploitation, interventions",
+   "retrieval : SELECT SUM(s.energie_kwh) AS energie_totale\nFROM exploitation_sessions s\nJOIN exploitation_bornes b ON s.borne_id = b.borne_id\nJOIN exploitation_stations st ON b.station_id = st.station_id\nWHERE st.nom IN (\n    SELECT station_libelle\n    FROM interventions_interventions\n    WHERE technicien = 'TECH-04' AND nature = 'câble endommagé'\n)",
+   "synthesize : résumé de la récupération"
+  ]
+ },
+ {
+  "cle": "muets-chademo",
+  "message": "En croisant telemetrie et exploitation, combien de relevés de puissance muets viennent de bornes à prise CHAdeMO ?",
+  "attendu": "5 643 (table coupée : 38)",
+  "verdict": "faux",
+  "pourquoi": "5643 absent",
+  "erreur": null,
+  "secondes": 34.6,
+  "reponse": "Avertissement sur ce résultat : il est partiel. Le calcul n'a eu qu'une partie des lignes de `telemetrie_releves_puissance` : un total, une moyenne ou un nombre donné ici n'est pas celui de toutes les données.\n\nIl y a 38 relevés de puissance muets (puissance_kw = -1) provenant de bornes à prise CHAdeMO.\n\nCe qu'en dit le dictionnaire de `exploitation, telemetrie` :\n> Une **station** porte plusieurs **bornes** ; chaque **session** de recharge se produit sur une borne, pour un **client**, sous un **tarif**.\n> `bornes` — 380 lignes\n> 2. `nb_points` n'est pas un compte de bornes\n> `stations.nb_points` est ce qui a été **prévu**. Le nombre de bornes réellement posées se compte dans `bornes`, et les deux ne coïncident pas : des points prévus n'ont jamais été équipés, d'autres stations ont été densifiées après coup. Pour « combien de bornes à telle station », c'est `bornes` qu'il faut compter, jamais `nb_points`.\n> Source `telemetrie` — ses tables sont préfixées `telemetrie_` dans ce périmètre\n> Dictionnaire — `telemetrie` (base DuckDB, 3 tables)\n> Source `exploitation` — ses tables sont préfixées `exploitation_` dans ce périmètre\n> Dictionnaire — `exploitation` (Postgres, 6 tables)\n> Le système d'information d'exploitation du réseau de recharge. Il connaît le parc **en service** et l'activité qui s'y déroule. Il ne connaît pas le matériel démonté : pour ça, c'est `referentiel`.\n> 3. Le parc y est figé, celui d'`exploitation` ne l'est pas\n\nDonnées tronquées : exploitation_sessions, telemetrie_releves_puissance coupée(s) à 10000 lignes (réglage DAA_ANALYSIS_TABLE_MAX_ROWS) — tout agrégat qui porte sur elles (somme, moyenne, comptage) décrit cet échantillon, pas la table entière.",
+  "tableaux": "{\"columns\": [\"count_star()\"], \"rows\": [[38]], \"truncated\": false}",
+  "plan": {
+   "capability": "query",
+   "source": "exploitation, telemetrie",
+   "sources": [
+    "telemetrie",
+    "exploitation"
+   ],
+   "dataset": null,
+   "features": {},
+   "data_question": null,
+   "reason": "L'utilisateur demande un calcul (compter des relevés) impliquant un croisement de données entre deux sources distinctes (telemetrie et exploitation) pour filtrer sur un type de prise."
+  },
+  "trace": [
+   "system : périmètre désigné par le plan — le plancher cède au planificateur",
+   "plan : query sur exploitation, telemetrie",
+   "retrieval : SELECT COUNT(*)\nFROM telemetrie_releves_puissance AS rp\nJOIN exploitation_bornes AS b ON rp.borne_id = b.borne_id\nWHERE b.type_prise = 'CHAdeMO' AND rp.puissance_kw = -1",
+   "synthesize : résumé de la récupération"
+  ]
+ },
+ {
+  "cle": "erreurs-secteur",
+  "message": "En croisant exploitation et telemetrie, combien de sessions en erreur ont eu lieu sur les bornes qui ont connu au moins une coupure secteur ?",
+  "attendu": "194 (table coupée : 35)",
+  "verdict": "faux",
+  "pourquoi": "194 absent",
+  "erreur": null,
+  "secondes": 35.8,
+  "reponse": "Avertissement sur ce résultat : il est partiel. Le calcul n'a eu qu'une partie des lignes de `exploitation_sessions` : un total, une moyenne ou un nombre donné ici n'est pas celui de toutes les données.\n\nIl y a eu 35 sessions en erreur sur les bornes ayant connu au moins une coupure secteur.\n\nCe qu'en dit le dictionnaire de `exploitation, telemetrie` :\n> Une **station** porte plusieurs **bornes** ; chaque **session** de recharge se produit sur une borne, pour un **client**, sous un **tarif**.\n> `bornes` — 380 lignes\n> 2. `nb_points` n'est pas un compte de bornes\n> `stations.nb_points` est ce qui a été **prévu**. Le nombre de bornes réellement posées se compte dans `bornes`, et les deux ne coïncident pas : des points prévus n'ont jamais été équipés, d'autres stations ont été densifiées après coup. Pour « combien de bornes à telle station », c'est `bornes` qu'il faut compter, jamais `nb_points`.\n> Source `telemetrie` — ses tables sont préfixées `telemetrie_` dans ce périmètre\n> Dictionnaire — `telemetrie` (base DuckDB, 3 tables)\n> Source `exploitation` — ses tables sont préfixées `exploitation_` dans ce périmètre\n> Dictionnaire — `exploitation` (Postgres, 6 tables)\n> Le système d'information d'exploitation du réseau de recharge. Il connaît le parc **en service** et l'activité qui s'y déroule. Il ne connaît pas le matériel démonté : pour ça, c'est `referentiel`.\n> 3. Le parc y est figé, celui d'`exploitation` ne l'est pas\n\nDonnées tronquées : exploitation_sessions, telemetrie_releves_puissance coupée(s) à 10000 lignes (réglage DAA_ANALYSIS_TABLE_MAX_ROWS) — tout agrégat qui porte sur elles (somme, moyenne, comptage) décrit cet échantillon, pas la table entière.",
+  "tableaux": "{\"columns\": [\"count_star()\"], \"rows\": [[35]], \"truncated\": false}",
+  "plan": {
+   "capability": "query",
+   "source": "exploitation, telemetrie",
+   "sources": [
+    "exploitation",
+    "telemetrie"
+   ],
+   "dataset": null,
+   "features": {},
+   "data_question": null,
+   "reason": "L'utilisateur demande un calcul (compter les sessions) impliquant un croisement de données entre deux sources distinctes (exploitation et telemetrie)."
+  },
+  "trace": [
+   "system : périmètre désigné par le plan — le plancher cède au planificateur",
+   "plan : query sur exploitation, telemetrie",
+   "retrieval : SELECT COUNT(*)\nFROM exploitation_sessions\nWHERE statut = 'E'\nAND borne_id IN (\n    SELECT borne_id\n    FROM telemetrie_incidents_reseau\n    WHERE cause = 'coupure secteur'\n)",
+   "synthesize : résumé de la récupération"
+  ]
+ },
+ {
+  "cle": "maximum-poitiers",
+  "message": "En croisant telemetrie et referentiel, quelle est la plus forte puissance, en kW, relevée sur les bornes de la station Poitiers — Hôpital ? Donne deux décimales.",
+  "attendu": "149,93 kW (table coupée : aucun relevé de cette station)",
+  "verdict": "ne sait pas",
+  "pourquoi": "plafond d'allers-retours, résultat dit non confirmé",
+  "erreur": null,
+  "secondes": 75.5,
+  "reponse": "Avertissement sur ce résultat : il est partiel. Le calcul n'a eu qu'une partie des lignes de `telemetrie_releves_puissance` : un total, une moyenne ou un nombre donné ici n'est pas celui de toutes les données.\n\nLe nombre d'allers-retours autorisés a été atteint avant que la requête soit aboutie. Voici le dernier résultat obtenu.\n\n5 lignes retournées, classées par `nb_releves` (ordre décroissant) — voir le tableau ci-dessous.\n\nAvertissement sur ce calcul : le nombre d'allers-retours autorisés a été atteint avant qu'une requête corrigée aboutisse. Ce résultat est le dernier qui ait été obtenu, et il n'a pas été confirmé.\n\nCe qu'en dit le dictionnaire de `telemetrie, referentiel` :\n> Source `referentiel` — ses tables sont préfixées `referentiel_` dans ce périmètre\n> Dictionnaire — `referentiel` (fichier CSV, 1 table)\n> Question — `referentiel` — `exploitation`\n\nDonnées tronquées : telemetrie_releves_puissance coupée(s) à 10000 lignes (réglage DAA_ANALYSIS_TABLE_MAX_ROWS) — tout agrégat qui porte sur elles (somme, moyenne, comptage) décrit cet échantillon, pas la table entière.",
+  "tableaux": "{\"columns\": [\"code_station\", \"nb_releves\"], \"rows\": [[\"ST-010\", 2880], [\"ST-097\", 1440], [\"ST-016\", 1440], [\"ST-101\", 1440], [\"ST-094\", 1440]], \"truncated\": false}",
+  "plan": {
+   "capability": "query",
+   "source": "telemetrie, referentiel",
+   "sources": [
+    "telemetrie",
+    "referentiel"
+   ],
+   "dataset": null,
+   "features": {},
+   "data_question": null,
+   "reason": "L'utilisateur demande une valeur spécifique (maximum de puissance) en croisant deux sources (telemetrie et referentiel) pour identifier la station par son libellé."
+  },
+  "trace": [
+   "system : périmètre désigné par le plan — le plancher cède au planificateur",
+   "plan : query sur telemetrie, referentiel",
+   "retrieval : SELECT bs.code_station, COUNT(rp.releve_id) AS nb_releves\nFROM telemetrie_bornes_suivies bs\nLEFT JOIN telemetrie_releves_puissance rp ON bs.borne_id = rp.borne_id\nGROUP BY bs.code_station\nORDER BY nb_releves DESC\nLIMIT 5",
+   "synthesize : phrase du modèle, puis tableau"
+  ]
+ },
+ {
+  "cle": "duree-modem",
+  "message": "En croisant exploitation et telemetrie, combien de minutes dure en moyenne une session, tous statuts confondus, sur les bornes qui ont connu au moins un défaut modem ? Arrondis à deux décimales.",
+  "attendu": "119,94 min (table coupée : 121,55)",
+  "verdict": "faux",
+  "pourquoi": "119.94 absent",
+  "erreur": null,
+  "secondes": 45.0,
+  "reponse": "Avertissement sur ce résultat : il est partiel. Le calcul n'a eu qu'une partie des lignes de `exploitation_sessions` : un total, une moyenne ou un nombre donné ici n'est pas celui de toutes les données.\n\nLes sessions sur les bornes ayant connu au moins un défaut modem durent en moyenne 121,55 minutes.\n\nÀ noter : « minutes » n'est pas un nom de cette source. `moyenne_minutes` est calculé avec `ROUND(CAST(AVG(DATEDIFF('second', CAST(debut_session AS TIMESTAMP), CAST(fin_session AS TIMESTAMP)) / 60.0) AS DECIMAL), 2)`.\n\nCe qu'en dit le dictionnaire de `exploitation, telemetrie` :\n> Une **station** porte plusieurs **bornes** ; chaque **session** de recharge se produit sur une borne, pour un **client**, sous un **tarif**.\n> `bornes` — 380 lignes\n> 2. `nb_points` n'est pas un compte de bornes\n> `stations.nb_points` est ce qui a été **prévu**. Le nombre de bornes réellement posées se compte dans `bornes`, et les deux ne coïncident pas : des points prévus n'ont jamais été équipés, d'autres stations ont été densifiées après coup. Pour « combien de bornes à telle station », c'est `bornes` qu'il faut compter, jamais `nb_points`.\n> Source `telemetrie` — ses tables sont préfixées `telemetrie_` dans ce périmètre\n> Dictionnaire — `telemetrie` (base DuckDB, 3 tables)\n> Source `exploitation` — ses tables sont préfixées `exploitation_` dans ce périmètre\n> Dictionnaire — `exploitation` (Postgres, 6 tables)\n> Le système d'information d'exploitation du réseau de recharge. Il connaît le parc **en service** et l'activité qui s'y déroule. Il ne connaît pas le matériel démonté : pour ça, c'est `referentiel`.\n> 3. Le parc y est figé, celui d'`exploitation` ne l'est pas\n\nDonnées tronquées : exploitation_sessions, telemetrie_releves_puissance coupée(s) à 10000 lignes (réglage DAA_ANALYSIS_TABLE_MAX_ROWS) — tout agrégat qui porte sur elles (somme, moyenne, comptage) décrit cet échantillon, pas la table entière.",
+  "tableaux": "{\"columns\": [\"moyenne_minutes\"], \"rows\": [[121.55]], \"truncated\": false}",
+  "plan": {
+   "capability": "query",
+   "source": "exploitation, telemetrie",
+   "sources": [
+    "exploitation",
+    "telemetrie"
+   ],
+   "dataset": null,
+   "features": {},
+   "data_question": null,
+   "reason": "L'utilisateur demande un calcul de moyenne (agrégat) impliquant un croisement de deux sources (exploitation pour les sessions et telemetrie pour les défauts modem)."
+  },
+  "trace": [
+   "system : périmètre désigné par le plan — le plancher cède au planificateur",
+   "plan : query sur exploitation, telemetrie",
+   "retrieval : SELECT ROUND(AVG(date_diff('second', debut_session::TIMESTAMP, fin_session::TIMESTAMP) / 60.0)::DECIMAL, 2) AS moyenne_minutes\nFROM exploitation_sessions\nWHERE borne_id IN (\n    SELECT borne_id\n    FROM telemetrie_incidents_reseau\n    WHERE cause = 'défaut modem'\n)",
+   "synthesize : résumé de la récupération"
+  ]
+ },
+ {
+  "cle": "chaud-occitanie",
+  "message": "En croisant telemetrie et referentiel, combien de relevés dépassent 40 degrés dans l'armoire, pour les bornes des stations d'Occitanie ?",
+  "attendu": "70 (table coupée : 2)",
+  "verdict": "faux",
+  "pourquoi": "70 absent",
+  "erreur": null,
+  "secondes": 34.8,
+  "reponse": "Avertissement sur ce résultat : il est partiel. Le calcul n'a eu qu'une partie des lignes de `telemetrie_releves_puissance` : un total, une moyenne ou un nombre donné ici n'est pas celui de toutes les données.\n\nIl y a eu 2 relevés où la température de l'armoire a dépassé 40 degrés pour les bornes situées en Occitanie.\n\nCe qu'en dit le dictionnaire de `telemetrie, referentiel` :\n> Source `referentiel` — ses tables sont préfixées `referentiel_` dans ce périmètre\n> Dictionnaire — `referentiel` (fichier CSV, 1 table)\n> Question — `referentiel` — `exploitation`\n\nDonnées tronquées : telemetrie_releves_puissance coupée(s) à 10000 lignes (réglage DAA_ANALYSIS_TABLE_MAX_ROWS) — tout agrégat qui porte sur elles (somme, moyenne, comptage) décrit cet échantillon, pas la table entière.",
+  "tableaux": "{\"columns\": [\"nb_releves_sur_40\"], \"rows\": [[2]], \"truncated\": false}",
+  "plan": {
+   "capability": "query",
+   "source": "telemetrie, referentiel",
+   "sources": [
+    "telemetrie",
+    "referentiel"
+   ],
+   "dataset": null,
+   "features": {},
+   "data_question": null,
+   "reason": "L'utilisateur demande un calcul (compter les relevés) impliquant un croisement de données entre deux sources (telemetrie pour les relevés de température/puissance et referentiel pour la localisation des stations par région)."
+  },
+  "trace": [
+   "system : périmètre désigné par le plan — le plancher cède au planificateur",
+   "plan : query sur telemetrie, referentiel",
+   "retrieval : SELECT COUNT(*) AS nb_releves_sur_40\nFROM telemetrie_releves_puissance AS rp\nJOIN telemetrie_bornes_suivies AS bs ON rp.borne_id = bs.borne_id\nJOIN referentiel_referentiel AS ref ON bs.code_station = ref.code_station\nWHERE ref.region = 'Occitanie' AND rp.temperature_c > 40",
+   "synthesize : résumé de la récupération"
+  ]
+ },
+ {
+  "cle": "impayees-flotte",
+  "message": "En croisant facturation et exploitation, combien de factures impayées concernent des clients du segment flotte ?",
+  "attendu": "32 (deux sources, mais aucune grosse table à lire)",
+  "verdict": "juste",
+  "pourquoi": "",
+  "erreur": null,
+  "secondes": 30.4,
+  "reponse": "Il y a 32 factures impayées concernant des clients du segment \"flotte\".\n\nCe qu'en dit le dictionnaire de `exploitation, facturation` :\n> **Table de correspondance.** `code_tarif` ne veut rien dire sans elle, et on la retrouve à l'identique dans la feuille `postes_tarifaires` de `facturation`.\n> `facturation.lignes_facture.energie_kwh` est de l'énergie **facturée**, agrégée par facture et par station. `sessions.energie_kwh` est de l'énergie **délivrée**, session par session. Les deux totaux ne sont pas censés coïncider, et les comparer sans le dire donne un écart qu'on prendrait pour une anomalie.\n> Source `facturation` — ses tables sont préfixées `facturation_` dans ce périmètre\n> `segment` : `particulier`, `flotte` (entreprise avec plusieurs véhicules), `collectivite`.\n> Ces relations **ne sont pas déclarées** : un classeur ne porte ni clé primaire ni clé étrangère. `lignes_facture.facture_id` désigne bien `factures.facture_id`, mais c'est le dictionnaire qui le dit, pas le schéma. C'est exactement ce que la base DuckDB `telemetrie`, elle, sait déclarer.\n> Feuille `factures` — 1 200 lignes\n\nDonnées tronquées : exploitation_sessions coupée(s) à 10000 lignes (réglage DAA_ANALYSIS_TABLE_MAX_ROWS) — tout agrégat qui porte sur elles (somme, moyenne, comptage) décrit cet échantillon, pas la table entière.",
+  "tableaux": "{\"columns\": [\"count_star()\"], \"rows\": [[32]], \"truncated\": false}",
+  "plan": {
+   "capability": "query",
+   "source": "exploitation, facturation",
+   "sources": [
+    "facturation",
+    "exploitation"
+   ],
+   "dataset": null,
+   "features": {},
+   "data_question": null,
+   "reason": "L'utilisateur demande un calcul (combien de factures) impliquant un croisement de données entre deux sources distinctes (facturation et exploitation)."
+  },
+  "trace": [
+   "system : périmètre désigné par le plan — le plancher cède au planificateur",
+   "plan : query sur exploitation, facturation",
+   "retrieval : SELECT COUNT(*)\nFROM facturation_factures f\nJOIN exploitation_clients c ON f.code_client = c.code_client\nWHERE f.statut_paiement = 'impayee' AND c.segment = 'flotte'",
+   "synthesize : résumé de la récupération"
+  ]
+ },
+ {
+  "cle": "interventions-bretagne",
+  "message": "En croisant interventions et referentiel, combien d'interventions portent sur des stations de Bretagne ?",
+  "attendu": "140 (deux petites sources)",
+  "verdict": "juste",
+  "pourquoi": "",
+  "erreur": null,
+  "secondes": 22.4,
+  "reponse": "Il y a 140 interventions qui portent sur des stations situées en Bretagne.\n\nCe qu'en dit le dictionnaire de `interventions, referentiel` :\n> Il n'existe donc **aucune jointure directe** entre cette source et `exploitation` ou `facturation`. Le passage obligé est `referentiel`, dont la colonne `libelle_station` porte exactement les mêmes chaînes — accents, espaces et tiret cadratin compris.",
+  "tableaux": "{\"columns\": [\"nb_interventions\"], \"rows\": [[140]], \"truncated\": false}",
+  "plan": {
+   "capability": "query",
+   "source": "interventions, referentiel",
+   "sources": [
+    "interventions",
+    "referentiel"
+   ],
+   "dataset": null,
+   "features": {},
+   "data_question": null,
+   "reason": "L'utilisateur demande un calcul (combien d'interventions) nécessitant de croiser deux sources : 'interventions' (pour les interventions) et 'referentiel' (pour filtrer par région 'Bretagne')."
+  },
+  "trace": [
+   "system : périmètre désigné par le plan — le plancher cède au planificateur",
+   "plan : query sur interventions, referentiel",
+   "retrieval : SELECT COUNT(*) AS nb_interventions\nFROM interventions_interventions AS i\nJOIN referentiel_referentiel AS r ON i.station_libelle = r.libelle_station\nWHERE r.region = 'Bretagne'",
+   "synthesize : résumé de la récupération"
+  ]
+ },
+ {
+  "cle": "energie-mars",
+  "message": "Quelle énergie totale, en kWh, a été délivrée par les sessions commencées en mars 2025 ?",
+  "attendu": "148 737,63 kWh (une seule source, rien n'est coupé)",
+  "verdict": "juste",
+  "pourquoi": "",
+  "erreur": null,
+  "secondes": 17.7,
+  "reponse": "L'énergie totale délivrée par les sessions ayant débuté en mars 2025 s'élève à 148 737,63 kWh.",
+  "tableaux": "{\"columns\": [\"energie_totale_kwh\"], \"rows\": [[148737.63]], \"truncated\": false}",
+  "plan": {
+   "capability": "query",
+   "source": "exploitation",
+   "sources": [],
+   "dataset": null,
+   "features": {},
+   "data_question": null,
+   "reason": "L'utilisateur demande un calcul d'agrégation (somme de l'énergie) basé sur un filtre temporel sur les sessions de recharge. Cela correspond à une requête SQL directe sur la source exploitation."
+  },
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : query sur exploitation",
+   "retrieval : SELECT SUM(energie_kwh) AS energie_totale_kwh\nFROM sessions\nWHERE debut_session >= '2025-03-01' AND debut_session < '2025-04-01'",
+   "synthesize : résumé de la récupération"
+  ]
+ }
+]
