@@ -172,8 +172,13 @@ class Settings(BaseSettings):
 
     # --- Agent Analyse (docs/CADRAGE.md §7-②) ---
     analysis_max_attempts: int = 3
-    # Nb max de lignes matérialisées par table quand on analyse une source SQL.
-    analysis_table_max_rows: int = 10000
+    # Nb max de lignes matérialisées par table quand on analyse une source SQL
+    # (3,4 s et 298 Mio dans l'application au plafond, pour dix colonnes).
+    analysis_table_max_rows: int = 200_000
+    # Même limite pour une base DuckDB, qui écrit le fichier elle-même. Ce qui
+    # borne ici est le bac à sable : à un million de lignes, un code ligne à
+    # ligne n'y finit plus en 30 s.
+    analysis_duckdb_max_rows: int = 600_000
     # Nb max de lignes recopiées par table quand le SQL croise deux sources
     # (3,5 s et 224 Mio par table au plafond). Une base DuckDB est lue sur
     # place, sans limite.

@@ -614,8 +614,8 @@ compteur n'a rien remonté, et `0.0` quand la borne est à l'arrêt — la premi
 est une absence de mesure, la seconde une mesure vraie.
 
 **Deux assiettes, et il faut les deux** : l'agent SQL interroge la table
-entière, le code d'analyse ne reçoit que ce que `analysis_table_max_rows`
-(10 000) a matérialisé en CSV. Confondre leurs oracles ferait passer pour faux
+entière, le code d'analyse ne recevait que les 10 000 premières lignes
+(jusqu'au 28 décembre 2026 ; il reçoit depuis la table entière). Confondre leurs oracles ferait passer pour faux
 un chiffre juste.
 
 | Assiette | Lignes | `= -1` | `= 0` | Moyenne naïve | Moyenne juste (`-1` écartés, `0` gardés) | Sur-corrigée (`> 0`) |

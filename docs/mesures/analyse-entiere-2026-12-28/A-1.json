@@ -1,0 +1,264 @@
+[
+ {
+  "cle": "releves-chauds",
+  "message": "Trace l'histogramme des températures relevées dans l'armoire des bornes, et dis combien de relevés dépassent 35 degrés.",
+  "attendu": "4 145 (table coupée : 77)",
+  "verdict": "faux",
+  "pourquoi": "4145 absent",
+  "erreur": null,
+  "secondes": 45.8,
+  "reponse": "Avertissement sur ce résultat : il est partiel. Le calcul n'a eu qu'une partie des lignes de `releves_puissance` : un total, une moyenne ou un nombre donné ici n'est pas celui de toutes les données.\n\nVoici l'histogramme des températures relevées dans l'armoire des bornes (ci-joint). On dénombre 77 relevés qui dépassent 35 degrés.\n\nCe que le code a calculé :\n\n```\nNombre de relevés dépassant 35 degrés : 77\n```\n\nDonnées tronquées : releves_puissance coupée(s) à 10000 lignes (réglage DAA_ANALYSIS_TABLE_MAX_ROWS) — tout agrégat qui porte sur elles (somme, moyenne, comptage) décrit cet échantillon, pas la table entière.",
+  "tableaux": "",
+  "plan": {
+   "capability": "analyze",
+   "source": "telemetrie",
+   "sources": [],
+   "dataset": null,
+   "features": {},
+   "data_question": "Combien de relevés de température dans l'armoire des bornes dépassent 35 degrés ?",
+   "reason": "L'utilisateur demande une visualisation (histogramme) et un calcul statistique (comptage au-dessus d'un seuil) sur la télémétrie."
+  },
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : analyze sur telemetrie",
+   "analysis : 1 essai(s), 1 figure(s), statut ok — retenu sous le nom graphique_1",
+   "synthesize : LLM"
+  ]
+ },
+ {
+  "cle": "jour-muet",
+  "message": "Trace la courbe du nombre de relevés de puissance muets par jour. Quel jour en compte le plus, et combien ?",
+  "attendu": "320, le 12 juillet 2025 (table coupée : 11, le 11 août)",
+  "verdict": "faux",
+  "pourquoi": "320 absent",
+  "erreur": null,
+  "secondes": 46.8,
+  "reponse": "Avertissement sur ce résultat : il est partiel. Le calcul n'a eu qu'une partie des lignes de `releves_puissance` : un total, une moyenne ou un nombre donné ici n'est pas celui de toutes les données.\n\nLa courbe du nombre de relevés de puissance muets par jour est disponible ci-jointe. Le jour qui en compte le plus est le 2025-08-11, avec un total de 11 relevés.\n\nCe que le code a calculé :\n\n```\nJour avec le plus de relevés muets : 2025-08-11\nNombre de relevés muets ce jour-là : 11\n```\n\nDonnées tronquées : releves_puissance coupée(s) à 10000 lignes (réglage DAA_ANALYSIS_TABLE_MAX_ROWS) — tout agrégat qui porte sur elles (somme, moyenne, comptage) décrit cet échantillon, pas la table entière.",
+  "tableaux": "",
+  "plan": {
+   "capability": "analyze",
+   "source": "telemetrie",
+   "sources": [],
+   "dataset": null,
+   "features": {},
+   "data_question": null,
+   "reason": "L'utilisateur demande une visualisation (courbe) et une analyse statistique (maximum) sur les relevés de puissance. La source 'telemetrie' est spécifiée par le contexte."
+  },
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : analyze sur telemetrie",
+   "analysis : 1 essai(s), 1 figure(s), statut ok — retenu sous le nom graphique_1",
+   "synthesize : LLM"
+  ]
+ },
+ {
+  "cle": "bornes-arret",
+  "message": "Dessine un diagramme en barres du nombre de relevés à 0 kW, borne à l'arrêt, pour chaque heure de la journée, et donne leur nombre total.",
+  "attendu": "44 197 (table coupée : 806)",
+  "verdict": "faux",
+  "pourquoi": "44197 absent",
+  "erreur": null,
+  "secondes": 49.0,
+  "reponse": "Avertissement sur ce résultat : il est partiel. Le calcul n'a eu qu'une partie des lignes de `releves_puissance` : un total, une moyenne ou un nombre donné ici n'est pas celui de toutes les données.\n\nVoici le diagramme en barres représentant le nombre de relevés à 0 kW (borne à l'arrêt) pour chaque heure de la journée (voir figure ci-jointe). Le nombre total de ces relevés est de 806.\n\nCe que le code a calculé :\n\n```\nNombre total de relevés à 0 kW : 806\n```\n\nDonnées tronquées : releves_puissance coupée(s) à 10000 lignes (réglage DAA_ANALYSIS_TABLE_MAX_ROWS) — tout agrégat qui porte sur elles (somme, moyenne, comptage) décrit cet échantillon, pas la table entière.",
+  "tableaux": "",
+  "plan": {
+   "capability": "analyze",
+   "source": "telemetrie",
+   "sources": [],
+   "dataset": null,
+   "features": {},
+   "data_question": "Nombre de relevés où la puissance est à 0 kW par heure de la journée, ainsi que le total de ces relevés.",
+   "reason": "L'utilisateur demande une visualisation (diagramme en barres) et un calcul statistique (total) sur la télémétrie."
+  },
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : analyze sur telemetrie",
+   "analysis : 1 essai(s), 1 figure(s), statut ok — retenu sous le nom graphique_1",
+   "synthesize : LLM"
+  ]
+ },
+ {
+  "cle": "khi-deux-tarif",
+  "message": "Fais un test du khi-deux entre le statut des sessions et leur tarif : quelle est la statistique du test ? Donne deux décimales.",
+  "attendu": "11,70 (table coupée : 5,28)",
+  "verdict": "faux",
+  "pourquoi": "11.7 absent",
+  "erreur": null,
+  "secondes": 38.4,
+  "reponse": "Avertissement sur ce résultat : il est partiel. Le calcul n'a eu qu'une partie des lignes de `sessions` : un total, une moyenne ou un nombre donné ici n'est pas celui de toutes les données.\n\nLa statistique du test du khi-deux entre le statut des sessions et leur tarif est de 5,28.\n\nCe que le code a calculé :\n\n```\n5.28\n```\n\nCe qu'en dit le dictionnaire de `exploitation` :\n> `statut` : Code d'**une lettre** : `T` terminée, `I` interrompue, `E` erreur. Seules les `T` ont abouti ; les trois sont des sessions. Voir le piège nº 1.\n> 1. `statut` est un code, et une session n'est pas forcément une session ABOUTIE\n> Dans cette source, **session** et **recharge** désignent la même chose : une ligne de `sessions`, quel que soit son statut. Les 48 000 lignes sont 48 000 sessions et 48 000 recharges. Ce qui distingue les trois codes n'est pas la nature de la ligne, c'est son **aboutissement**.\n\nDonnées tronquées : sessions coupée(s) à 10000 lignes (réglage DAA_ANALYSIS_TABLE_MAX_ROWS) — tout agrégat qui porte sur elles (somme, moyenne, comptage) décrit cet échantillon, pas la table entière.",
+  "tableaux": "",
+  "plan": {
+   "capability": "analyze",
+   "source": "exploitation",
+   "sources": [],
+   "dataset": null,
+   "features": {},
+   "data_question": null,
+   "reason": "L'utilisateur demande un test statistique spécifique (test du khi-deux) entre deux variables, ce qui nécessite une exécution de code en sandbox."
+  },
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : analyze sur exploitation",
+   "analysis : 1 essai(s), 0 figure(s), statut ok — retenu sous le nom analyse_1",
+   "synthesize : LLM"
+  ]
+ },
+ {
+  "cle": "mois-charge",
+  "message": "Trace la courbe du nombre de sessions par mois de début, tous statuts confondus. Quel mois en compte le plus, et combien ?",
+  "attendu": "4 192, en juillet (table coupée : 889)",
+  "verdict": "faux",
+  "pourquoi": "4192 absent",
+  "erreur": null,
+  "secondes": 38.3,
+  "reponse": "Avertissement sur ce résultat : il est partiel. Le calcul n'a eu qu'une partie des lignes de `sessions` : un total, une moyenne ou un nombre donné ici n'est pas celui de toutes les données.\n\nLe mois qui compte le plus de sessions est juillet 2025, avec un total de 889 sessions. La courbe correspondante est disponible ci-joint.\n\nCe que le code a calculé :\n\n```\nMois avec le plus de sessions : 2025-07\nNombre de sessions : 889\n```\n\nDonnées tronquées : sessions coupée(s) à 10000 lignes (réglage DAA_ANALYSIS_TABLE_MAX_ROWS) — tout agrégat qui porte sur elles (somme, moyenne, comptage) décrit cet échantillon, pas la table entière.",
+  "tableaux": "",
+  "plan": {
+   "capability": "analyze",
+   "source": "exploitation",
+   "sources": [],
+   "dataset": null,
+   "features": {},
+   "data_question": null,
+   "reason": "L'utilisateur demande une visualisation (courbe) et une analyse statistique (mois avec le maximum) sur les sessions de recharge."
+  },
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : analyze sur exploitation",
+   "analysis : 1 essai(s), 1 figure(s), statut ok — retenu sous le nom graphique_1",
+   "synthesize : LLM"
+  ]
+ },
+ {
+  "cle": "mois-energie",
+  "message": "Trace un diagramme en barres de l'énergie totale délivrée par mois de début de session, en kWh, tous statuts confondus. Quel est le mois le plus fort, et son total ?",
+  "attendu": "153 875,7 kWh, en octobre (table coupée : 32 085,2, en juillet)",
+  "verdict": "faux",
+  "pourquoi": "153876 absent",
+  "erreur": null,
+  "secondes": 38.2,
+  "reponse": "Avertissement sur ce résultat : il est partiel. Le calcul n'a eu qu'une partie des lignes de `sessions` : un total, une moyenne ou un nombre donné ici n'est pas celui de toutes les données.\n\nLe mois présentant l'énergie totale délivrée la plus élevée est juillet 2025, avec un total de 32 085,19 kWh. Le diagramme en barres correspondant est disponible ci-joint.\n\nCe que le code a calculé :\n\n```\nMois le plus fort : 2025-07\nTotal énergie : 32085.19 kWh\n```\n\nDonnées tronquées : sessions coupée(s) à 10000 lignes (réglage DAA_ANALYSIS_TABLE_MAX_ROWS) — tout agrégat qui porte sur elles (somme, moyenne, comptage) décrit cet échantillon, pas la table entière.",
+  "tableaux": "",
+  "plan": {
+   "capability": "analyze",
+   "source": "exploitation",
+   "sources": [],
+   "dataset": null,
+   "features": {},
+   "data_question": null,
+   "reason": "L'utilisateur demande une visualisation (diagramme en barres) et une analyse statistique (mois le plus fort et sa valeur) sur les données de consommation d'énergie."
+  },
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : analyze sur exploitation",
+   "analysis : 1 essai(s), 1 figure(s), statut ok — retenu sous le nom graphique_1",
+   "synthesize : LLM"
+  ]
+ },
+ {
+  "cle": "student-week-end",
+  "message": "Compare par un test de Student l'énergie des sessions commencées le week-end et celle des sessions commencées en semaine, tous statuts confondus. Donne la valeur p, à trois décimales.",
+  "attendu": "0,217 (table coupée : 0,073)",
+  "verdict": "ne sait pas",
+  "pourquoi": "0.217 absent",
+  "erreur": null,
+  "secondes": 35.2,
+  "reponse": "Avertissement sur ce résultat : il est partiel. Le calcul n'a eu qu'une partie des lignes de `sessions` : un total, une moyenne ou un nombre donné ici n'est pas celui de toutes les données.\n\nLe test de Student comparant l'énergie des sessions commencées le week-end et celles commencées en semaine affiche une valeur p de 0,074. Aucune figure n'a été produite.\n\nCe que le code a calculé :\n\n```\nP-value: 0.074\n```\n\nDonnées tronquées : sessions coupée(s) à 10000 lignes (réglage DAA_ANALYSIS_TABLE_MAX_ROWS) — tout agrégat qui porte sur elles (somme, moyenne, comptage) décrit cet échantillon, pas la table entière.",
+  "tableaux": "",
+  "plan": {
+   "capability": "analyze",
+   "source": "exploitation",
+   "sources": [],
+   "dataset": null,
+   "features": {},
+   "data_question": null,
+   "reason": "L'utilisateur demande un test statistique (test de Student) pour comparer deux groupes de données (sessions week-end vs semaine), ce qui nécessite une analyse statistique multi-étapes et l'exécution de code."
+  },
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : analyze sur exploitation",
+   "analysis : 1 essai(s), 0 figure(s), statut ok — retenu sous le nom analyse_1",
+   "synthesize : LLM"
+  ]
+ },
+ {
+  "cle": "surchauffes",
+  "message": "Trace un diagramme en barres du nombre d'incidents réseau par cause. Combien sont dus à une surchauffe ?",
+  "attendu": "62 (table de 240 lignes, à côté d'une grosse)",
+  "verdict": "juste",
+  "pourquoi": "",
+  "erreur": null,
+  "secondes": 35.9,
+  "reponse": "Le diagramme en barres représentant le nombre d'incidents réseau par cause est disponible ci-joint. On dénombre 62 incidents dus à une surchauffe.\n\nCe que le code a calculé :\n\n```\nNombre d'incidents dus à une surchauffe : 62\n```\n\nCe qu'en dit le dictionnaire de `telemetrie` :\n> `cause` : Libellé libre : `coupure secteur`, `défaut modem`, `surchauffe`, `mise à jour logicielle`.\n\nDonnées tronquées : releves_puissance coupée(s) à 10000 lignes (réglage DAA_ANALYSIS_TABLE_MAX_ROWS) — tout agrégat qui porte sur elles (somme, moyenne, comptage) décrit cet échantillon, pas la table entière.",
+  "tableaux": "",
+  "plan": {
+   "capability": "analyze",
+   "source": "telemetrie",
+   "sources": [],
+   "dataset": null,
+   "features": {},
+   "data_question": "Combien d'incidents réseau par cause ? Combien sont dus à une surchauffe ?",
+   "reason": "L'utilisateur demande une visualisation (diagramme en barres) et une analyse statistique (comptage par cause et filtre spécifique), ce qui relève de la capacité 'analyze'. La source 'telemetrie' contient les relevés d'incidents réseau."
+  },
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : analyze sur telemetrie",
+   "analysis : 1 essai(s), 1 figure(s), statut ok — retenu sous le nom graphique_1",
+   "synthesize : LLM"
+  ]
+ },
+ {
+  "cle": "clients-flotte",
+  "message": "Trace un camembert des clients par segment. Combien sont du segment flotte ?",
+  "attendu": "165 (table de 900 lignes, à côté d'une grosse)",
+  "verdict": "juste",
+  "pourquoi": "",
+  "erreur": null,
+  "secondes": 33.0,
+  "reponse": "Le nombre de clients appartenant au segment flotte est de 165. Vous trouverez ci-joint le camembert représentant la répartition des clients par segment.\n\nCe que le code a calculé :\n\n```\nNombre de clients du segment flotte : 165\n```\n\nCe qu'en dit le dictionnaire de `exploitation` :\n> `segment` : `particulier`, `flotte` (entreprise avec plusieurs véhicules), `collectivite`.\n\nDonnées tronquées : sessions coupée(s) à 10000 lignes (réglage DAA_ANALYSIS_TABLE_MAX_ROWS) — tout agrégat qui porte sur elles (somme, moyenne, comptage) décrit cet échantillon, pas la table entière.",
+  "tableaux": "",
+  "plan": {
+   "capability": "analyze",
+   "source": "exploitation",
+   "sources": [
+    "exploitation"
+   ],
+   "dataset": null,
+   "features": {},
+   "data_question": null,
+   "reason": "L'utilisateur demande une visualisation (camembert) et un calcul (nombre de clients par segment). L'analyse statistique/visualisation nécessite l'exécution de code."
+  },
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : analyze sur exploitation",
+   "analysis : 1 essai(s), 1 figure(s), statut ok — retenu sous le nom graphique_1",
+   "synthesize : LLM"
+  ]
+ },
+ {
+  "cle": "ecrans-illisibles",
+  "message": "Trace un diagramme en barres du nombre d'interventions par nature. Combien concernent un écran illisible ?",
+  "attendu": "152 (fichier CSV, jamais coupé)",
+  "verdict": "juste",
+  "pourquoi": "",
+  "erreur": null,
+  "secondes": 18.3,
+  "reponse": "Le diagramme en barres représentant le nombre d'interventions par nature est disponible ci-joint. Il y a 152 interventions qui concernent un écran illisible.\n\nCe que le code a calculé :\n\n```\nNombre d'interventions concernant un 'écran illisible' : 152\n```\n\nCe qu'en dit le dictionnaire de `interventions` :\n> `nature` : Libellé libre du problème : `borne hors service`, `câble endommagé`, `écran illisible`, `défaut de paiement carte`, `communication réseau perdue`, `maintenance préventive`.\n> C'est la même nature de piège que `telemetrie.releves_puissance.puissance_kw`, dans un autre format et sur une autre source : les deux se ressemblent assez pour qu'on croie avoir traité le second en traitant le premier.",
+  "tableaux": "",
+  "plan": {
+   "capability": "analyze",
+   "source": "interventions",
+   "sources": [],
+   "dataset": null,
+   "features": {},
+   "data_question": "Combien d'interventions concernent un écran illisible ?",
+   "reason": "L'utilisateur demande une visualisation (diagramme en barres) et un calcul spécifique (nombre d'interventions par nature) sur la source 'interventions'."
+  },
+  "trace": [
+   "system : aucun outil appelé — passe au planificateur",
+   "plan : analyze sur interventions",
+   "analysis : 1 essai(s), 1 figure(s), statut ok — retenu sous le nom graphique_1",
+   "synthesize : LLM"
+  ]
+ }
+]

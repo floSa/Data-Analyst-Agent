@@ -21,6 +21,7 @@ fermée.
 from __future__ import annotations
 
 import re
+from contextlib import closing
 from pathlib import Path
 
 import duckdb
@@ -58,6 +59,23 @@ def lock_external_access(connection: duckdb.DuckDBPyConnection) -> None:
     lui, a besoin de l'accès disque. DuckDB refuse de rouvrir le réglage ensuite.
     """
     connection.execute("SET enable_external_access=false")
+
+
+def ecrire_en_csv(base: Path, table: str, csv: Path, *, max_rows: int) -> bool:
+    """Écrit ``table`` dans ``csv`` sans la charger en mémoire ; vrai si elle est coupée.
+
+    La base est attachée à une connexion neuve : celle de l'adaptateur n'a pas le
+    droit d'écrire sur le disque, et elle le garde.
+    """
+    chemin, cible = (str(p).replace("'", "''") for p in (base, csv))
+    lignes = f'"_base".main."{table}"'
+    with closing(duckdb.connect()) as connection:
+        connection.execute(f"ATTACH '{chemin}' AS \"_base\" (READ_ONLY)")
+        [total] = connection.execute(f"SELECT COUNT(*) FROM {lignes}").fetchone()
+        connection.execute(
+            f"COPY (SELECT * FROM {lignes} LIMIT {max_rows}) TO '{cible}' (FORMAT csv, HEADER)"
+        )
+    return total > max_rows
 
 
 class DuckDBAdapter:

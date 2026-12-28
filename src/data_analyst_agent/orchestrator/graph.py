@@ -50,6 +50,7 @@ from data_analyst_agent.agents.inference.schemas import SCHEMAS, describe_featur
 from data_analyst_agent.agents.retrieval.agent import RetrievalResult, run_retrieval
 from data_analyst_agent.agents.retrieval.catalog import (
     Catalog,
+    DuckDBSource,
     FileSource,
     load_catalog,
     open_source,
@@ -60,6 +61,7 @@ from data_analyst_agent.agents.retrieval.croisement import (
     ouvrir_le_croisement,
     prefixer,
 )
+from data_analyst_agent.agents.retrieval.duckdb_excel import ecrire_en_csv
 from data_analyst_agent.agents.retrieval.etapes import decouper, demande_du_code
 from data_analyst_agent.agents.retrieval.faits import ReglagesDuReleve, RelevesDuCatalogue
 from data_analyst_agent.agents.retrieval.sql import QueryResult
@@ -2954,7 +2956,7 @@ class Orchestrator:
 
         ``analysis_table_max_rows`` est l'endroit du code qui livre à l'analyse
         une donnée incomplète, et il le fait sans laisser de trace dans ce qu'il
-        livre : un ``SELECT *`` coupé à 10 000 lignes donne un CSV parfaitement
+        livre : un ``SELECT *`` coupé donne un CSV parfaitement
         lisible où rien ne dit qu'il manque des lignes. Le code généré y calcule
         alors une somme, une moyenne ou un comptage en le prenant pour la table
         entière, et la réponse cite le chiffre sans réserve. C'est le seul
@@ -3044,26 +3046,36 @@ class Orchestrator:
         with tempfile.TemporaryDirectory(prefix="daa-analysis-") as tmp:
             data_files = {}
             contextes: list[str] = []
-            tronquees: list[str] = []
+            tronquees: dict[str, list[str]] = {}
             for source in sources:
                 if isinstance(source, FileSource) and not prefixe:
                     data_files[source.path] = source.path.name
                     continue
+                sur_place = isinstance(source, DuckDBSource)
+                reglage = "analysis_duckdb_max_rows" if sur_place else "analysis_table_max_rows"
+                plafond = getattr(self.settings, reglage)
                 # source SQL : matérialise chaque table en CSV pour la sandbox
                 with closing(open_source(source)) as adapter:
                     schema = adapter.schema()
                     for table in schema.tables:
-                        result = adapter.run(
-                            f"SELECT * FROM {table.name}",
-                            max_rows=self.settings.analysis_table_max_rows,
-                        )
                         nom = f"{source.name}_{table.name}" if prefixe else table.name
-                        if result.truncated:
-                            tronquees.append(nom)
                         csv_path = Path(tmp) / f"{nom}.csv"
-                        pd.DataFrame(result.rows, columns=result.columns).to_csv(
-                            csv_path, index=False
-                        )
+                        if sur_place:
+                            coupee = ecrire_en_csv(
+                                source.path, table.name, csv_path, max_rows=plafond
+                            )
+                        else:
+                            # La limite part DANS la requête : le pilote Postgres
+                            # rapatrie sinon toute la table avant qu'on la coupe.
+                            result = adapter.run(
+                                f"SELECT * FROM {table.name} LIMIT {plafond + 1}", max_rows=plafond
+                            )
+                            coupee = result.truncated
+                            pd.DataFrame(result.rows, columns=result.columns).to_csv(
+                                csv_path, index=False
+                            )
+                        if coupee:
+                            tronquees.setdefault(reglage, []).append(nom)
                         data_files[csv_path] = f"{nom}.csv"
                 # La base est refermée AVANT l'analyse : le code généré tourne sur
                 # les CSV matérialisés, il n'a plus rien à demander à la source, et
@@ -3089,7 +3101,8 @@ class Orchestrator:
                 renommees = schema.model_copy(update={"tables": prefixer(schema, source.name)})
                 contextes.append(f"Source `{source.name}` :\n{renommees.to_prompt()}")
             data_context = "\n\n".join(contextes)
-            avis = self._avis_de_troncature(tronquees)
+            avis = " ".join(self._avis_de_troncature(t, r) for r, t in tronquees.items())
+            coupees = [nom for noms in tronquees.values() for nom in noms]
             if avis:
                 data_context = f"{data_context}\n\n{avis}" if data_context else avis
             # objets intermédiaires de la conversation : montés aussi pour que le
@@ -3103,7 +3116,7 @@ class Orchestrator:
             if avis_des_tableaux:
                 data_context = f"{data_context}\n\n{avis_des_tableaux}"
                 avis = " ".join(a for a in (avis, avis_des_tableaux) if a)
-            yield data_files, data_context, Coupe(avis, (*tronquees, *tronques))
+            yield data_files, data_context, Coupe(avis, (*coupees, *tronques))
 
     def _analysis_node(self, state: OrchestratorState) -> dict:
         start = time.monotonic()
@@ -3299,6 +3312,13 @@ class Orchestrator:
                 filtres=_filtres_montes([source], state["question"], croise=False),
                 contexte=self._mots_du_catalogue(),
             )
+        # Le tableau du fil peut être un extrait, et le lot lui-même coupé : la répartition
+        # ou la moyenne prédite n'est alors pas celle de toutes les lignes demandées.
+        extrait = any(a.tronque for a in self._objets_du_fil(state) if a.name == source.name)
+        lot_coupe = bool(retrieval.result and retrieval.result.truncated)
+        partiel = Coupe(tables=(source.name,)).reserve(source.name) if extrait or lot_coupe else ""
+        avis = self._avis_de_tableaux_tronques([source.name] if extrait else [])
+        mesures = {"truncated": bool(avis), "truncation": avis}
         if not retrieval.result or not retrieval.result.rows:
             return {
                 "retrieval": retrieval,
@@ -3323,7 +3343,8 @@ class Orchestrator:
             update: dict = {
                 "retrieval": retrieval,
                 "inference": inference,
-                "trace": [self._step("fetch_predict", detail, start)],
+                "avis_partiel": partiel,
+                "trace": [self._step("fetch_predict", detail, start, **mesures)],
                 **reel([inference.prediction]),
             }
             if inference.status == "invalid":
@@ -3340,7 +3361,8 @@ class Orchestrator:
             "retrieval": retrieval,
             "batch": batch,
             "artifacts": [detail_table],
-            "trace": [self._step("fetch_predict", detail, start)],
+            "avis_partiel": partiel,
+            "trace": [self._step("fetch_predict", detail, start, **mesures)],
             **reel([ligne.prediction for ligne in batch.rows]),
         }
 

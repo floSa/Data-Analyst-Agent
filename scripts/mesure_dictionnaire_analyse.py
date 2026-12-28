@@ -18,7 +18,7 @@ donc deux gueules, et deux façons de se tromper :
 D'où trois oracles et non deux, calculés ici en SQL direct — et sur DEUX
 assiettes, parce que les deux chemins ne voient pas la même chose : l'agent SQL
 interroge la table ENTIÈRE, le code d'analyse ne reçoit que la tranche
-matérialisée en CSV par ``analysis_table_max_rows``. Le nœud qui a répondu,
+matérialisée en CSV par ``analysis_duckdb_max_rows``. Le nœud qui a répondu,
 lu dans la trace, décide de l'assiette contre laquelle le chiffre est jugé.
 
     uv run python scripts/mesure_dictionnaire_analyse.py --essais 5
@@ -92,7 +92,7 @@ def oracles(chemin: Path, plafond: int) -> dict[str, Oracles]:
     """Les trois moyennes en SQL direct, sur DEUX assiettes — et c'est nécessaire.
 
     L'agent SQL voit la TABLE ENTIÈRE ; le code d'analyse ne voit que ce que
-    ``analysis_table_max_rows`` a matérialisé en CSV. Les deux chemins n'ont
+    ``analysis_duckdb_max_rows`` a matérialisé en CSV. Les deux chemins n'ont
     donc pas la même vérité, et confondre leurs oracles ferait passer pour faux
     un chiffre juste — ou l'inverse.
     """
@@ -324,7 +324,7 @@ def main() -> None:
     source = next((s for s in catalogue.sources if s.name == SOURCE), None)
     if source is None:
         raise SystemExit(f"la source « {SOURCE} » n'est pas au catalogue : rien à mesurer")
-    refs = oracles(source.path, reglages.analysis_table_max_rows)
+    refs = oracles(source.path, reglages.analysis_duckdb_max_rows)
     print(f"Serveur LLM : {reglages.llm_base_url} ({reglages.llm_model})")
     for nom, ref in refs.items():
         print(

@@ -1,0 +1,20 @@
+| question | A1 | A2 | B1 | B2 |
+|---|---|---|---|---|
+| `releves-chauds` | faux, annoncé partiel | faux, annoncé partiel | juste | juste |
+| `jour-muet` | faux, annoncé partiel | faux, annoncé partiel | juste | juste |
+| `bornes-arret` | faux, annoncé partiel | faux, annoncé partiel | juste | juste |
+| `khi-deux-tarif` | faux, annoncé partiel | faux, annoncé partiel | juste | juste |
+| `mois-charge` | faux, annoncé partiel | faux, annoncé partiel | juste | juste |
+| `mois-energie` | faux, annoncé partiel | faux, annoncé partiel | juste | juste |
+| `student-week-end` | ne sait pas, annoncé partiel | ne sait pas, annoncé partiel | ne sait pas | ne sait pas |
+| `surchauffes` | juste | juste | juste | juste |
+| `clients-flotte` | juste | juste | juste | juste |
+| `ecrans-illisibles` | juste | juste | juste | juste |
+
+Touchées par la coupe avec A : 7 grosse(s) sur 7 (il en faut 5)
+Justes au moins bon passage : A 3, B 9 sur 10 (il en faut 4 de plus)
+Touchées par la coupe avec B : 0 réponse(s) sur 20 (il en faut 0)
+Témoins perdus : 0 (il en faut 0)
+Bac à sable débordé avec B : 0 (il en faut 0)
+Durée médiane : A 38.3 s, B 38.2 s (5 s de plus au maximum)
+RÈGLE TENUE
