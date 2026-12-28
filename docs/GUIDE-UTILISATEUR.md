@@ -85,8 +85,8 @@ Certaines réponses se terminent par un avertissement. Il fait partie de la rép
 | Avertissement | Signification |
 |---|---|
 | « Je passe sur la source `stocks` — on travaillait sur `ventes`. » | La conversation a changé de source. |
-| « Avertissement sur ce résultat : il est partiel. », en tête de réponse | Le calcul a lu une table coupée : le total, la moyenne ou le nombre donné n'est pas celui de toutes les données. |
-| « Données tronquées : … coupée(s) à 10000 lignes », en fin de réponse | Une table disponible était coupée. Sans l'avertissement en tête, la requête ou le code ne la nommait pas. |
+| « Avertissement sur ce résultat : il est partiel. », en tête de réponse | Le calcul, ou la prédiction en lot, a lu une table coupée : le total, la moyenne ou le nombre donné n'est pas celui de toutes les données. |
+| « Données tronquées : … coupée(s) à 200000 lignes », en fin de réponse | Une table disponible était coupée. Sans l'avertissement en tête, la requête ou le code ne la nommait pas. |
 | « À noter : « salaire » n'est pas un nom de cette source. `salaire_moyen` est calculé avec `AVG(Fare)`. » | Le mot demandé n'existe pas dans les données. Vérifier que le calcul indiqué est bien celui voulu. |
 | « Avertissement sur ce calcul : … le chiffre peut être faux. » | Le contrôle des chiffres a détecté une somme suspecte, non corrigée. |
 

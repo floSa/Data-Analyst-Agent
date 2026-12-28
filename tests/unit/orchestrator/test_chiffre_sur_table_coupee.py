@@ -98,11 +98,12 @@ def test_une_table_coupee_mais_pas_lue_ne_salit_pas_un_chiffre_juste(tmp_path, r
     assert "DAA_CROSSING_TABLE_MAX_ROWS" in reponse.answer
 
 
-def test_un_croisement_ne_coupe_plus_a_la_limite_de_l_analyse(tmp_path):
-    """Le plafond des fichiers CSV (10 000) n'est pas celui d'un croisement."""
+def test_les_plafonds_sont_ceux_que_la_mesure_justifie():
+    """Mesures : docs/ARCHITECTURE.md, « Table coupée dans une analyse Python »."""
     reglages = Settings(_env_file=None)
 
-    assert reglages.analysis_table_max_rows == 10_000
+    assert reglages.analysis_table_max_rows == 200_000
+    assert reglages.analysis_duckdb_max_rows == 600_000
     assert reglages.crossing_table_max_rows == 200_000
 
 

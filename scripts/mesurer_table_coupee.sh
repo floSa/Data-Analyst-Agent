@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Table coupée, version d'avant (A) contre version de cette copie (B) : dix questions, deux passages.
-#   bash scripts/mesurer_table_coupee.sh <commit A> [questions_table_coupee|questions_tables_entieres] [modèle]
+#   bash scripts/mesurer_table_coupee.sh <commit A> [jeu de questions : questions_*.py] [modèle]
 # Base de démonstration semée au préalable (DAA_PG_*) ; mêmes sources pour A et B, seul `src/` change.
 set -euo pipefail
 cd "$(dirname "$0")/.."

@@ -1,9 +1,10 @@
 """Un chiffre calculé sur une TRANCHE sort-il en se disant chiffre de la source ?
 
-``analysis_table_max_rows`` matérialise chaque table SQL en CSV, coupée à
-10 000 lignes : un ``SELECT *`` coupé rend un CSV parfaitement lisible où rien
-ne signale les lignes manquantes. Le code engendré y compte, et le compte est
-celui de l'échantillon.
+Au moment de la mesure, chaque table SQL était matérialisée en CSV, coupée à
+10 000 lignes. Pour la rejouer : ``DAA_ANALYSIS_TABLE_MAX_ROWS=10000`` et
+``DAA_ANALYSIS_DUCKDB_MAX_ROWS=10000``. Un ``SELECT *`` coupé rend un CSV
+parfaitement lisible où rien ne signale les lignes manquantes : le code engendré
+y compte, et le compte est celui de l'échantillon.
 
 La PROPRIÉTÉ que ce runner mesure tient en une phrase : *une grandeur qui sort
 d'une tranche porte la mention de sa tranche jusque dans la réponse.* Pas « le

@@ -202,7 +202,7 @@ Une erreur de YAML apparaît au redémarrage, dans les journaux : `journalctl -u
 ## 6. Limites
 
 - Un croisement recopie au plus 200 000 lignes par table Postgres, CSV ou Excel (`DAA_CROSSING_TABLE_MAX_ROWS`) ; une base DuckDB est lue entière. Au-delà, les sommes portent sur une partie des données ; la réponse l'indique.
-- Une analyse par code Python reçoit au plus 10 000 lignes par table (`DAA_ANALYSIS_TABLE_MAX_ROWS`), avec la même mention.
+- Une analyse par code Python reçoit au plus 200 000 lignes par table (`DAA_ANALYSIS_TABLE_MAX_ROWS`), 600 000 pour une base DuckDB (`DAA_ANALYSIS_DUCKDB_MAX_ROWS`), avec la même mention.
 - Un tableau affiché est limité à 200 lignes (`DAA_RETRIEVAL_MAX_ROWS`) ; la coupe est indiquée.
 - Deux feuilles d'un même classeur ne sont pas reliées entre elles.
 - Un dictionnaire de plus de 8 000 caractères est tronqué.
