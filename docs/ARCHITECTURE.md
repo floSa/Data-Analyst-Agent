@@ -498,7 +498,8 @@ Tous les réglages passent par variable d'environnement ou `.env`. `Settings` (p
 | `DAA_RETRIEVAL_REQUEST_LIMIT` | `10` | Appels maximaux de l'agent SQL |
 | `DAA_SYSTEME_REQUEST_LIMIT` | `6` | Appels maximaux de l'agent système |
 | `DAA_ANALYSIS_MAX_ATTEMPTS` | `3` | Essais maximaux d'une analyse |
-| `DAA_ANALYSIS_TABLE_MAX_ROWS` | `10000` | Lignes matérialisées par table pour l'analyse et le croisement ; au-delà, la coupe est signalée |
+| `DAA_ANALYSIS_TABLE_MAX_ROWS` | `10000` | Lignes matérialisées par table pour l'analyse par code Python ; au-delà, la coupe est signalée |
+| `DAA_CROSSING_TABLE_MAX_ROWS` | `200000` | Lignes recopiées par table dans un croisement SQL (une base DuckDB est lue sur place, sans limite) ; au-delà, la coupe est signalée |
 | `DAA_MODELS_REGISTRY_PATH` | `models/registry.yaml` | Registre des modèles |
 | `DAA_RELEVE_DELAI` | `10.0` s | Délai du relevé d'une source (`0` : sans délai) |
 | `DAA_RELEVE_PEREMPTION` | `900.0` s | Validité d'un relevé réussi (`0` : sans cache) |

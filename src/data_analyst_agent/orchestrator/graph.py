@@ -2792,13 +2792,16 @@ class Orchestrator:
                     _filtres_montes([source], state["question"], croise=False),
                 )
             return
-        croisement = ouvrir_le_croisement(croise, max_rows=self.settings.analysis_table_max_rows)
+        croisement = ouvrir_le_croisement(croise, max_rows=self.settings.crossing_table_max_rows)
         with closing(croisement):
             yield (
                 croisement.adapter,
                 dictionnaire_du_croisement(croise),
                 ", ".join(croisement.noms),
-                Coupe(self._avis_de_troncature(croisement.tronquees), tuple(croisement.tronquees)),
+                Coupe(
+                    self._avis_de_troncature(croisement.tronquees, "crossing_table_max_rows"),
+                    tuple(croisement.tronquees),
+                ),
                 _filtres_montes(croise, state["question"], croise=True),
             )
 
@@ -2944,7 +2947,9 @@ class Orchestrator:
         "comptage) décrit cet échantillon, pas la table entière."
     )
 
-    def _avis_de_troncature(self, tables: list[str]) -> str:
+    def _avis_de_troncature(
+        self, tables: list[str], reglage: str = "analysis_table_max_rows"
+    ) -> str:
         """Ce qu'on dit d'une table matérialisée AMPUTÉE ("" si rien n'a été coupé).
 
         ``analysis_table_max_rows`` est l'endroit du code qui livre à l'analyse
@@ -2964,8 +2969,8 @@ class Orchestrator:
             return ""
         return self._COUPE.format(
             quoi=", ".join(tables),
-            plafond=self.settings.analysis_table_max_rows,
-            reglage="DAA_ANALYSIS_TABLE_MAX_ROWS",
+            plafond=getattr(self.settings, reglage),
+            reglage=f"DAA_{reglage.upper()}",
         )
 
     def _avis_de_tableaux_tronques(self, noms: list[str]) -> str:
@@ -2977,7 +2982,7 @@ class Orchestrator:
             f"Données tronquées : {', '.join(noms)} ne porte(nt) qu'une partie des données "
             f"(résultat coupé à {self.settings.retrieval_max_rows} lignes, réglage "
             "DAA_RETRIEVAL_MAX_ROWS, ou tiré d'une table coupée, réglage "
-            "DAA_ANALYSIS_TABLE_MAX_ROWS) — tout agrégat qui porte dessus (somme, moyenne, "
+            "DAA_CROSSING_TABLE_MAX_ROWS) — tout agrégat qui porte dessus (somme, moyenne, "
             "comptage) décrit cet extrait."
         )
 

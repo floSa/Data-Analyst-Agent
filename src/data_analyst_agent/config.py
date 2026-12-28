@@ -174,6 +174,10 @@ class Settings(BaseSettings):
     analysis_max_attempts: int = 3
     # Nb max de lignes matérialisées par table quand on analyse une source SQL.
     analysis_table_max_rows: int = 10000
+    # Nb max de lignes recopiées par table quand le SQL croise deux sources
+    # (3,5 s et 224 Mio par table au plafond). Une base DuckDB est lue sur
+    # place, sans limite.
+    crossing_table_max_rows: int = 200_000
 
     # --- Inférence (docs/CADRAGE.md §7-③) ---
     models_registry_path: Path = Path("models/registry.yaml")

@@ -54,7 +54,7 @@ def croise(tmp_path: Path, registry, sql: str, phrase: str, *, plafond: int = 2,
         ),
         registry=registry,
         settings=Settings(
-            _env_file=None, analysis_table_max_rows=plafond, workspace_dir=tmp_path / "fils"
+            _env_file=None, crossing_table_max_rows=plafond, workspace_dir=tmp_path / "fils"
         ),
     )
     return orch.ask("Combien d'heures en moyenne à Rouen ?", **ask)
@@ -84,7 +84,7 @@ def test_un_agregat_sur_une_table_coupee_s_annonce_partiel_en_tete(
     assert reponse.answer.startswith(PARTIEL)
     assert "`exploitation_sessions`" in reponse.answer.split("\n\n")[0]
     assert "15 heures" in reponse.answer  # le chiffre reste, derrière sa réserve
-    assert "DAA_ANALYSIS_TABLE_MAX_ROWS" in reponse.answer  # le réglage reste en pied
+    assert "DAA_CROSSING_TABLE_MAX_ROWS" in reponse.answer  # le réglage reste en pied
 
 
 def test_une_table_coupee_mais_pas_lue_ne_salit_pas_un_chiffre_juste(tmp_path, registry):  # noqa: F811
@@ -95,7 +95,15 @@ def test_une_table_coupee_mais_pas_lue_ne_salit_pas_un_chiffre_juste(tmp_path, r
 
     assert reponse.answer.startswith("Une station.")
     assert PARTIEL not in reponse.answer
-    assert "DAA_ANALYSIS_TABLE_MAX_ROWS" in reponse.answer
+    assert "DAA_CROSSING_TABLE_MAX_ROWS" in reponse.answer
+
+
+def test_un_croisement_ne_coupe_plus_a_la_limite_de_l_analyse(tmp_path):
+    """Le plafond des fichiers CSV (10 000) n'est pas celui d'un croisement."""
+    reglages = Settings(_env_file=None)
+
+    assert reglages.analysis_table_max_rows == 10_000
+    assert reglages.crossing_table_max_rows == 200_000
 
 
 def test_rien_n_est_dit_quand_rien_n_est_coupe(tmp_path, registry):  # noqa: F811
