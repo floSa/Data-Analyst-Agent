@@ -430,6 +430,13 @@ def test_un_reglage_oublie_empeche_de_demarrer(tmp_path, settings, oubli) -> Non
         )
 
 
+def test_sans_le_reglage_la_connexion_commune_n_existe_pas(tmp_path) -> None:
+    locaux = reglages_de_test(tmp_path)
+    client = client_connecte(create_app(settings=locaux), locaux, creer_compte(locaux))
+    for chemin in ("/login/commun", "/login/retour?code=c&state=s"):
+        assert client.get(chemin, follow_redirects=False).status_code == 404
+
+
 # -- les sources ------------------------------------------------------------------
 
 
