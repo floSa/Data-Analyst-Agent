@@ -20,3 +20,13 @@ dix questions, la même règle et les mêmes deux versions sont donc posées à 
 (`gemma-4-26b-lite`), qui n'en a vu aucune. Un résultat tenu vaudra pour ce modèle seulement.
 
     bash scripts/mesurer_table_coupee.sh temoin-table-coupee questions_tables_entieres gemma-4-26b-lite
+
+### Résultat : règle TENUE avec Gemma 4 26B légère
+
+`gemma-legere/decision.txt`. Au moins bon des deux passages : **10 justes sur 10 avec les tables entières, 3 sur 10
+avec les tables coupées**. Les 7 réponses changées sont exactement celles que la coupe touchait. Aucune question
+perdue, 30,9 s par question contre 34,7 s.
+
+Ce résultat vaut pour ce modèle. Avec le petit, la lecture entière ne fait perdre aucun témoin, mais aucun gain
+n'est démontré : il ne croise pas les sources dans la moitié des cas. L'analyse Python garde son plafond de
+10 000 lignes et son avertissement.
