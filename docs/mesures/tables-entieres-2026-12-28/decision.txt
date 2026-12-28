@@ -1,0 +1,21 @@
+| question | A1 | A2 | B1 | B2 |
+|---|---|---|---|---|
+| `sessions-impayes` | ne sait pas (n'a pas croisé) | ne sait pas (n'a pas croisé) | juste | ne sait pas (n'a pas croisé) |
+| `energie-tech04` | ne sait pas (n'a pas croisé) | ne sait pas (n'a pas croisé) | ne sait pas (n'a pas croisé) | ne sait pas (n'a pas croisé) |
+| `muets-chademo` | trompeuse | faux, annoncé partiel | juste | faux |
+| `erreurs-secteur` | faux, annoncé partiel | ne sait pas, annoncé partiel | ne sait pas, annoncé partiel | juste |
+| `maximum-poitiers` | juste (n'a pas croisé) | juste (n'a pas croisé) | ne sait pas (n'a pas croisé) | ne sait pas (n'a pas croisé) |
+| `duree-modem` | faux, annoncé partiel | faux, annoncé partiel | ne sait pas | ne sait pas |
+| `chaud-occitanie` | ne sait pas (n'a pas croisé) | ne sait pas (n'a pas croisé) | ne sait pas (n'a pas croisé) | ne sait pas (n'a pas croisé) |
+| `impayees-flotte` | ne sait pas | ne sait pas | ne sait pas | ne sait pas |
+| `interventions-bretagne` | juste | juste | juste | juste |
+| `energie-mars` | juste | juste | juste | juste |
+
+A : n'a pas croisé 8 fois sur 14, a croisé sans donner le bon chiffre 6 fois ; durée médiane 27.6 s
+B : n'a pas croisé 7 fois sur 14, a croisé sans donner le bon chiffre 4 fois ; durée médiane 28.0 s
+Paires comparables : 6 sur 14 (il en faut 6)
+Touchés par la coupe avec A : 3 croisement(s) sur 7 (il en faut 3)
+Justes sur les paires comparables : A 0, B 2 (il en faut 3 de plus)
+Touchées par la coupe avec B : 1 réponse(s) sur 20 (il en faut 0)
+Témoins perdus : 0 (il en faut 0)
+RÈGLE NON TENUE : aucun gain annoncé

@@ -62,6 +62,8 @@ class AnalysisResult(BaseModel):
     # perdait entre les deux, et le tour rendait 290 relevés sur 547 200 sans
     # rien en dire (mesuré 3/3, dette `H`).
     truncation_notice: str = ""
+    # Le code a LU une table coupée : la réserve à dire avant le chiffre ("" = non).
+    truncation_warning: str = ""
     # Le dernier code RÉUSSI somme encore sans le filtre que la source déclare
     # (cf. `agents/analysis/consigne`), et la boucle n'a plus d'essai pour le
     # corriger. La réponse est servie, et elle le dit ("" = rien à dire).

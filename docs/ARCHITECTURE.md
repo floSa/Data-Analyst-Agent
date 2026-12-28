@@ -498,7 +498,8 @@ Tous les réglages passent par variable d'environnement ou `.env`. `Settings` (p
 | `DAA_RETRIEVAL_REQUEST_LIMIT` | `10` | Appels maximaux de l'agent SQL |
 | `DAA_SYSTEME_REQUEST_LIMIT` | `6` | Appels maximaux de l'agent système |
 | `DAA_ANALYSIS_MAX_ATTEMPTS` | `3` | Essais maximaux d'une analyse |
-| `DAA_ANALYSIS_TABLE_MAX_ROWS` | `10000` | Lignes matérialisées par table pour l'analyse et le croisement ; au-delà, la coupe est signalée |
+| `DAA_ANALYSIS_TABLE_MAX_ROWS` | `10000` | Lignes matérialisées par table pour l'analyse par code Python ; au-delà, la coupe est signalée |
+| `DAA_CROSSING_TABLE_MAX_ROWS` | `200000` | Lignes recopiées par table dans un croisement SQL (une base DuckDB est lue sur place, sans limite) ; au-delà, la coupe est signalée |
 | `DAA_MODELS_REGISTRY_PATH` | `models/registry.yaml` | Registre des modèles |
 | `DAA_RELEVE_DELAI` | `10.0` s | Délai du relevé d'une source (`0` : sans délai) |
 | `DAA_RELEVE_PEREMPTION` | `900.0` s | Validité d'un relevé réussi (`0` : sans cache) |
@@ -569,6 +570,20 @@ Les variables `DAA_PG_*` ne sont pas des champs de `Settings` : elles sont subst
 Liste destinée à l'utilisateur : [LIVRAISON.md](LIVRAISON.md#3-les-limites-connues). Vue technique :
 
 - **Périmètre d'une conversation liée.** Une relecture qui désigne une seule autre source n'élargit pas le périmètre : une conversation liée à `ventes` ne répond pas sur `production` seule. Une première version de cet élargissement a été retirée : elle croisait les sources sans que la question le demande, et le croisement, tronqué à `DAA_ANALYSIS_TABLE_MAX_ROWS`, faussait les sommes sur le catalogue de démonstration. Conditions pour la reprendre : ne croiser que si la question porte sur les deux sources, et mesurer le parcours de démonstration.
+- **Table coupée dans un croisement.** Mesures du 28 décembre 2026, sans modèle, sur le catalogue de démonstration :
+
+  | Table | Coupée à 10 000 lignes | Entière, recopiée | Entière, lue sur place |
+  |---|---|---|---|
+  | `sessions` (Postgres, 48 000 lignes) | 1,3 s, 25 Mio | 1,7 s, 58 Mio | extension absente |
+  | `releves_puissance` (DuckDB, 547 200 lignes) | 0,05 s, 7 Mio | 3,5 s, 417 Mio | 0,01 s, 3 Mio |
+
+  Les autres tables ont moins de 5 000 lignes et n'étaient pas coupées. Le pilote Postgres rapatriait déjà toute la table avant de la couper : la coupe n'économisait presque rien.
+
+  **Choix.** Une base DuckDB est attachée en lecture seule et lue sur place, sans recopie ni plafond. Le reste (Postgres, CSV, Excel) est recopié jusqu'à 200 000 lignes par table, limite posée dans la requête. Ne recopier que les colonnes utiles est écarté : il faudrait connaître le SQL avant d'ouvrir les données.
+
+  **Seuils fixés avant de coder.** Au plus 3 s et 150 Mio de plus pour ouvrir le plus gros croisement de démonstration ; au plafond, 5 s et 300 Mio par table (mesuré : 3,5 s et 224 Mio à 200 000 lignes ; 9 s et 560 Mio à 500 000, trop avec trois questions de front).
+
+  **Reste coupé.** Une table recopiée de plus de 200 000 lignes, avec l'avertissement avant le chiffre ; et le chemin d'analyse par code Python (fichiers CSV), toujours à 10 000 lignes.
 - **Contexte conversationnel limité au tour précédent.** `ConversationContext` est reconstruit à chaque tour ; la transcription n'est pas renvoyée au modèle. Les résultats, eux, restent disponibles pour toute la conversation (§4.12).
 - **Budget de tokens.** Seul le prompt du planificateur est budgété ; les autres agents sont bornés par leur nombre d'appels. Un débordement chez eux n'est constaté qu'au retour du serveur.
 - **Stockage local.** Une conversation est un dossier sur le disque de l'instance ; ni purge ni quota. À externaliser pour plusieurs instances.

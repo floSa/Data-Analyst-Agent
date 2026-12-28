@@ -7,7 +7,7 @@ les deux noms empaquetés dans le champ qui en attend un, et le code les jetait
 (`_match_source_name` rend `None` dès qu'il en trouve deux).
 
 Ce module rend le périmètre interrogeable : les tables des sources désignées
-sont matérialisées dans UNE connexion DuckDB, préfixées par le nom de leur
+sont réunies dans UNE connexion DuckDB, préfixées par le nom de leur
 source, et l'agent SQL existant les voit comme un schéma unique. Il garde ses
 trois outils, sa correction d'erreur et son dictionnaire : rien n'est ajouté au
 prompt, et l'empreinte des prompts ne bouge pas.
@@ -32,7 +32,7 @@ from dataclasses import dataclass, field
 import duckdb
 import pandas as pd
 
-from data_analyst_agent.agents.retrieval.catalog import Source, open_source
+from data_analyst_agent.agents.retrieval.catalog import DuckDBSource, Source, open_source
 from data_analyst_agent.agents.retrieval.duckdb_excel import DuckDBAdapter
 from data_analyst_agent.agents.retrieval.sql import (
     ForeignKeyInfo,
@@ -186,10 +186,10 @@ def relier_les_sources(
 
 
 class AdaptateurCroise:
-    """Le SQL s'exécute sur les copies ; le SCHÉMA est celui des sources d'origine.
+    """Le SQL s'exécute sur les tables réunies ; le SCHÉMA est celui des sources d'origine.
 
-    Deux choses séparées, parce qu'elles le sont : les données viennent de tables
-    matérialisées sans contraintes, et les clés viennent des sources, qui les
+    Deux choses séparées, parce qu'elles le sont : les données viennent de copies
+    et de vues sans contraintes, et les clés viennent des sources, qui les
     déclarent. Les recréer pour de vrai dans DuckDB obligerait à ordonner les
     créations selon les dépendances et n'apporterait rien — on ne fait ici que
     des ``SELECT``, et une clé étrangère ne sert qu'à être LUE par le modèle.
@@ -231,22 +231,26 @@ class Croisement:
 
 
 def ouvrir_le_croisement(sources: list[Source], *, max_rows: int) -> Croisement:
-    """Matérialise les tables des ``sources`` dans une connexion DuckDB unique.
+    """Réunit les tables des ``sources`` dans une connexion DuckDB unique.
 
-    Chaque table est lue par l'adaptateur natif de SA source — Postgres reste
-    Postgres, une base DuckDB reste ouverte en lecture seule, un classeur Excel
-    passe par pandas — puis recopiée sous ``{source}_{table}``. C'est la
-    matérialisation que le nœud d'analyse pratique déjà (``_decor_de_donnees``),
-    à ceci près qu'elle vise une connexion SQL plutôt qu'un dossier de CSV.
+    Chaque table y porte le nom ``{source}_{table}``, par l'un de deux chemins
+    (mesures et seuils : docs/ARCHITECTURE.md, « Table coupée dans un croisement ») :
 
-    Les sources sont refermées au fur et à mesure : le croisement tourne ensuite
-    sur les copies, il n'a plus rien à leur demander, et garder cinq connexions
-    ouvertes le temps d'une requête remplirait le ``max_connections`` du serveur
-    (même raison que le ``closing`` du nœud de récupération).
+    - une base DuckDB est ATTACHÉE en lecture seule et lue sur place par une vue :
+      ni recopie, ni plafond — 547 200 relevés coûtaient 3,5 s et 417 Mio ;
+    - le reste (Postgres, CSV, Excel) est recopié par l'adaptateur natif de SA
+      source, jusqu'à ``max_rows`` lignes. La limite part DANS la requête : le
+      pilote Postgres rapatrie sinon toute la table avant qu'on la coupe.
+
+    Les sources sont refermées au fur et à mesure : le croisement n'a plus rien à
+    leur demander, et garder cinq connexions ouvertes le temps d'une requête
+    remplirait le ``max_connections`` du serveur (même raison que le ``closing``
+    du nœud de récupération).
 
     Le verrou d'accès externe est posé par ``DuckDBAdapter.__init__``, donc
-    APRÈS le chargement : la connexion est peuplée tant qu'elle a le droit de
-    lire le disque, et ne l'a plus quand le SQL du modèle l'atteint.
+    APRÈS le chargement et l'attache : la connexion a le droit de lire le disque
+    tant qu'on la prépare, et ne l'a plus quand le SQL du modèle l'atteint. Une
+    base déjà attachée reste lisible, et elle seule.
     """
     if len(sources) < 2:
         raise ValueError("un croisement porte sur au moins deux sources")
@@ -258,9 +262,22 @@ def ouvrir_le_croisement(sources: list[Source], *, max_rows: int) -> Croisement:
         with closing(open_source(source)) as adapter:
             schema = adapter.schema()
             decrites.extend(prefixer(schema, source.name))
+            sur_place = isinstance(source, DuckDBSource)
+            base = f"_base_{source.name}"
+            if sur_place:
+                chemin = str(source.path).replace("'", "''")
+                connection.execute(f"ATTACH '{chemin}' AS \"{base}\" (READ_ONLY)")
             for table in schema.tables:
-                resultat = adapter.run(f"SELECT * FROM {table.name}", max_rows=max_rows)
                 cible = f"{source.name}_{table.name}"
+                tables.append(cible)
+                if sur_place:
+                    connection.execute(
+                        f'CREATE VIEW "{cible}" AS SELECT * FROM "{base}".main."{table.name}"'
+                    )
+                    continue
+                resultat = adapter.run(
+                    f"SELECT * FROM {table.name} LIMIT {max_rows + 1}", max_rows=max_rows
+                )
                 cadre = pd.DataFrame(resultat.rows, columns=resultat.columns)
                 # `CREATE TABLE ... AS SELECT` et non `register` : le DataFrame
                 # est relâché à la sortie de la boucle, et une vue enregistrée
@@ -268,11 +285,10 @@ def ouvrir_le_croisement(sources: list[Source], *, max_rows: int) -> Croisement:
                 connection.register("_a_charger", cadre)
                 connection.execute(f'CREATE TABLE "{cible}" AS SELECT * FROM _a_charger')
                 connection.unregister("_a_charger")
-                tables.append(cible)
                 if resultat.truncated:
                     tronquees.append(cible)
     # APRÈS le chargement et AVANT le verrou d'accès externe : relier demande de
-    # LIRE les copies, et `DuckDBAdapter.__init__` ferme la connexion au disque.
+    # LIRE les tables, et `DuckDBAdapter.__init__` ferme la connexion au disque.
     decrites = relier_les_sources(connection, decrites, [s.name for s in sources])
     return Croisement(
         adapter=AdaptateurCroise(DuckDBAdapter(connection, tables), decrites),

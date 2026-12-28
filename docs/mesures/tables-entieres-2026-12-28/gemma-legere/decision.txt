@@ -1,0 +1,21 @@
+| question | A1 | A2 | B1 | B2 |
+|---|---|---|---|---|
+| `sessions-impayes` | faux, annoncé partiel | faux, annoncé partiel | juste | juste |
+| `energie-tech04` | faux, annoncé partiel | faux, annoncé partiel | juste | juste |
+| `muets-chademo` | faux, annoncé partiel | faux, annoncé partiel | juste | juste |
+| `erreurs-secteur` | faux, annoncé partiel | faux, annoncé partiel | juste | juste |
+| `maximum-poitiers` | ne sait pas, annoncé partiel | ne sait pas, annoncé partiel | juste | juste |
+| `duree-modem` | faux, annoncé partiel | faux, annoncé partiel | juste | juste |
+| `chaud-occitanie` | faux, annoncé partiel | faux, annoncé partiel | juste | juste |
+| `impayees-flotte` | juste | juste | juste | juste |
+| `interventions-bretagne` | juste | juste | juste | juste |
+| `energie-mars` | juste | juste | juste | juste |
+
+A : n'a pas croisé 0 fois sur 14, a croisé sans donner le bon chiffre 14 fois ; durée médiane 34.7 s
+B : n'a pas croisé 0 fois sur 14, a croisé sans donner le bon chiffre 0 fois ; durée médiane 30.9 s
+Paires comparables : 14 sur 14 (il en faut 6)
+Touchés par la coupe avec A : 7 croisement(s) sur 7 (il en faut 3)
+Justes sur les paires comparables : A 0, B 14 (il en faut 3 de plus)
+Touchées par la coupe avec B : 0 réponse(s) sur 20 (il en faut 0)
+Témoins perdus : 0 (il en faut 0)
+RÈGLE TENUE

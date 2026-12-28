@@ -209,6 +209,7 @@ class OrchestratorState(TypedDict, total=False):
     avis_de_source: str  # « je travaille sur X », mis en tête de la réponse
     # « je n'ai pas produit ça », mis en tête quand on PRODUIT au lieu de rappeler
     avis_dabsence: str
+    avis_partiel: str  # le calcul a lu une table coupée : dit avant le chiffre
     # Ce que le dictionnaire de la source écrit sur les termes que le MESSAGE
     # nomme, mis en PIED de la réponse. Renseigné par les deux nœuds qui
     # répondent en regardant les données, et par eux seuls : c'est le chemin qui
@@ -228,6 +229,36 @@ class OrchestratorState(TypedDict, total=False):
     error: str | None
     artifacts: Annotated[list[MimeOutput], operator.add]
     trace: Annotated[list[TraceStep], operator.add]
+
+
+@dataclass(frozen=True)
+class Coupe:
+    """Les tables incomplètes mises à la disposition d'un calcul, et l'avis qui le dit."""
+
+    avis: str = ""
+    tables: tuple[str, ...] = ()
+
+    def reserve(self, code: str) -> str:
+        """Ce qu'on annonce AVANT le chiffre si ``code`` (SQL ou Python) lit une de ces tables.
+
+        "" sinon : la moitié des croisements enregistrés avec une coupe (3 sur 6) ne lisaient
+        pas la table coupée, et accuser un chiffre juste le rend inutilisable. L'avis en pied
+        reste.
+        Un code qui ouvre les fichiers sans les nommer compte comme s'il les lisait tous.
+        """
+        sans_nommer = re.search(r"\b(glob|rglob|listdir|iterdir|scandir|walk)\b", code)
+        lues = [
+            t
+            for t in self.tables
+            if sans_nommer or re.search(rf"(?<!\w){re.escape(t)}(?!\w)", code, re.IGNORECASE)
+        ]
+        if not lues:
+            return ""
+        return (
+            "Avertissement sur ce résultat : il est partiel. Le calcul n'a eu qu'une partie des "
+            f"lignes de {', '.join(f'`{t}`' for t in lues)} : un total, une moyenne ou un nombre "
+            "donné ici n'est pas celui de toutes les données."
+        )
 
 
 @dataclass(frozen=True)
@@ -2469,7 +2500,7 @@ class Orchestrator:
         # lequel des fichiers qui y étaient montés : lui retirer un montage,
         # c'est le faire échouer sur un `FileNotFoundError` que rien n'annonce.
         objets = [artefact] if tableau else list(self._objets_du_fil(state))
-        with self._decor_de_donnees(state, [source], objets) as (data_files, data_context, avis):
+        with self._decor_de_donnees(state, [source], objets) as (data_files, data_context, coupe):
             resultat = run_analysis(
                 self._consigne_de_calcul(artefact, modification) if tableau else modification,
                 data_files=data_files,
@@ -2494,7 +2525,12 @@ class Orchestrator:
         # rappel avant d'être rendu — c'est le seul chemin par lequel elle
         # atteint la réponse. Le premier jet, lui, a son avis sous la main
         # (``_analysis_node``) et n'a rien à faire voyager.
-        return resultat.model_copy(update={"truncation_notice": avis}) if avis else resultat
+        return resultat.model_copy(
+            update={
+                "truncation_notice": coupe.avis,
+                "truncation_warning": coupe.reserve(resultat.code) if resultat.succeeded else "",
+            }
+        )
 
     @staticmethod
     def _lire_le_code(state: OrchestratorState, artefact: WorkspaceArtifact) -> str:
@@ -2691,6 +2727,7 @@ class Orchestrator:
         return {
             "plan": Plan(capability="analyze", source=source or None),
             "analysis": resultat,
+            "avis_partiel": resultat.truncation_warning,
             "artifacts": images,
             "trace": [self._step("rappel", detail, start, **mesures)],
         }
@@ -2719,7 +2756,7 @@ class Orchestrator:
 
     @contextmanager
     def _ouvrir_pour_requeter(self, plan: Plan, state: OrchestratorState) -> Iterator[tuple]:
-        """Cède ``(adaptateur, dictionnaire, nom_lisible, avis, filtres)`` pour l'agent SQL.
+        """Cède ``(adaptateur, dictionnaire, nom_lisible, coupe, filtres)`` pour l'agent SQL.
 
         ``filtres`` voyage avec l'adaptateur et non à côté : ce sont les règles
         que les sources OUVERTES ICI déclarent sur leurs sommes, sous les noms
@@ -2740,6 +2777,9 @@ class Orchestrator:
         croise = self._sources_du_perimetre(plan)
         if not croise:
             source = self._resolve_source(plan, self._effective_catalog(state))
+            # Un tableau du fil peut être lui-même un extrait : y compter est le même défaut.
+            extraits = [a.name for a in self._objets_du_fil(state) if a.tronque]
+            coupes = [source.name] if source.name in extraits else []
             with closing(open_source(source)) as adapter:
                 # Ce que la source DÉCLARE vouloir dire. Un tableau
                 # intermédiaire de la conversation n'en a pas — `dictionary`
@@ -2748,17 +2788,20 @@ class Orchestrator:
                     adapter,
                     source.dictionary_text(),
                     source.name,
-                    "",
+                    Coupe(self._avis_de_tableaux_tronques(coupes), tuple(coupes)),
                     _filtres_montes([source], state["question"], croise=False),
                 )
             return
-        croisement = ouvrir_le_croisement(croise, max_rows=self.settings.analysis_table_max_rows)
+        croisement = ouvrir_le_croisement(croise, max_rows=self.settings.crossing_table_max_rows)
         with closing(croisement):
             yield (
                 croisement.adapter,
                 dictionnaire_du_croisement(croise),
                 ", ".join(croisement.noms),
-                self._avis_de_troncature(croisement.tronquees),
+                Coupe(
+                    self._avis_de_troncature(croisement.tronquees, "crossing_table_max_rows"),
+                    tuple(croisement.tronquees),
+                ),
                 _filtres_montes(croise, state["question"], croise=True),
             )
 
@@ -2790,7 +2833,7 @@ class Orchestrator:
     def _retrieval_node(self, state: OrchestratorState) -> dict:
         start = time.monotonic()
         plan = state["plan"]
-        with self._ouvrir_pour_requeter(plan, state) as (adapter, dictionary, nom, avis, filtres):
+        with self._ouvrir_pour_requeter(plan, state) as (adapter, dictionary, nom, coupe, filtres):
             outcome = run_retrieval(
                 state["question"],
                 adapter=adapter,
@@ -2802,13 +2845,20 @@ class Orchestrator:
                 demandes=decouper(state["question"]),
             )
         artifacts = [_table_artifact(outcome.result)] if outcome.result else []
+        # Toutes les requêtes réussies, pas la dernière : la phrase peut citer n'importe laquelle.
+        reserve = (
+            coupe.reserve("\n".join(q.sql for q in outcome.executed if q.ok))
+            if outcome.result
+            else ""
+        )
         # mémorise le tableau produit pour le réutiliser aux tours suivants
-        self._memorize(state, outcome.result)
+        self._memorize(state, outcome.result, partiel=bool(reserve))
         detail = outcome.sql or f"{len(outcome.executed)} requête(s), aucune n'a abouti"
-        mesures: dict = {"truncated": bool(avis), "truncation": avis}
+        mesures: dict = {"truncated": bool(coupe.avis), "truncation": coupe.avis}
         self._ajoute_avis(mesures, outcome.dictionary_notice)
         return {
             "retrieval": outcome,
+            "avis_partiel": reserve,
             "artifacts": artifacts,
             "dire_du_dictionnaire": introspection.ce_qu_en_dit_le_dictionnaire(
                 state["question"], dictionary, nom
@@ -2817,12 +2867,15 @@ class Orchestrator:
         }
 
     @staticmethod
-    def _memorize(state: OrchestratorState, result: QueryResult | None) -> None:
+    def _memorize(state: OrchestratorState, result: QueryResult | None, *, partiel: bool) -> None:
         """Persiste un tableau non vide dans l'espace de travail de la conversation."""
         workspace = state.get("workspace")
         if workspace is not None and result is not None and result.rows:
             workspace.save_table(
-                result.columns, result.rows, state["question"], tronque=result.truncated
+                result.columns,
+                result.rows,
+                state["question"],
+                tronque=result.truncated or partiel,
             )
 
     @staticmethod
@@ -2875,10 +2928,11 @@ class Orchestrator:
 
     # Ce qu'on dit d'une grandeur calculée sur une TRANCHE, d'où qu'elle vienne.
     #
-    # UN seul gabarit pour les deux coupes qui parlent d'ici — la table
-    # matérialisée pour l'analyse, et le tableau intermédiaire d'un tour
-    # précédent — parce que c'est UNE seule propriété : *une grandeur qui sort
-    # d'une tranche porte la mention de sa tranche jusque dans la réponse*.
+    # Deux coupes parlent d'ici — la table matérialisée, et le tableau d'un tour
+    # précédent (`_avis_de_tableaux_tronques`) — pour UNE seule propriété : *une
+    # grandeur qui sort d'une tranche porte la mention de sa tranche jusque dans
+    # la réponse*. Quand le calcul LIT la tranche, `Coupe.reserve` le dit en plus
+    # avant le chiffre.
     #
     # La troisième coupe du socle, `retrieval_max_rows`, n'est PAS ici, et c'est
     # mesuré : la synthèse la dit déjà, dans la même phrase que le tableau
@@ -2890,10 +2944,12 @@ class Orchestrator:
     _COUPE = (
         "Données tronquées : {quoi} coupée(s) à {plafond} lignes (réglage "
         "{reglage}) — tout agrégat qui porte sur elles (somme, moyenne, "
-        "comptage) décrit cet échantillon, pas {entier}."
+        "comptage) décrit cet échantillon, pas la table entière."
     )
 
-    def _avis_de_troncature(self, tables: list[str]) -> str:
+    def _avis_de_troncature(
+        self, tables: list[str], reglage: str = "analysis_table_max_rows"
+    ) -> str:
         """Ce qu'on dit d'une table matérialisée AMPUTÉE ("" si rien n'a été coupé).
 
         ``analysis_table_max_rows`` est l'endroit du code qui livre à l'analyse
@@ -2913,20 +2969,21 @@ class Orchestrator:
             return ""
         return self._COUPE.format(
             quoi=", ".join(tables),
-            plafond=self.settings.analysis_table_max_rows,
-            reglage="DAA_ANALYSIS_TABLE_MAX_ROWS",
-            entier="la table entière",
+            plafond=getattr(self.settings, reglage),
+            reglage=f"DAA_{reglage.upper()}",
         )
 
     def _avis_de_tableaux_tronques(self, noms: list[str]) -> str:
         """Ce qu'on dit d'un tableau intermédiaire qui est lui-même une tranche."""
         if not noms:
             return ""
-        return self._COUPE.format(
-            quoi=", ".join(noms),
-            plafond=self.settings.retrieval_max_rows,
-            reglage="DAA_RETRIEVAL_MAX_ROWS",
-            entier="le résultat entier de la requête qui les a produits",
+        # Deux causes possibles, et le tableau gardé ne dit pas laquelle.
+        return (
+            f"Données tronquées : {', '.join(noms)} ne porte(nt) qu'une partie des données "
+            f"(résultat coupé à {self.settings.retrieval_max_rows} lignes, réglage "
+            "DAA_RETRIEVAL_MAX_ROWS, ou tiré d'une table coupée, réglage "
+            "DAA_CROSSING_TABLE_MAX_ROWS) — tout agrégat qui porte dessus (somme, moyenne, "
+            "comptage) décrit cet extrait."
         )
 
     @staticmethod
@@ -2961,10 +3018,10 @@ class Orchestrator:
     ) -> Iterator[tuple]:
         """Ce que le code d'analyse voit sous ``/data/``, et ce qu'on lui en dit.
 
-        Cède ``(fichiers, contexte, avis)`` : les montages du bac à sable, la
-        description qui les accompagne dans le prompt, et l'avis de troncature
-        s'il y en a un. Le dossier temporaire où les tables SQL sont
-        matérialisées ne vit que le temps du bloc.
+        Cède ``(fichiers, contexte, coupe)`` : les montages du bac à sable, la
+        description qui les accompagne dans le prompt, et ce qui y est coupé. Le
+        dossier temporaire où les tables SQL sont matérialisées ne vit que le
+        temps du bloc.
 
         ``objets`` est la liste — souvent vide — des tableaux du fil que ce
         tour VISE. Elle est passée et non déduite, parce que les deux appelants
@@ -3046,7 +3103,7 @@ class Orchestrator:
             if avis_des_tableaux:
                 data_context = f"{data_context}\n\n{avis_des_tableaux}"
                 avis = " ".join(a for a in (avis, avis_des_tableaux) if a)
-            yield data_files, data_context, avis
+            yield data_files, data_context, Coupe(avis, (*tronquees, *tronques))
 
     def _analysis_node(self, state: OrchestratorState) -> dict:
         start = time.monotonic()
@@ -3060,7 +3117,7 @@ class Orchestrator:
         with self._decor_de_donnees(state, sources, self._objets_vises(state, plan)) as (
             data_files,
             data_context,
-            avis,
+            coupe,
         ):
             # ajustement d'un graphique précédent : on repart de son code
             previous_code = workspace.last_code_for(plan.source) if workspace is not None else None
@@ -3106,10 +3163,11 @@ class Orchestrator:
         # dictionnaire. L'une fait compter sur un échantillon, l'autre fait
         # compter sans la règle — et l'utilisateur a besoin des deux.
         mesures = {"truncated": False, "truncation": ""}
-        self._ajoute_avis(mesures, avis)
+        self._ajoute_avis(mesures, coupe.avis)
         self._ajoute_avis(mesures, outcome.dictionary_notice)
         return {
             "analysis": outcome,
+            "avis_partiel": coupe.reserve(outcome.code) if outcome.succeeded else "",
             "artifacts": images,
             "dire_du_dictionnaire": introspection.ce_qu_en_dit_le_dictionnaire(
                 state["question"],
@@ -3353,7 +3411,12 @@ class Orchestrator:
         # `avis_dabsence` en second : l'avis de source dit SUR QUOI on a
         # travaillé, l'aveu d'absence dit que ce qui suit est neuf — il doit
         # donc toucher la réponse qu'il qualifie.
-        preambules = [state.get("avis_de_source", ""), state.get("avis_dabsence", "")]
+        # Et la réserve sur le chiffre juste devant lui.
+        preambules = [
+            state.get("avis_de_source", ""),
+            state.get("avis_dabsence", ""),
+            state.get("avis_partiel", ""),
+        ]
         # Et le dictionnaire EN PIED, après la réponse qu'il qualifie : il ne
         # remplace rien, il ajoute ce que la source déclare sur les termes que
         # le message a nommés. Vide partout ailleurs — seuls les deux nœuds qui
