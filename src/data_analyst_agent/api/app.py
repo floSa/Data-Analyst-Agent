@@ -39,6 +39,7 @@ from __future__ import annotations
 
 import base64
 import logging
+import re
 import secrets
 from collections.abc import Callable
 from typing import Annotated
@@ -48,6 +49,7 @@ from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse
 from pydantic import BaseModel
 
 import data_analyst_agent
+from data_analyst_agent import suivi
 from data_analyst_agent.api import pages
 from data_analyst_agent.api.forwarded import (
     adresse_client,
@@ -225,6 +227,14 @@ def _dernier_echange(conversation: Conversation) -> tuple[str, str] | None:
             question = message.content
             break
     return (question, reponse) if question or reponse else None
+
+
+def _sources_du_plan(answer: ChatAnswer, orchestrateur: Orchestrator) -> list[str]:
+    """Les sources DÉCLARÉES que ce tour a visées. Un nom inventé n'en est pas une."""
+    if answer.plan is None:
+        return []
+    noms = dict.fromkeys([answer.plan.source, *answer.plan.sources])
+    return [nom for nom in noms if nom and orchestrateur.source_declaree(nom)]
 
 
 def create_app(
@@ -611,23 +621,30 @@ def create_app(
             magasin.load(request.conversation_id) if request.conversation_id is not None else None
         )
         conversation = existante or magasin.create(request.conversation_id)
-        answer = get_orchestrator(utilisateur).ask(
-            request.message,
-            source=request.source,
-            pending=conversation.pending,
-            conversation_id=conversation.id,
-            # la MÊME racine que celle où le magasin écrit la transcription :
-            # les tableaux intermédiaires du fil doivent atterrir à côté d'elle.
-            workspace_root=magasin.base_dir,
-            # la source validée par l'utilisateur pour ce fil, relue du disque à
-            # chaque tour comme la prédiction en attente — le client ne l'envoie
-            # pas, et `ChatRequest` ne porte pas de champ pour ça.
-            source_de_travail=conversation.source_de_travail,
-            # Le tour d'avant, pour que « oui » ou « et dedans ? » aient un sens
-            # à trouver. Il est relu du disque comme la source et la prédiction
-            # en attente : le client ne l'envoie pas.
-            echange_precedent=_dernier_echange(conversation),
-        )
+        orchestrateur = get_orchestrator(utilisateur)
+        with suivi.demande(reglages, request.message, utilisateur.login, utilisateur.nom) as suivie:
+            answer = orchestrateur.ask(
+                request.message,
+                source=request.source,
+                pending=conversation.pending,
+                conversation_id=conversation.id,
+                # la MÊME racine que celle où le magasin écrit la transcription :
+                # les tableaux intermédiaires du fil doivent atterrir à côté d'elle.
+                workspace_root=magasin.base_dir,
+                # la source validée par l'utilisateur pour ce fil, relue du disque à
+                # chaque tour comme la prédiction en attente — le client ne l'envoie
+                # pas, et `ChatRequest` ne porte pas de champ pour ça.
+                source_de_travail=conversation.source_de_travail,
+                # Le tour d'avant, pour que « oui » ou « et dedans ? » aient un sens
+                # à trouver. Il est relu du disque comme la source et la prédiction
+                # en attente : le client ne l'envoie pas.
+                echange_precedent=_dernier_echange(conversation),
+            )
+            suivie.sources = _sources_du_plan(answer, orchestrateur)
+            if answer.error:
+                # Le message peut citer une donnée : seule la référence d'incident part.
+                incident = re.search(r"incident [0-9a-f]{8}", answer.error)
+                suivie.erreur = incident[0] if incident else "réponse en erreur"
         magasin.record_turn(
             conversation.id,
             question=request.message,

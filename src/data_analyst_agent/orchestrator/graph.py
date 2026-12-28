@@ -26,7 +26,7 @@ from pydantic import BaseModel, Field
 from pydantic_ai import Agent, UnexpectedModelBehavior, UsageLimitExceeded
 from pydantic_ai.models import Model
 
-from data_analyst_agent import prompts
+from data_analyst_agent import prompts, suivi
 from data_analyst_agent.agents.analysis.agent import AnalysisResult, SandboxLike, run_analysis
 from data_analyst_agent.agents.analysis.consigne import FiltreMonte
 from data_analyst_agent.agents.inference.accompagnants import (
@@ -746,7 +746,8 @@ class Orchestrator:
             start = time.monotonic()
             logger.info("nœud %s : démarrage", name)
             try:
-                update = fn(state)
+                with suivi.etape(name):
+                    update = fn(state)
             except Exception as exc:
                 duration = int((time.monotonic() - start) * 1000)
                 incident = reference_dincident()

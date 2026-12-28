@@ -16,9 +16,11 @@ import threading
 from openai import AsyncOpenAI
 from pydantic_ai.models import Model, create_async_http_client
 from pydantic_ai.models.openai import OpenAIChatModel
+from pydantic_ai.models.wrapper import WrapperModel
 from pydantic_ai.providers.openai import OpenAIProvider
 from pydantic_ai.settings import ModelSettings
 
+from data_analyst_agent import suivi
 from data_analyst_agent.config import Settings, get_settings
 
 # Le SDK OpenAI refuse une clé vide, même face à un serveur qui n'en demande
@@ -28,6 +30,21 @@ CLE_FACTICE = "api-key-not-set"
 # Un modèle — donc un client HTTP, donc un pool de connexions — PAR THREAD.
 # Cf. `modele_du_thread` pour la raison, qui n'apparaît que sous charge.
 _modeles_par_thread = threading.local()
+
+
+class ModeleSuivi(WrapperModel):
+    """Note chaque appel dans le suivi, et dit au serveur de modèles qui demande.
+
+    Par l'identifiant, jamais par le nom : le serveur le garde dans son journal.
+    """
+
+    async def request(self, messages, model_settings, model_request_parameters):
+        if qui := suivi.utilisateur():
+            model_settings = {**(model_settings or {}), "openai_user": qui}
+        with suivi.etape("modèle", self.model_name) as jetons:
+            reponse = await super().request(messages, model_settings, model_request_parameters)
+            jetons.update(input=reponse.usage.input_tokens, output=reponse.usage.output_tokens)
+        return reponse
 
 
 def build_model(settings: Settings | None = None) -> Model:
@@ -45,7 +62,7 @@ def build_model(settings: Settings | None = None) -> Model:
             connect=min(5, settings.llm_timeout),
         ),
     )
-    return OpenAIChatModel(
+    modele = OpenAIChatModel(
         settings.llm_model,
         provider=OpenAIProvider(openai_client=client),
         settings=ModelSettings(
@@ -57,6 +74,7 @@ def build_model(settings: Settings | None = None) -> Model:
             extra_body={"chat_template_kwargs": {"enable_thinking": settings.llm_thinking}},
         ),
     )
+    return ModeleSuivi(modele) if settings.langfuse_url else modele
 
 
 def _empreinte(settings: Settings) -> tuple:
@@ -70,6 +88,7 @@ def _empreinte(settings: Settings) -> tuple:
         settings.llm_temperature,
         settings.llm_thinking,
         settings.llm_max_tokens,
+        settings.langfuse_url,
     )
 
 
