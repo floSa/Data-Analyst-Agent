@@ -1,0 +1,7 @@
+{"couches_en_memoire_vive": 0, "secondes": 4.91, "jetons_lus": 2640, "lus_par_s": 2172, "ecrits_par_s": 53.5, "carte_mo": 15985, "embed_ms": 43, "rerank_ms": 90}
+{"couches_en_memoire_vive": 2, "secondes": 5.73, "jetons_lus": 2640, "lus_par_s": 2173, "ecrits_par_s": 44.0, "carte_mo": 15412, "embed_ms": 62, "rerank_ms": 74}
+{"couches_en_memoire_vive": 4, "secondes": 6.62, "jetons_lus": 2640, "lus_par_s": 1708, "ecrits_par_s": 38.8, "carte_mo": 14722, "embed_ms": 48, "rerank_ms": 87}
+{"couches_en_memoire_vive": 6, "secondes": 7.54, "jetons_lus": 2640, "lus_par_s": 1537, "ecrits_par_s": 34.1, "carte_mo": 14176, "embed_ms": 48, "rerank_ms": 68}
+{"couches_en_memoire_vive": 8, "secondes": 8.16, "jetons_lus": 2640, "lus_par_s": 1255, "ecrits_par_s": 33.3, "carte_mo": 13488, "embed_ms": 36, "rerank_ms": 71}
+{"couches_en_memoire_vive": 10, "secondes": 7.83, "jetons_lus": 2640, "lus_par_s": 1238, "ecrits_par_s": 34.9, "carte_mo": 12801, "embed_ms": 38, "rerank_ms": 73}
+{"couches_en_memoire_vive": 12, "secondes": 8.44, "jetons_lus": 2640, "lus_par_s": 1126, "ecrits_par_s": 32.6, "carte_mo": 12112, "embed_ms": 41, "rerank_ms": 70}

@@ -1,0 +1,6 @@
+gemma-26b-local : 57 sur 60 au moins bon passage [57, 57], médiane [23.65, 24.55] s
+gemma-26b-leger : 57 sur 60 au moins bon passage [57, 57], médiane [10.5, 10.45] s
+perdues aux deux passages : classe-puis-age
+gagnées aux deux passages : rennes-les-deux
+justesse gardée : True ; vitesse utile (au plus 15.8 s) : True
+RÈGLE TENUE
