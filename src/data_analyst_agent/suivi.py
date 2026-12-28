@@ -94,7 +94,10 @@ def demande(settings: Settings, texte: str, login: str, nom: str) -> Iterator[De
         raise
     finally:
         _courante.reset(marque)
-        _deposer(settings, _etapes_otlp(d))
+        try:
+            _deposer(settings, _etapes_otlp(d))
+        except Exception as exc:  # une trace impossible à écrire ne casse pas la réponse
+            _perdre(_genre(exc))
 
 
 @contextmanager

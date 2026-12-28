@@ -218,3 +218,15 @@ def test_langfuse_muet_ne_fait_attendre_personne(monkeypatch) -> None:
         suivi._deposer(Settings(_env_file=None), [])
     assert time.monotonic() - debut < 0.5
     assert suivi._perdues == 48
+
+
+def test_une_trace_impossible_a_ecrire_ne_casse_pas_la_reponse(
+    camille, mouchard, traces, monkeypatch
+) -> None:
+    def echouer(_demande):
+        raise TypeError("trace mal formée")
+
+    monkeypatch.setattr(suivi, "_etapes_otlp", echouer)
+    mouchard.plan = Plan(capability="query", source="paie")
+    assert "987654" in json.dumps(_demander(camille, "montre toutes les lignes de paie"))
+    assert traces == []
