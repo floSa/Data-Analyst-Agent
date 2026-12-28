@@ -76,7 +76,8 @@ def docker_run_command(settings: Settings, mounts: dict[Path, str] | None = None
         "--env=IPYTHONDIR=/tmp/ipython",
     ]
     for host_path, name in (mounts or {}).items():
-        command.append(f"--volume={host_path}:/data/{name}:ro")
+        # Docker refuse un chemin relatif ; l'espace de travail en est un par défaut.
+        command.append(f"--volume={host_path.absolute()}:/data/{name}:ro")
     command.append(settings.sandbox_image)
     return command
 
