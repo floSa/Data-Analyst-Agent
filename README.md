@@ -75,16 +75,16 @@ Règles, tableaux complets et essais écartés : [relevé de livraison](docs/rel
 
 ### Et avec un plus gros modèle ?
 
-Même agent, mêmes 60 questions, posées deux fois. Seul le modèle change. Tous tiennent, compressés, sur une carte de moins de 24 Go.
+Même agent, mêmes 60 questions, posées deux fois : le tableau donne le moins bon des deux passages. Seul le modèle change. Tous tiennent, compressés, sur une carte de moins de 24 Go.
 
-| Modèle | Justes sur 120 | Fausses sans avertissement | Mémoire calculée |
+| Modèle | Justes sur 60 | Fausses sans avertissement | Mémoire calculée |
 |---|---:|---:|---:|
-| Qwen3.5-4B, livré par défaut | 94 | 20 | 4,0 Go |
-| Muse Glimmer 1.5 30B | **115** | 5 | 16,9 Go |
-| Inkling 2 Mini | **115** | 5 | 18,0 Go |
-| Qwen3.8-27B | 114 | 5 | 18,2 Go |
-| Gemma 4 26B-A4B | 114 | 6 | 18,2 Go |
-| Qwen4-35B-A3B | 114 | 6 | 21,7 Go, plus 11,5 hors de la carte |
+| Qwen3.5-4B, livré par défaut | 46 | 10 | 4,0 Go |
+| Muse Glimmer 1.5 30B | 57 | 3 | 16,9 Go |
+| Inkling 2 Mini | 57 | 3 | 18,0 Go |
+| Qwen3.8-27B | 56 | 3 | 18,2 Go |
+| Gemma 4 26B-A4B | 57 | 3 | 18,2 Go |
+| Qwen4-35B-A3B | 57 | 3 | 21,7 Go, plus 11,5 hors de la carte |
 
 La plupart des erreurs viennent donc du petit modèle. Rien ne sépare les cinq autres. Seul Gemma a tourné sur une vraie carte, en partie sur le processeur : les autres ont répondu en ligne, dans une version compressée proche. Règle, échecs et limites : [quel modèle pour l'agent](docs/petit-ou-gros-modele.md).
 
