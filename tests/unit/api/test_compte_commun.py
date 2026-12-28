@@ -595,6 +595,17 @@ def test_un_droit_retire_ferme_les_fils_qui_ont_montre_la_source(
     assert len(camille.get("/conversations").json()) == 3
 
 
+def test_un_croisement_retient_toutes_ses_sources(camille, modele, droits) -> None:
+    """Le droit retiré sur UNE des deux sources croisées ferme le fil."""
+    modele.plan = Plan(capability="query", source="stocks", sources=["stocks", "paie"])
+    fil = _demander(camille, "croise stocks et paie")["conversation_id"]
+    assert camille.get(f"/conversations/{fil}").status_code == 200
+
+    droits.write_text('[sources]\npaie = ["/direction"]\nstocks = ["/tous"]\n')
+
+    assert camille.get(f"/conversations/{fil}").status_code == 404
+
+
 def _lier(client: TestClient, source: str) -> str:
     fil = client.post("/conversations").json()["id"]
     assert client.put(f"/conversations/{fil}/source", json={"source": source}).status_code == 200
