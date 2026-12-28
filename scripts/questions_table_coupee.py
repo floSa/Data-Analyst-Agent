@@ -138,7 +138,10 @@ def mesurer(sortie: Path, questions: tuple[Question, ...] = QUESTIONS) -> None:
     )
 
     def poser(q: Question) -> dict:
-        fil = {"conversation_id": f"coupe-{uuid.uuid4().hex}", "source_de_travail": q.source}
+        fil = {
+            "conversation_id": f"coupe-{uuid.uuid4().hex}",
+            "source_de_travail": q.source or None,
+        }
         if q.cle in AVANT:
             orchestrateur.ask(AVANT[q.cle], **fil)
         debut = time.monotonic()
