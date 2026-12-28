@@ -83,6 +83,55 @@ CAS = {
         "SELECT COUNT(*) " + STATIONS + "WHERE YEAR(r.date_mise_en_service::DATE) = 2024",
         3115,
     ),
+    "sessions-impayes": (
+        "exploitation, facturation",
+        "SELECT COUNT(*) FROM exploitation_sessions s JOIN exploitation_clients c "
+        "ON c.client_id = s.client_id WHERE c.code_client IN (SELECT code_client "
+        "FROM facturation_factures WHERE statut_paiement = 'impayee')",
+        11_278,
+    ),
+    "energie-tech04": (
+        "exploitation, interventions",
+        "SELECT SUM(s.energie_kwh) " + SESSIONS + "WHERE st.nom IN (SELECT station_libelle "
+        "FROM interventions_interventions WHERE technicien = 'TECH-04' "
+        "AND nature = 'câble endommagé')",
+        109_042.03,
+    ),
+    "muets-chademo": (
+        "telemetrie, exploitation",
+        "SELECT COUNT(*) " + RELEVES + "JOIN exploitation_bornes b ON b.code_borne = t.code_borne "
+        "WHERE b.type_prise = 'CHAdeMO' AND p.puissance_kw = -1",
+        5643,
+    ),
+    "erreurs-secteur": (
+        "exploitation, telemetrie",
+        "SELECT COUNT(*) FROM exploitation_sessions WHERE statut = 'E' AND borne_id IN "
+        "(SELECT borne_id FROM telemetrie_incidents_reseau WHERE cause = 'coupure secteur')",
+        194,
+    ),
+    "maximum-poitiers": (
+        "telemetrie, referentiel",
+        "SELECT MAX(p.puissance_kw) "
+        + RELEVES
+        + "JOIN referentiel_referentiel r ON r.code_station = t.code_station "
+        "WHERE r.libelle_station = 'Poitiers — Hôpital'",
+        149.93,
+    ),
+    "duree-modem": (
+        "exploitation, telemetrie",
+        "SELECT AVG(date_diff('second', debut_session::TIMESTAMP, fin_session::TIMESTAMP)) / 60 "
+        "FROM exploitation_sessions WHERE borne_id IN "
+        "(SELECT borne_id FROM telemetrie_incidents_reseau WHERE cause = 'défaut modem')",
+        119.94,
+    ),
+    "chaud-occitanie": (
+        "telemetrie, referentiel",
+        "SELECT COUNT(*) "
+        + RELEVES
+        + "JOIN referentiel_referentiel r ON r.code_station = t.code_station "
+        "WHERE r.region = 'Occitanie' AND p.temperature_c > 40",
+        70,
+    ),
 }
 
 

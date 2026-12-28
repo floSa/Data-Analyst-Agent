@@ -29,6 +29,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -128,7 +129,7 @@ QUESTIONS = COUPEES + TEMOINS
 AVANT = {"extrait-interventions": "Liste toutes les interventions de maintenance."}
 
 
-def mesurer(sortie: Path) -> None:
+def mesurer(sortie: Path, questions: tuple[Question, ...] = QUESTIONS) -> None:
     reglages = get_settings()
     orchestrateur = Orchestrator(
         settings=reglages,
@@ -140,7 +141,9 @@ def mesurer(sortie: Path) -> None:
         fil = {"conversation_id": f"coupe-{uuid.uuid4().hex}", "source_de_travail": q.source}
         if q.cle in AVANT:
             orchestrateur.ask(AVANT[q.cle], **fil)
+        debut = time.monotonic()
         r = orchestrateur.ask(q.message, **fil)
+        secondes = round(time.monotonic() - debut, 1)
         tableaux = "\n".join(a.data for a in r.artifacts if a.mime == "application/json")
         verdict, pourquoi = classer(q, r.error, r.answer, tableaux)
         return {
@@ -150,6 +153,7 @@ def mesurer(sortie: Path) -> None:
             "verdict": verdict,
             "pourquoi": pourquoi,
             "erreur": r.error,
+            "secondes": secondes,
             "reponse": r.answer,
             "tableaux": tableaux,
             "plan": r.plan.model_dump() if r.plan else None,
@@ -157,7 +161,7 @@ def mesurer(sortie: Path) -> None:
         }
 
     with ThreadPoolExecutor(3) as fils:
-        releves = list(fils.map(poser, QUESTIONS))
+        releves = list(fils.map(poser, questions))
     sortie.write_text(json.dumps(releves, ensure_ascii=False, indent=1), encoding="utf-8")
     for r in releves:
         print(f"{r['cle']} → {etat(r)} {r['pourquoi']}\n    {a_plat(r['reponse'])[:300]!r}")

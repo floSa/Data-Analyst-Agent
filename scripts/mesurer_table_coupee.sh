@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Table coupée, version publiée (A) contre version corrigée (B) : dix questions, deux passages.
-#   bash scripts/mesurer_table_coupee.sh <commit publié>
+# Table coupée, version d'avant (A) contre version de cette copie (B) : dix questions, deux passages.
+#   bash scripts/mesurer_table_coupee.sh <commit A> [questions_table_coupee|questions_tables_entieres]
 # Base de démonstration semée au préalable (DAA_PG_*) ; mêmes sources pour A et B, seul `src/` change.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-ICI=$PWD SORTIE=$PWD/var/coupe NOM_CLE=essai-coupe
+JEU=${2:-questions_table_coupee}
+ICI=$PWD SORTIE=$PWD/var/$JEU NOM_CLE=essai-$JEU
 PY=${PY:-$ICI/../data-analyst-durees/.venv/bin/python}
 CLE=${CLE:-$HOME/mes_projets/Projet-IA/LLM-Service/service/scripts/cle.sh}
 export DAA_CATALOG_PATH=sources/demonstration/catalogue.yaml
@@ -22,7 +23,7 @@ for passage in 1 2; do
     for version in A B; do
         code=$ICI/src; [ "$version" = B ] || code=$ICI/var/coupe-A/src
         [ -s "$SORTIE/$version-$passage.json" ] || PYTHONPATH=$code "$PY" \
-            scripts/questions_table_coupee.py mesurer --json "$SORTIE/$version-$passage.json"
+            "scripts/$JEU.py" mesurer --json "$SORTIE/$version-$passage.json"
     done
 done
-PYTHONPATH=$ICI/src "$PY" scripts/questions_table_coupee.py decider "$SORTIE" | tee "$SORTIE/decision.txt"
+PYTHONPATH=$ICI/src "$PY" "scripts/$JEU.py" decider "$SORTIE" | tee "$SORTIE/decision.txt"
