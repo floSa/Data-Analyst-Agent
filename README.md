@@ -84,9 +84,10 @@ Même agent, mêmes 60 questions, posées deux fois : le tableau donne le moins 
 | Inkling 2 Mini | 57 | 3 | 18,0 Go |
 | Qwen3.8-27B | 56 | 3 | 18,2 Go |
 | Gemma 4 26B-A4B | 57 | 3 | 18,2 Go |
+| Gemma 4 26B-A4B, plus compressé | 57 | 3 | 13,6 Go de fichier, mesuré en entier sur une carte de 16 Go |
 | Qwen4-35B-A3B | 57 | 3 | 21,7 Go, plus 11,5 hors de la carte |
 
-La plupart des erreurs viennent donc du petit modèle. Rien ne sépare les cinq autres. Seul Gemma a tourné sur une vraie carte, en partie sur le processeur : les autres ont répondu en ligne, dans une version compressée proche. Règle, échecs et limites : [quel modèle pour l'agent](docs/petit-ou-gros-modele.md).
+La plupart des erreurs viennent donc du petit modèle. Rien ne sépare les cinq autres. Seul Gemma a tourné sur une vraie carte : sa version plus compressée y tient en entier et répond en 10,5 s par question, contre 24 s. Les autres ont répondu en ligne, dans une version compressée proche. Règle, échecs et limites : [quel modèle pour l'agent](docs/petit-ou-gros-modele.md).
 
 ## Ce qui ne marche pas encore
 
