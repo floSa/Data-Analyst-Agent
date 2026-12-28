@@ -9,6 +9,7 @@
 #   bash scripts/mesurer_modeles.sh remettre   supprime le gros, recharge le petit, vérifie qu'il répond
 #   bash scripts/mesurer_modeles.sh repartir "0 2 4"  le léger : vitesse selon les couches en mémoire vive
 #   bash scripts/mesurer_modeles.sh leger 1 2         le léger : ces passages, avec la répartition retenue
+#   FIN=11:15 bash scripts/mesurer_modeles.sh leger-complet   les deux, en cédant la carte à `chat`
 #   bash scripts/mesurer_modeles.sh fin        révoque la clé, supprime la base d'essai
 # POIDS=leger : le fichier UD-IQ4_XS au lieu du Q4_K_M, pour « charger ».
 # DETAIL=1 : journal complet du moteur (couches et tampons sur la carte).
@@ -67,8 +68,21 @@ veiller() {  # le léger : mémoire de la carte toutes les 2 s ; si `chat` revie
         if curl -fs -m 2 "$LLAMA_SWAP/running" | grep -q '"model":"chat"'; then
             echo "$(date +%T) chat rechargé par une autre application : léger arrêté, à reprendre." |
                 tee -a "$LEGER/arrets.log"
-            docker rm -f "$GROS" >/dev/null 2>&1; return
+            docker rm -f "$GROS" >/dev/null 2>&1
+            # Sans cela, le banc attendrait cinq pannes avant de s'arrêter.
+            pgrep -f "scripts/mesure_modeles.py poser gemma-26b-leger" | xargs -r kill
+            return
         fi
+    done
+}
+attendre_le_calme() {  # une minute sans aucun jeton écrit par `chat`, ou `chat` déjà déchargé
+    local calme=0 avant=x vu
+    while [ "$calme" -lt 12 ]; do
+        vu=$(curl -fs -m 5 "$LLAMA_SWAP/running" | grep -q '"model":"chat"' &&
+            curl -fs -m 5 "$LLAMA_SWAP/upstream/chat/metrics" |
+            awk '/^llamacpp:(tokens_predicted_total|requests_processing)/ {printf "%s ", $2}') || true
+        if [ "$vu" = "$avant" ] && [[ "$vu" != *" "[1-9]* ]]; then calme=$((calme + 1)); else calme=0; fi
+        avant=$vu; sleep 5
     done
 }
 
@@ -93,6 +107,13 @@ leger)
     for passage in "$@"; do
         poser gemma-26b-leger --adresse http://127.0.0.1:18096/v1 --passage "$passage" \
             --jusqu-a "${FIN:-00:16}"
+    done ;;
+leger-complet)  # reprend tant qu'une autre application réclame `chat`, jusqu'à l'heure FIN
+    fin=$(date -d "${FIN:?heure de fin, HH:MM}" +%s)
+    while [ "$(date +%s)" -lt "$fin" ]; do
+        attendre_le_calme
+        bash "$0" leger 1 2 || true
+        [ "$(wc -l <"$SORTIE/gemma-26b-leger.jsonl")" -ge 120 ] && break
     done ;;
 gemma)
     trap 'kill $(jobs -p) 2>/dev/null; bash "$0" remettre' EXIT
@@ -151,5 +172,5 @@ remettre)
 fin)
     "$CLE" revoquer "$NOM_CLE"; rm -f var/cle.env
     docker rm -fv "$BASE" >/dev/null ;;
-*) sed -n '2,16p' "$0"; exit 2 ;;
+*) sed -n '2,17p' "$0"; exit 2 ;;
 esac
