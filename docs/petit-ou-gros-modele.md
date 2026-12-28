@@ -193,6 +193,34 @@ sur la carte » seulement si le journal du moteur le montre et si la vitesse ne 
 répartition est choisie avant les 60 questions, sur une même requête hors tirage, d'après la vitesse seule,
 jamais d'après les réponses. Elle est ensuite la même pour les deux passages.
 
+### Résultat : règle tenue
+
+Relevés : `docs/mesures/gemma-leger-2026-12-28/`. Verdict : `scripts/verdict_leger.py`.
+
+| | Gros fichier, 16,8 Go | Léger, 13,6 Go |
+|---|---|---|
+| Justes sur 60, au moins bon passage | 57 | 57 |
+| Temps médian par question, passages 1 et 2 | 23,65 et 24,55 s | 10,5 et 10,45 s |
+| Jetons lus / écrits par seconde | 689 / 36 (passage 2) | 2 146 / 61 (moins bon passage) |
+| Pic sur la carte, tout compris | 15,7 Go | 15 962 Mio sur 16 380 |
+| Couches sur la carte | 30, experts d'au moins 12 en mémoire vive | toutes (31 sur 31, sortie comprise) |
+
+Perdue aux deux passages : `classe-puis-age`. Gagnée aux deux : `rennes-les-deux`.
+
+**Deux des trois échecs du léger viennent du correcteur, pas du modèle.** `classe-puis-age` et
+`classe-puis-part` donnent les bonnes valeurs, mais écrivent « 1ère classe », que le motif attendu
+(« 1re », « première », « classe 1 ») ne reconnaît pas. Le score officiel reste 57 : le correcteur n'est pas
+changé après coup. Le troisième, `passager-puis-prediction`, est le défaut de l'agent déjà connu.
+
+**Place.** Le modèle seul prend 13 453 Mio (poids 12 952, contexte 341, calcul 161) ; `embed`, `rerank` et
+l'écran 2 364. Rien ne déborde dans la mémoire du PC : la mémoire partagée de Windows monte de 867 Mo,
+dont 788 que le moteur y met toujours. `chat` prend 5,2 Go de plus : il en manque 4,9 pour le garder.
+Une première mesure a été coupée à 9h22 par une requête d'une autre application à `chat` ; la question en
+cours a été reposée.
+
+**Non vérifié.** Les délais du gros fichier datent de la veille, non refaits le même jour. Des textes plus
+longs que 5 460 jetons, plusieurs questions à la fois, d'autres applications que cet agent.
+
 ## Rejouer
 
 `scripts/mesurer_modeles.sh`. `scripts/mesure_modeles.py etat` dit où en est chaque modèle et la

@@ -1,0 +1,22 @@
+gemma-26b-local (local, Q4_K_M) passage 1 : 57 justes sur 60, 3 fausses sans avertissement, 0 averties, 0 sans réponse ; médiane 24 s, p95 30 s ; 1256453 jetons lus, 21604 écrits, 0.000 $ ; plus grosse requête 5528
+    vitesse : pas de trace
+    comptages 13/13, nombre et montant 7/8, étapes 11/13, durées 13/13, dictionnaire 13/13
+gemma-26b-local (local, Q4_K_M) passage 2 : 57 justes sur 60, 3 fausses sans avertissement, 0 averties, 0 sans réponse ; médiane 25 s, p95 31 s ; 1256453 jetons lus, 21604 écrits, 0.000 $ ; plus grosse requête 5528
+    médiane 3.8 s par appel, 6.4 appels par question, 689 jetons lus et 36 écrits par seconde sur cette machine
+    comptages 13/13, nombre et montant 7/8, étapes 11/13, durées 13/13, dictionnaire 13/13
+gemma-26b-leger (local, UD-IQ4_XS) passage 1 : 57 justes sur 60, 3 fausses sans avertissement, 0 averties, 0 sans réponse ; médiane 10 s, p95 14 s ; 1270251 jetons lus, 20851 écrits, 0.000 $ ; plus grosse requête 5460
+    médiane 1.5 s par appel, 6.5 appels par question, 2146 jetons lus et 61 écrits par seconde sur cette machine
+    comptages 13/13, nombre et montant 8/8, étapes 10/13, durées 13/13, dictionnaire 13/13
+gemma-26b-leger (local, UD-IQ4_XS) passage 2 : 57 justes sur 60, 3 fausses sans avertissement, 0 averties, 0 sans réponse ; médiane 10 s, p95 13 s ; 1270251 jetons lus, 20851 écrits, 0.000 $ ; plus grosse requête 5460
+    médiane 1.5 s par appel, 6.5 appels par question, 2174 jetons lus et 62 écrits par seconde sur cette machine
+    comptages 13/13, nombre et montant 8/8, étapes 10/13, durées 13/13, dictionnaire 13/13
+
+Contre gemma-26b-local :
+  gemma-26b-leger : 1 gagnées, 1 perdues sur 60 (p = 1.0000) ; justes +0.0 points, de -3.3 à +3.3, soit 0% de ce que gemma-26b-local manque ; fausses +0.0
+    gagnées : rennes-les-deux 
+    perdues : classe-puis-age
+  écart non démontré : gemma-26b-leger
+
+Par carte (fichier + contexte de 16 384 jetons + 1 Go de calcul) :
+  16 Go : gemma-26b-leger, 15.0 Go, 95% de justes
+  24 Go : gemma-26b-local, 18.2 Go, 95% de justes
