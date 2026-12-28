@@ -1,0 +1,22 @@
+petit (local, Q4_K_M) passage 1 : 48 justes sur 60, 10 fausses sans avertissement, 1 averties, 1 sans réponse ; médiane 25 s, p95 53 s ; 1741020 jetons lus, 47493 écrits, 0.000 $ ; plus grosse requête 9408
+    vitesse : pas de trace
+    comptages 9/13, nombre et montant 7/8, étapes 8/13, durées 11/13, dictionnaire 13/13
+petit (local, Q4_K_M) passage 2 : 46 justes sur 60, 10 fausses sans avertissement, 1 averties, 3 sans réponse ; médiane 25 s, p95 53 s ; 1719804 jetons lus, 44643 écrits, 0.000 $ ; plus grosse requête 7288
+    vitesse : pas de trace
+    comptages 9/13, nombre et montant 7/8, étapes 8/13, durées 10/13, dictionnaire 12/13
+nemotron-3.5-lightning (nvidia, nvfp4) passage 1 : 48 justes sur 60, 9 fausses sans avertissement, 0 averties, 3 sans réponse ; médiane 112 s, p95 142 s ; 2783392 jetons lus, 45050 écrits, 0.000 $ ; plus grosse requête 9134
+    médiane 1.0 s par appel, 12.2 appels par question, 33 jetons écrits par seconde, attente comprise (vitesse du fournisseur, pas celle de votre carte)
+    comptages 12/13, nombre et montant 6/8, étapes 10/13, durées 8/13, dictionnaire 12/13
+nemotron-3.5-lightning (nvidia, nvfp4) passage 2 : 47 justes sur 60, 11 fausses sans avertissement, 0 averties, 2 sans réponse ; médiane 107 s, p95 161 s ; 2702182 jetons lus, 43705 écrits, 0.000 $ ; plus grosse requête 7247
+    médiane 1.1 s par appel, 11.9 appels par question, 29 jetons écrits par seconde, attente comprise (vitesse du fournisseur, pas celle de votre carte)
+    comptages 10/13, nombre et montant 6/8, étapes 10/13, durées 9/13, dictionnaire 12/13
+
+Contre petit :
+  nemotron-3.5-lightning : 10 gagnées, 8 perdues sur 60 (p = 0.8145) ; justes +0.8 points, de -9.2 à +10.8, soit 4% de ce que petit manque ; fausses +0.0
+    gagnées : magasins-t1-les-deux clients-impayes classe-puis-part ville-puis-panier mois-puis-panier heures-entre-incidents bornes-300-incident factures-ligne-100-nov stations-hs-tech05 classe-puis-age 
+    perdues : max-braquet mars heures-rouen avril-les-deux region-trou equipee-puis-interrompues etendue-passion panier-une-ligne
+  écart non démontré : nemotron-3.5-lightning
+
+Par carte (fichier + contexte de 16 384 jetons + 1 Go de calcul) :
+  8 Go : petit, 4.0 Go, 78% de justes
+  24 Go : nemotron-3.5-lightning, 20.0 Go, 79% de justes
