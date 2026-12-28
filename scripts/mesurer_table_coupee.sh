@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Table coupée, version d'avant (A) contre version de cette copie (B) : dix questions, deux passages.
-#   bash scripts/mesurer_table_coupee.sh <commit A> [questions_table_coupee|questions_tables_entieres]
+#   bash scripts/mesurer_table_coupee.sh <commit A> [questions_table_coupee|questions_tables_entieres] [modèle]
 # Base de démonstration semée au préalable (DAA_PG_*) ; mêmes sources pour A et B, seul `src/` change.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 JEU=${2:-questions_table_coupee}
-ICI=$PWD SORTIE=$PWD/var/$JEU NOM_CLE=essai-$JEU
+export DAA_LLM_MODEL=${3:-chat}
+SUITE=$([ "$DAA_LLM_MODEL" = chat ] || echo "-$DAA_LLM_MODEL")
+ICI=$PWD SORTIE=$PWD/var/$JEU$SUITE NOM_CLE=essai-$JEU
 PY=${PY:-$ICI/../data-analyst-durees/.venv/bin/python}
 CLE=${CLE:-$HOME/mes_projets/Projet-IA/LLM-Service/service/scripts/cle.sh}
 export DAA_CATALOG_PATH=sources/demonstration/catalogue.yaml
