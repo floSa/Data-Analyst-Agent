@@ -42,3 +42,14 @@ def test_commande_docker_personnalisee():
     settings = make_settings(sandbox_docker_cmd=["wsl", "docker"])
     command = docker_run_command(settings)
     assert command[:3] == ["wsl", "docker", "run"]
+
+
+def test_un_chemin_relatif_est_monte_en_absolu(monkeypatch, tmp_path):
+    """Docker refuse un chemin relatif, et ``workspace_dir`` vaut ``var/workspaces`` par défaut."""
+    monkeypatch.chdir(tmp_path)
+    command = docker_run_command(
+        make_settings(), {Path("var/workspaces/fil/resultat_1.csv"): "r.csv"}
+    )
+
+    attendu = tmp_path / "var/workspaces/fil/resultat_1.csv"
+    assert f"--volume={attendu}:/data/r.csv:ro" in command
