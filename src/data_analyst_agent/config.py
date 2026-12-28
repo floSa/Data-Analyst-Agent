@@ -274,6 +274,12 @@ class Settings(BaseSettings):
     # Un groupe retiré dans Keycloak reste valable au plus cette durée.
     oidc_session_timeout: float = 900.0
 
+    # --- Suivi des questions dans Langfuse, en option (suivi.py) ---
+    # Les trois ensemble, ou aucun. Vides : rien ne part.
+    langfuse_url: str = ""
+    langfuse_public_key: str = ""
+    langfuse_secret_key: str = Field(default="", repr=False)
+
     # --- Mandataires de confiance (terminaison TLS devant l'application) ---
     # Les réseaux depuis lesquels `X-Forwarded-For` et `X-Forwarded-Proto` sont
     # crus. VIDE par défaut, et ce défaut est le sûr : ces en-têtes sont posés
@@ -355,6 +361,14 @@ class Settings(BaseSettings):
         if manquants and len(manquants) <= len(champs):
             noms = ", ".join(f"DAA_{c.upper()}" for c in manquants)
             raise ValueError(f"connexion commune incomplète, il manque : {noms}")
+        return self
+
+    @model_validator(mode="after")
+    def _suivi_complet(self) -> "Settings":
+        """Un suivi à moitié réglé ne démarre pas : il perdrait toutes les traces."""
+        champs = ("langfuse_url", "langfuse_public_key", "langfuse_secret_key")
+        if len({bool(getattr(self, c)) for c in champs}) > 1:
+            raise ValueError("suivi incomplet : " + ", ".join(f"DAA_{c.upper()}" for c in champs))
         return self
 
     @model_validator(mode="after")
