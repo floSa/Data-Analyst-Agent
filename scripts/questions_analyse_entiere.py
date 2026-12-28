@@ -162,9 +162,7 @@ def decider(dossier: Path) -> None:
     )
     debordes = sum(a_deborde(r) for p in (1, 2) for r in releves["B", p].values())
     da, db = (median(r["secondes"] for p in (1, 2) for r in releves[v, p].values()) for v in "AB")
-    print(
-        f"\nTouchées par la coupe avec A : {touches_a} grosse(s) sur 7 (il en faut 5)"
-    )
+    print(f"\nTouchées par la coupe avec A : {touches_a} grosse(s) sur 7 (il en faut 5)")
     print(f"Justes au moins bon passage : A {a}, B {b} sur 10 (il en faut 4 de plus)")
     print(f"Touchées par la coupe avec B : {touches_b} réponse(s) sur 20 (il en faut 0)")
     print(f"Témoins perdus : {perdus} (il en faut 0)")

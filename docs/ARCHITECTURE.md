@@ -275,7 +275,7 @@ Un alias du SQL reprend un mot de la question que ni le schéma ni le dictionnai
 
 - `agent.py` : le LLM reçoit la question, les fichiers montés sous `/data/` et leur schéma, et écrit du Python (pandas, scipy, statsmodels, prince, matplotlib).
 - Le code s'exécute dans le bac à sable ; une erreur est renvoyée au modèle, jusqu'à `analysis_max_attempts` essais.
-- Une source SQL est d'abord matérialisée en CSV, table par table, dans la limite de `analysis_table_max_rows`. Une table coupée est signalée au code et à l'utilisateur.
+- Une source SQL est d'abord matérialisée en CSV, table par table, dans la limite de `analysis_table_max_rows`, ou de `analysis_duckdb_max_rows` pour une base DuckDB, qui écrit le fichier elle-même. Un fichier CSV ou Excel analysé seul est monté tel quel, sans plafond. Une table coupée est signalée au code et à l'utilisateur.
 - Les figures reviennent en PNG par le protocole MIME du noyau Jupyter.
 
 | Module | Rôle |
@@ -498,7 +498,8 @@ Tous les réglages passent par variable d'environnement ou `.env`. `Settings` (p
 | `DAA_RETRIEVAL_REQUEST_LIMIT` | `10` | Appels maximaux de l'agent SQL |
 | `DAA_SYSTEME_REQUEST_LIMIT` | `6` | Appels maximaux de l'agent système |
 | `DAA_ANALYSIS_MAX_ATTEMPTS` | `3` | Essais maximaux d'une analyse |
-| `DAA_ANALYSIS_TABLE_MAX_ROWS` | `10000` | Lignes matérialisées par table pour l'analyse par code Python ; au-delà, la coupe est signalée |
+| `DAA_ANALYSIS_TABLE_MAX_ROWS` | `200000` | Lignes recopiées par table (Postgres, ou fichier croisé) pour l'analyse par code Python ; au-delà, la coupe est signalée |
+| `DAA_ANALYSIS_DUCKDB_MAX_ROWS` | `600000` | Même limite pour une base DuckDB |
 | `DAA_CROSSING_TABLE_MAX_ROWS` | `200000` | Lignes recopiées par table dans un croisement SQL (une base DuckDB est lue sur place, sans limite) ; au-delà, la coupe est signalée |
 | `DAA_MODELS_REGISTRY_PATH` | `models/registry.yaml` | Registre des modèles |
 | `DAA_RELEVE_DELAI` | `10.0` s | Délai du relevé d'une source (`0` : sans délai) |
@@ -583,11 +584,30 @@ Liste destinée à l'utilisateur : [LIVRAISON.md](LIVRAISON.md#3-les-limites-con
 
   **Seuils fixés avant de coder.** Au plus 3 s et 150 Mio de plus pour ouvrir le plus gros croisement de démonstration ; au plafond, 5 s et 300 Mio par table (mesuré : 3,5 s et 224 Mio à 200 000 lignes ; 9 s et 560 Mio à 500 000, trop avec trois questions de front).
 
-  **Reste coupé.** Une table recopiée de plus de 200 000 lignes, avec l'avertissement avant le chiffre ; et le chemin d'analyse par code Python (fichiers CSV), toujours à 10 000 lignes.
+  **Reste coupé.** Une table recopiée de plus de 200 000 lignes, avec l'avertissement avant le chiffre.
+- **Table coupée dans une analyse Python.** Jusqu'au 28 décembre 2026, le code recevait au plus 10 000 lignes par table. Mesures sans modèle, avec le vrai bac à sable (1 Gio, un cœur, 30 s) :
+
+  | Table | Lignes | Préparer le fichier | Mémoire de l'application | Fichier | Mémoire du code Python | Trier et regrouper |
+  |---|---:|---:|---:|---:|---:|---:|
+  | `sessions` (Postgres) | 10 000 | 0,6 s | 34 Mio | 0,6 Mio | 161 Mio | 0,0 s |
+  | `sessions`, entière | 48 000 | 0,8 s | 64 Mio | 2,9 Mio | 174 Mio | 0,1 s |
+  | `releves_puissance` (DuckDB) | 10 000 | 0,1 s | 24 Mio | 0,4 Mio | 161 Mio | 0,0 s |
+  | `releves_puissance` | 200 000 | 0,7 s | 145 Mio | 7,7 Mio | 181 Mio | 0,1 s |
+  | `releves_puissance`, entière | 547 200 | 2,3 s | 378 Mio | 21,6 Mio | 210 Mio | 0,2 s |
+  | table d'essai, 10 colonnes, Postgres | 200 000 | 3,4 s | 298 Mio | 18 Mio | 225 Mio | 0,4 s |
+  | la même | 500 000 | 8,7 s | 746 Mio | 45 Mio | 321 Mio | 1,2 s |
+  | la même, écrite par DuckDB | 600 000 | 0,2 s | 153 Mio | 54 Mio | 357 Mio | 0,9 s |
+  | la même, écrite par DuckDB | 1 000 000 | 0,2 s | 274 Mio | 90 Mio | 487 Mio | 1,8 s |
+
+  Les lignes `releves_puissance` sont mesurées par recopie, comme avant la correction. Un calcul ligne à ligne (`apply`) prend 3 s à 600 000 lignes ; à un million il n'a pas fini en 30 s, et à deux millions la lecture seule non plus.
+
+  **Choix.** La coupe protégeait surtout la mémoire de l'application, qui recopie les lignes une à une ; le bac à sable en acceptait bien plus. Les seuils sont ceux du croisement, 5 s et 300 Mio par table au plafond : 200 000 lignes recopiées. Une base DuckDB écrit son fichier CSV sans passer par cette recopie ; c'est alors le bac à sable qui limite, à 600 000 lignes. La limite part dans la requête : le pilote Postgres rapatriait sinon toute la table. Le CSV est gardé : un format plus léger changerait la consigne donnée au modèle, pour un gain inutile à cette taille.
+
+  **Reste.** Au-delà du plafond, l'avertissement ouvre la réponse. Toutes les tables de la source sont préparées, même celles que le code n'ouvre pas. Un code qui dépasse la mémoire du bac à sable est arrêté et ne rend aucun chiffre. Mesure avec un modèle : [analyse-entiere-2026-12-28](mesures/analyse-entiere-2026-12-28/LISEZMOI.md).
 - **Contexte conversationnel limité au tour précédent.** `ConversationContext` est reconstruit à chaque tour ; la transcription n'est pas renvoyée au modèle. Les résultats, eux, restent disponibles pour toute la conversation (§4.12).
 - **Budget de tokens.** Seul le prompt du planificateur est budgété ; les autres agents sont bornés par leur nombre d'appels. Un débordement chez eux n'est constaté qu'au retour du serveur.
 - **Stockage local.** Une conversation est un dossier sur le disque de l'instance ; ni purge ni quota. À externaliser pour plusieurs instances.
-- **Prédiction en lot** limitée à `DAA_RETRIEVAL_MAX_ROWS` lignes, avec signalement.
+- **Prédiction en lot** limitée à `DAA_RETRIEVAL_MAX_ROWS` lignes. Un lot coupé, ou tiré d'un tableau de la conversation déjà partiel, est annoncé partiel en tête de réponse.
 - **Registre maison** ; évolution prévue vers MLflow, même interface.
 - **Mémoire d'usage des outils** : retenir les appels d'outils réussis et les proposer sur des questions voisines ([historique/spike-vanna.md](historique/spike-vanna.md) §5.1).
 - **Bac à sable en production** : prévoir un miroir PyPI local ; l'image est figée et rien ne s'installe à l'exécution.
