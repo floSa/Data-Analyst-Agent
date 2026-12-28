@@ -138,11 +138,11 @@ Relevés et sortie complète de `comparer` : `docs/mesures/modeles-2026-12-27/`.
 | Qwen3.8-27B | 58, 56 | 2, 3 | 13 / 1 | 18,2 Go |
 | Gemma 4 26B-A4B, en local | 57, 57 | 3, 3 | 13 / 1 | 18,2 Go |
 | Qwen4-35B-A3B | 57, 57 | 3, 3 | 13 / 2 | 21,7 Go |
-| Nemotron 3.5 Lightning | 48, à faire | 9 | 8 / 8, provisoire | 20,0 Go |
+| Nemotron 3.5 Lightning | 48, 47 | 9, 11 | 10 / 8 | 20,0 Go |
 | DeepSeek V4.1 Flash, repère | 59, 59 | 1, 1 | 14 / 0 | ne tient pas |
 
 **Est-ce le petit modèle ? Oui, surtout.** Pour cinq candidats l'écart est démontré, et ils réparent 77 à
-81 % de ce que le petit manque. Nemotron, sur un seul passage, ne fait pas mieux que le petit.
+81 % de ce que le petit manque. Nemotron ne fait pas mieux que le petit (second passage le 28 décembre, `comparaison-nemotron.txt`).
 
 **Choix par carte.** 8, 12 et 16 Go : le petit, seul de la liste à y tenir. 24 Go : le test du signe ne
 sépare aucun des cinq ; la règle retient alors le moins gourmand, Muse Glimmer 1.5. C'est un choix sur
