@@ -11,6 +11,7 @@
 #   bash scripts/mesurer_modeles.sh leger 1 2         le léger : ces passages, avec la répartition retenue
 #   bash scripts/mesurer_modeles.sh fin        révoque la clé, supprime la base d'essai
 # POIDS=leger : le fichier UD-IQ4_XS au lieu du Q4_K_M, pour « charger ».
+# DETAIL=1 : journal complet du moteur (couches et tampons sur la carte).
 # COUCHES : couches dont les experts restent en mémoire vive (30 en tout).
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -130,7 +131,7 @@ charger)
         -p 127.0.0.1:18096:8080 -v "$MODELES:/models:ro" --entrypoint /app/llama-server "$IMAGE" \
         --host 0.0.0.0 --port 8080 -ngl 99 -m "/models/$FICHIER" --alias "$ALIAS" \
         --n-cpu-moe "${COUCHES:-14}" --load-mode dio --threads 4 -np 1 -c 16384 -ub 512 \
-        -ctk q8_0 -ctv q8_0 -fa on --jinja --cache-ram 1024 >/dev/null
+        -ctk q8_0 -ctv q8_0 -fa on --jinja --cache-ram 1024 ${DETAIL:+-lv 4} >/dev/null
     until curl -fs -m 2 http://127.0.0.1:18096/health >/dev/null 2>&1; do
         docker ps -q --filter "name=^$GROS$" | grep -q . || { docker logs --tail 15 "$GROS"; exit 1; }
         sleep 1
@@ -150,5 +151,5 @@ remettre)
 fin)
     "$CLE" revoquer "$NOM_CLE"; rm -f var/cle.env
     docker rm -fv "$BASE" >/dev/null ;;
-*) sed -n '2,15p' "$0"; exit 2 ;;
+*) sed -n '2,16p' "$0"; exit 2 ;;
 esac
