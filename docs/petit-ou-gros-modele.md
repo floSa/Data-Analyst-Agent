@@ -166,6 +166,33 @@ des 16 384 prévus en local.
 compressé qui y tournerait. Des questions dont la bonne réponse est « absent », ou qui demandent deux
 sources.
 
+## Gemma 4 26B en version plus légère : règle écrite avant toute mesure
+
+28 décembre 2026. Même modèle, fichier plus compressé : `gemma-4-26B-A4B-it-UD-IQ4_XS.gguf` (13,6 Go,
+unsloth), contre `gemma-4-26B-A4B-it-Q4_K_M.gguf` (16,8 Go) mesuré la veille. Fiche : `gemma-26b-leger`.
+But : une carte de 16 Go. Le gros fichier y laisse les experts d'au moins 12 couches sur 30 en mémoire vive.
+
+**Mesure.** Les mêmes 60 questions, deux passages, une question à la fois, mêmes réglages, même moteur,
+même code d'agent (`979293b`), contexte de 16 384. `chat` est déchargé, `embed` et `rerank` restent.
+Les passages du gros fichier ne sont pas refaits.
+
+**Justesse gardée** si les deux conditions sont vraies :
+- le moins bon des deux passages fait au moins 55 justes sur 60 ;
+- 3 questions au plus sont perdues aux deux passages, c'est-à-dire justes deux fois avec le gros
+  fichier et jamais avec le léger.
+
+**Vitesse utile** si le temps médian par question baisse d'un tiers au moins. Le plus lent des deux
+passages du léger est comparé au plus rapide du gros (23,65 s ; l'autre fait 24,55 s) : 15,8 s au plus.
+
+**La règle est tenue** si la justesse est gardée et la vitesse utile. Un passage incomplet ne donne pas
+de verdict. Les scores se lisent sur 60, au moins bon passage, jamais additionnés.
+
+**Place sur la carte.** Essai d'abord avec toutes les couches sur la carte (`--n-cpu-moe 0`). Sous WSL, un
+modèle trop gros peut se charger quand même en débordant dans la mémoire du PC : il est dit « en entier
+sur la carte » seulement si le journal du moteur le montre et si la vitesse ne s'effondre pas. Sinon, la
+répartition est choisie avant les 60 questions, sur une même requête hors tirage, d'après la vitesse seule,
+jamais d'après les réponses. Elle est ensuite la même pour les deux passages.
+
 ## Rejouer
 
 `scripts/mesurer_modeles.sh`. `scripts/mesure_modeles.py etat` dit où en est chaque modèle et la
