@@ -312,8 +312,9 @@ function nouvelleConversation() {
 document.getElementById("nouvelle").addEventListener("click", nouvelleConversation);
 
 document.getElementById("deconnexion").addEventListener("click", async () => {
-  await appel("/logout", {method: "POST"});
-  location.href = "/login";
+  const reponse = await appel("/logout", {method: "POST"});
+  // Compte commun : finir la déconnexion chez Keycloak. Sinon, la page de connexion.
+  location.href = reponse.status === 200 ? (await reponse.json()).suite : "/login";
 });
 
 formulaire.addEventListener("submit", async (event) => {

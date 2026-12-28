@@ -21,6 +21,7 @@ TEMPLATES_DIR = Path(__file__).parent / "templates"
 
 CHAT = "chat.html"
 LOGIN = "login.html"
+LOGIN_COMMUN = "login_commun.html"
 
 
 @lru_cache

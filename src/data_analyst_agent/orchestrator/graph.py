@@ -7,6 +7,7 @@ tomber le graphe (CADRAGE §4).
 
 from __future__ import annotations
 
+import copy
 import json
 import logging
 import operator
@@ -308,6 +309,9 @@ class ChatAnswer(BaseModel):
     # fil et à repasser au prochain ``ask()`` — comme ``pending``.
     source_de_travail: str | None = None
     conversation_id: str | None = None  # renseigné par l'API
+    # Les sources dont ce tour a pu montrer quelque chose, à retenir avec le fil :
+    # si le droit sur l'une d'elles est retiré, le fil se ferme. Interne à l'API.
+    sources_vues: list[str] = Field(default_factory=list, exclude=True)
 
 
 class SourceDuCatalogue(BaseModel):
@@ -398,11 +402,55 @@ class Orchestrator:
             registry if registry is not None else Registry.load(self.settings.models_registry_path)
         )
         self._sandbox_override = sandbox
+        self._vues: dict[frozenset[str], Orchestrator] = {}
         # plafond de ce qu'un tour réinjecte dans le contexte du modèle
         self.limits = ContextLimits.from_settings(self.settings)
         self.graph = self._build_graph()
 
     # -- API ----------------------------------------------------------------
+
+    def pour(self, permises: frozenset[str]) -> Orchestrator:
+        """Le même orchestrateur, dont le catalogue ne contient QUE ces sources.
+
+        Le filtre est là et nulle part ailleurs : inventaire, planificateur, SQL,
+        croisement, analyse et prédiction lisent tous ``self.catalog``. Une source
+        interdite n'est donc pas refusée, elle n'existe pas — et la nommer donne la
+        même réponse que nommer une source inventée.
+        """
+        sources = [s for s in self.catalog.sources if s.name in permises]
+        cle = frozenset(s.name for s in sources)
+        if cle not in self._vues:
+            vue = copy.copy(self)
+            vue.catalog = Catalog(sources=sources)
+            vue.releves = RelevesDuCatalogue(
+                vue.catalog, ReglagesDuReleve.from_settings(self.settings)
+            )
+            vue._vues = {}
+            # Reconstruit : les nœuds du graphe sont des méthodes liées à l'objet.
+            vue.graph = vue._build_graph()
+            self._vues[cle] = vue
+        return self._vues[cle]
+
+    def _sources_vues(self, state: OrchestratorState) -> list[str]:
+        """Les sources dont ce tour a pu montrer quelque chose, large exprès.
+
+        Celles que le plan désigne, celle qu'il lie au fil, et celles que la réponse nomme.
+        Une réponse donnée sans plan (le système, une précision demandée) et qui n'en
+        nomme aucune compte pour toutes : elle a pu décrire un schéma sans dire lequel.
+        """
+        plan = state.get("plan")
+        vues = [
+            source
+            for texte in (
+                plan.source if plan is not None else None,
+                state.get("source_out"),
+                state.get("answer"),
+            )
+            for source in introspection.sources_nommees(texte or "", self.catalog)
+        ]
+        if not vues and (plan is None or state.get("clarification")):
+            vues = self.catalog.sources
+        return [s.name for s in vues]
 
     @property
     def model(self) -> Model:
@@ -483,6 +531,7 @@ class Orchestrator:
             trace=state.get("trace", []),
             pending=self._pending_retenu(state, pending),
             source_de_travail=self._source_retenue(state, source_de_travail),
+            sources_vues=self._sources_vues(state),
         )
 
     def inventaire_des_sources(self) -> list[SourceDuCatalogue]:

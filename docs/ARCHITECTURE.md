@@ -327,6 +327,7 @@ docker build -t data-analyst-agent-sandbox:0.1 src/data_analyst_agent/sandbox/im
 | `sessions.py` | Sessions côté serveur ; le navigateur ne reçoit qu'un identifiant opaque. Échéances d'inactivité et absolue. |
 | `throttle.py`, `rate_limit.py` | Verrouillage après échecs de connexion (par compte et par adresse), débit de `POST /chat` par compte. |
 | `current_user.py` | Résolution de la session en compte. |
+| `oidc.py`, `droits.py` | En option : connexion par Keycloak, et sources permises par groupe. `Orchestrator.pour()` applique le filtre au catalogue. [Mise en service](EXPLOITATION.md#brancher-un-compte-commun). |
 
 ### 4.9 `prompts/` — les prompts système, hors du code
 
@@ -541,6 +542,10 @@ Règles de rédaction : [rediger-un-dictionnaire-de-source.md](rediger-un-dictio
 | `DAA_SESSION_ABSOLUTE_TIMEOUT` | `43200.0` s | Durée maximale d'une session |
 | `DAA_LOGIN_MAX_FAILURES` | `5` | Échecs avant verrouillage, par compte et par adresse |
 | `DAA_LOGIN_LOCKOUT_SECONDS` | `300.0` s | Durée du verrouillage |
+| `DAA_OIDC_ISSUER`, `DAA_OIDC_CLIENT_ID`, `DAA_OIDC_CLIENT_SECRET`, `DAA_OIDC_PUBLIC_URL` | vides | Compte commun Keycloak ; vides : comptes locaux |
+| `DAA_SOURCE_RIGHTS_PATH` | vide | Droits par source, exigé avec le compte commun |
+| `DAA_OIDC_INTERNAL_URL` | vide | Adresse de l'émetteur vue du serveur, si elle diffère |
+| `DAA_OIDC_SESSION_TIMEOUT` | `900.0` s | Durée d'une session du compte commun |
 
 ### Surface HTTP exposée et débit
 

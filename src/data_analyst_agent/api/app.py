@@ -17,6 +17,11 @@ magasin qui verrait plus loin. Le fil d'un autre compte répond donc **404 et no
 Cela vaut aussi pour le ``conversation_id`` que ``POST /chat`` accepte du client :
 il ne désigne jamais que le dossier de l'appelant.
 
+**Avec le compte commun** (Keycloak, en option), chacun n'a en plus que les
+sources permises à ses groupes : la personne reçoit un orchestrateur dont le
+catalogue est déjà filtré (``Orchestrator.pour``), et un fil qui a montré une
+source devenue interdite répond 404 lui aussi.
+
 **La surface est réduite au strict nécessaire** : la documentation interactive
 (``/docs``, ``/redoc``, ``/openapi.json``) est éteinte par défaut, le corps des
 requêtes et la longueur d'une question sont bornés, et ``POST /chat`` — qui
@@ -32,6 +37,7 @@ Lancement : uv run uvicorn data_analyst_agent.api.app:app
 
 from __future__ import annotations
 
+import base64
 import logging
 import secrets
 from collections.abc import Callable
@@ -48,8 +54,10 @@ from data_analyst_agent.api.forwarded import (
     reseaux_de_confiance,
     schema_client,
 )
+from data_analyst_agent.auth import oidc
 from data_analyst_agent.auth.accounts import AccountStore, normalize_login
 from data_analyst_agent.auth.current_user import CurrentUser, current_user
+from data_analyst_agent.auth.droits import DroitsIllisiblesError, sources_permises
 from data_analyst_agent.auth.rate_limit import RateLimiter
 from data_analyst_agent.auth.sessions import TOKEN_BYTES, Session, SessionStore
 from data_analyst_agent.auth.throttle import LoginThrottle
@@ -57,6 +65,7 @@ from data_analyst_agent.config import Settings, get_settings
 from data_analyst_agent.orchestrator.context_budget import ContextLimits
 from data_analyst_agent.orchestrator.conversations import (
     Conversation,
+    ConversationFermeeError,
     ConversationStore,
     ConversationSummary,
 )
@@ -68,6 +77,10 @@ logger = logging.getLogger("data_analyst_agent.api")
 # Les seules routes atteignables sans session. `/health` parce qu'une sonde n'en
 # a pas ; `/login` parce qu'il faut bien une porte pour en obtenir une.
 ROUTES_OUVERTES = frozenset({"/health", "/login"})
+
+# Celles que la connexion commune ajoute : partir vers Keycloak, et en revenir.
+DEPART_COMMUN = "/login/commun"
+COOKIE_DEPART = "daa_depart"
 
 # Les méthodes qui modifient l'état sont celles que le CSRF vise : le cookie de
 # session part tout seul sur une requête déclenchée par un autre site, ce que
@@ -82,6 +95,7 @@ EN_TETE_CSRF = "X-CSRF-Token"
 ECHEC_CONNEXION = "Identifiants invalides."
 ECHEC_VERROUILLE = "Trop de tentatives. Réessayez dans quelques minutes."
 ECHEC_FORMULAIRE = "Formulaire expiré. Recommencez."
+ECHEC_DROITS = "Les droits sur les sources sont illisibles : accès fermé."
 SOURCE_INCONNUE = "source inconnue"
 # Un artefact introuvable, ÉVINCÉ ou appartenant à quelqu'un d'autre : le
 # même 404 et le même mot, parce qu'un message différent par cas dirait à un
@@ -223,6 +237,12 @@ def create_app(
     # alors même que /docs a disparu. (`/docs/oauth2-redirect`, lui, ne vit que
     # tant que `docs_url` existe.)
     documentee = reglages.api_docs_enabled
+    # Compte commun ou comptes locaux : jamais les deux (cf. auth/oidc.py).
+    compte_commun = bool(reglages.oidc_issuer)
+    routes_ouvertes = ROUTES_OUVERTES | ({DEPART_COMMUN, oidc.RETOUR} if compte_commun else set())
+    duree_de_session = reglages.session_absolute_timeout
+    if compte_commun:
+        duree_de_session = min(duree_de_session, reglages.oidc_session_timeout)
     app = FastAPI(
         title="data-analyst-agent",
         version=data_analyst_agent.__version__,
@@ -238,7 +258,7 @@ def create_app(
     app.state.sessions = SessionStore(
         reglages.auth_state_dir,
         reglages.session_idle_timeout,
-        reglages.session_absolute_timeout,
+        duree_de_session,
     )
     app.state.throttle = LoginThrottle(
         reglages.auth_state_dir,
@@ -259,10 +279,13 @@ def create_app(
     app.state.exposition_signalee = False
     _annoncer_lexposition(reglages, app.state.trusted_proxies)
 
-    def get_orchestrator() -> Orchestrator:
+    def get_orchestrator(utilisateur: CurrentUser) -> Orchestrator:
+        """L'orchestrateur, réduit aux sources de cette personne."""
         if app.state.orchestrator is None:
             app.state.orchestrator = app.state.orchestrator_factory()
-        return app.state.orchestrator
+        if not compte_commun:
+            return app.state.orchestrator
+        return app.state.orchestrator.pour(utilisateur.sources or frozenset())
 
     def store(utilisateur: CurrentUser) -> ConversationStore:
         """Le magasin DE cet utilisateur — il n'en existe pas d'autre sorte.
@@ -274,7 +297,8 @@ def create_app(
         vivent sur disque : elles survivent au rechargement de la page comme au
         redémarrage du serveur.
         """
-        return ConversationStore(reglages.workspace_dir, utilisateur.login)
+        permises = (utilisateur.sources or frozenset()) if compte_commun else None
+        return ConversationStore(reglages.workspace_dir, utilisateur.login, permises)
 
     # -- cookies --------------------------------------------------------------
 
@@ -293,7 +317,7 @@ def create_app(
             samesite="lax",
             path="/",
             secure=reglages.session_cookie_secure,
-            max_age=int(reglages.session_absolute_timeout),
+            max_age=int(duree_de_session),
         )
 
     def avertir_si_cookie_secure_en_clair(request: Request) -> None:
@@ -341,7 +365,7 @@ def create_app(
             samesite="lax",
             path="/",
             secure=reglages.session_cookie_secure,
-            max_age=int(reglages.session_absolute_timeout),
+            max_age=int(duree_de_session),
         )
         poser_cookie_csrf(reponse, session.csrf_token)
 
@@ -350,6 +374,19 @@ def create_app(
     def csrf_valide(request: Request, session: Session) -> bool:
         fourni = request.headers.get(EN_TETE_CSRF, "")
         return bool(fourni) and secrets.compare_digest(fourni, session.csrf_token)
+
+    def session_ouverte(request: Request) -> Session | None:
+        """La session du navigateur, si elle vient du mode de connexion en service."""
+        session = app.state.sessions.resolve(request.cookies.get(reglages.session_cookie_name))
+        ok = session is not None and session.emetteur == reglages.oidc_issuer
+        return session if ok else None
+
+    def personne(session: Session) -> CurrentUser:
+        """Qui est là, et ce qu'il a le droit de voir MAINTENANT."""
+        if not compte_commun:
+            return CurrentUser(login=session.login)
+        permises = sources_permises(reglages.source_rights_path, session.groupes)
+        return CurrentUser(login=session.login, nom=session.nom, sources=permises)
 
     def refuser(request: Request) -> Response:
         """401 pour l'API, page de connexion pour la navigation.
@@ -365,17 +402,26 @@ def create_app(
 
     @app.middleware("http")
     async def exiger_une_session(request: Request, call_next):
-        if request.url.path in ROUTES_OUVERTES:
+        if request.url.path in routes_ouvertes:
             return await call_next(request)
-        session = app.state.sessions.resolve(request.cookies.get(reglages.session_cookie_name))
+        session = session_ouverte(request)
         if session is None:
             return refuser(request)
         if request.method in METHODES_MUTANTES and not csrf_valide(request, session):
             return JSONResponse({"detail": "jeton anti-CSRF absent ou invalide"}, status_code=403)
         # Ce que lira `Depends(current_user)` : la garde est ici, en un seul
         # endroit, et une route ajoutée demain est protégée sans rien déclarer.
-        request.state.user = CurrentUser(login=session.login)
+        try:
+            request.state.user = personne(session)
+        except DroitsIllisiblesError as exc:
+            logger.error("droits illisibles, tout est refusé : %s", exc)
+            return JSONResponse({"detail": ECHEC_DROITS}, status_code=503)
         return await call_next(request)
+
+    @app.exception_handler(ConversationFermeeError)
+    def fil_ferme(request: Request, exc: ConversationFermeeError) -> Response:
+        """La même réponse que pour un fil qui n'existe pas."""
+        return JSONResponse({"detail": "conversation inconnue"}, status_code=404)
 
     @app.middleware("http")
     async def borner_le_corps(request: Request, call_next):
@@ -405,6 +451,9 @@ def create_app(
         jeton : c'est un double envoi (cookie + champ caché), qu'un site tiers
         ne peut pas reproduire puisqu'il ne lit pas le cookie.
         """
+        if compte_commun:
+            page = pages.render(pages.LOGIN_COMMUN, depart=DEPART_COMMUN, erreur=message)
+            return HTMLResponse(page, status_code=code, headers={"Cache-Control": "no-store"})
         jeton = secrets.token_urlsafe(TOKEN_BYTES)
         reponse = HTMLResponse(
             pages.render(pages.LOGIN, csrf=jeton, erreur=message), status_code=code
@@ -417,7 +466,7 @@ def create_app(
     @app.get("/login", response_class=HTMLResponse)
     def afficher_connexion(request: Request) -> Response:
         avertir_si_cookie_secure_en_clair(request)
-        deja = app.state.sessions.resolve(request.cookies.get(reglages.session_cookie_name))
+        deja = session_ouverte(request)
         return RedirectResponse("/", status_code=302) if deja else page_de_connexion()
 
     @app.post("/login")
@@ -427,6 +476,9 @@ def create_app(
         motdepasse: Annotated[str, Form()],
         csrf: Annotated[str, Form()] = "",
     ) -> Response:
+        if compte_commun:
+            # Les comptes locaux ne sont pas une seconde porte : ils n'ont pas de groupes.
+            raise HTTPException(status_code=404)
         adresse = adresse_client(request, app.state.trusted_proxies)
         # Forme canonique dès la porte : sans ça, l'anti-force brute compterait
         # `alice`, `Alice` et ` alice ` sur trois compteurs distincts, et le
@@ -452,6 +504,53 @@ def create_app(
         poser_cookies_de_session(reponse, jeton, session)
         return reponse
 
+    @app.get(DEPART_COMMUN)
+    def partir_se_connecter() -> Response:
+        """Envoie vers Keycloak, et retient dans le navigateur de quoi reconnaître le retour."""
+        if not compte_commun:
+            raise HTTPException(status_code=404)
+        adresse, depart = oidc.preparer(reglages)
+        reponse = RedirectResponse(adresse, status_code=302, headers={"Cache-Control": "no-store"})
+        reponse.set_cookie(
+            COOKIE_DEPART,
+            base64.urlsafe_b64encode(depart.model_dump_json().encode()).decode(),
+            httponly=True,
+            samesite="lax",  # le retour est une navigation : `strict` retiendrait le cookie
+            path=oidc.RETOUR,
+            secure=reglages.session_cookie_secure,
+            max_age=600,
+        )
+        return reponse
+
+    @app.get(oidc.RETOUR)
+    def revenir_connecte(request: Request, state: str = "", code: str = "") -> Response:
+        """Le retour de Keycloak : vérifie tout, puis ouvre une session de l'application."""
+        if not compte_commun:
+            raise HTTPException(status_code=404)
+        try:
+            depart = oidc.Depart.model_validate_json(
+                base64.urlsafe_b64decode(request.cookies.get(COOKIE_DEPART, ""))
+            )
+            if not secrets.compare_digest(state.encode(), depart.state.encode()) or not code:
+                raise oidc.ConnexionRefuseeError(400, ECHEC_FORMULAIRE)
+            identite = oidc.terminer(reglages, code, depart)
+        except ValueError:  # cookie absent, illisible ou incomplet
+            reponse = page_de_connexion(ECHEC_FORMULAIRE, 400)
+        except oidc.ConnexionRefuseeError as refus:
+            reponse = page_de_connexion(str(refus), refus.code)
+        else:
+            app.state.sessions.revoke(request.cookies.get(reglages.session_cookie_name))
+            jeton, session = app.state.sessions.create(
+                identite.sub,
+                emetteur=reglages.oidc_issuer,
+                nom=identite.nom,
+                groupes=identite.groupes,
+            )
+            reponse = RedirectResponse("/", status_code=303)
+            poser_cookies_de_session(reponse, jeton, session)
+        reponse.delete_cookie(COOKIE_DEPART, path=oidc.RETOUR)
+        return reponse
+
     @app.post("/logout")
     def deconnexion(request: Request) -> Response:
         """Ferme la session côté SERVEUR, pas seulement dans le navigateur.
@@ -461,6 +560,9 @@ def create_app(
         """
         app.state.sessions.revoke(request.cookies.get(reglages.session_cookie_name))
         reponse = Response(status_code=204)
+        if compte_commun:
+            # La page y va ensuite : sinon Keycloak reconnecterait sans mot de passe.
+            reponse = JSONResponse({"suite": oidc.adresse_de_sortie(reglages)})
         reponse.delete_cookie(reglages.session_cookie_name, path="/")
         reponse.delete_cookie(reglages.csrf_cookie_name, path="/")
         return reponse
@@ -509,7 +611,7 @@ def create_app(
             magasin.load(request.conversation_id) if request.conversation_id is not None else None
         )
         conversation = existante or magasin.create(request.conversation_id)
-        answer = get_orchestrator().ask(
+        answer = get_orchestrator(utilisateur).ask(
             request.message,
             source=request.source,
             pending=conversation.pending,
@@ -534,12 +636,13 @@ def create_app(
             error=answer.error,
             pending=answer.pending,
             source_de_travail=answer.source_de_travail,
+            sources_vues=answer.sources_vues,
         )
         answer.conversation_id = conversation.id
         return answer
 
     @app.get("/sources", response_model=list[SourceDuCatalogue])
-    def lister_sources() -> list[SourceDuCatalogue]:
+    def lister_sources(utilisateur: Utilisateur) -> list[SourceDuCatalogue]:
         """Le catalogue déclaré, augmenté de ce qu'on LIT dans chaque source.
 
         Ce que l'indicateur de la page affiche, et ce sur quoi on choisit dans
@@ -547,11 +650,10 @@ def create_app(
         en cache, donc exactement ceux de l'inventaire proposé en conversation :
         deux inventaires qui divergeraient seraient pires qu'un seul.
 
-        Aucune donnée de conversation ici, donc rien à cloisonner : le
-        catalogue est le même pour tout le monde, et la session est exigée par
-        le middleware comme sur toute autre route.
+        Avec les comptes locaux, le catalogue est le même pour tout le monde.
+        Avec la connexion commune, chacun reçoit celui de ses groupes.
         """
-        return get_orchestrator().inventaire_des_sources()
+        return get_orchestrator(utilisateur).inventaire_des_sources()
 
     @app.get("/conversations", response_model=list[ConversationSummary])
     def lister_conversations(utilisateur: Utilisateur) -> list[ConversationSummary]:
@@ -582,7 +684,7 @@ def create_app(
         l'agent : relire un fil dont les réponses changent de données sans que
         rien ne le dise serait exactement ce que la bascule annoncée évite.
         """
-        orchestrateur = get_orchestrator()
+        orchestrateur = get_orchestrator(utilisateur)
         if requete.source and not orchestrateur.source_declaree(requete.source):
             raise HTTPException(status_code=404, detail=SOURCE_INCONNUE)
         magasin = store(utilisateur)
@@ -695,7 +797,9 @@ def create_app(
     @app.get("/", response_class=HTMLResponse)
     def index(utilisateur: Utilisateur) -> str:
         return pages.render(
-            pages.CHAT, login=utilisateur.login, cookie_csrf=reglages.csrf_cookie_name
+            pages.CHAT,
+            login=utilisateur.nom or utilisateur.login,
+            cookie_csrf=reglages.csrf_cookie_name,
         )
 
     return app
