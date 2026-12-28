@@ -1,9 +1,12 @@
 """Authentification : comptes locaux, sessions côté serveur, anti-force brute.
 
-L'application doit rester autonome — pas d'OIDC, pas d'annuaire, pas de service
-d'identité à déployer à côté. D'où un magasin de comptes adossé à un fichier
-(:mod:`.accounts`), des sessions opaques persistées sur disque
-(:mod:`.sessions`) et un verrouillage des tentatives (:mod:`.throttle`).
+L'application reste autonome par défaut : ni annuaire, ni service d'identité à
+déployer à côté. D'où un magasin de comptes adossé à un fichier (:mod:`.accounts`),
+des sessions opaques persistées sur disque (:mod:`.sessions`) et un verrouillage des
+tentatives (:mod:`.throttle`).
+
+Un compte commun (Keycloak) est possible en option (:mod:`.oidc`), avec des droits
+par source (:mod:`.droits`).
 """
 
 from data_analyst_agent.auth.accounts import Account, AccountError, AccountStore

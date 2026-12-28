@@ -1,0 +1,7 @@
+# Quels groupes voient quelle source, avec le compte commun
+# (docs/EXPLOITATION.md, « Brancher un compte commun »).
+# Une source absente d'ici n'est vue par personne. Les noms sont ceux du catalogue, les
+# groupes ceux de Keycloak, avec leur barre. Enregistrer suffit.
+[sources]
+ventes = ["/direction", "/commerce"]
+stocks = ["/tous"]

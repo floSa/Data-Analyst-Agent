@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Annotated
 
 from dotenv import dotenv_values
-from pydantic import field_validator, model_validator
+from pydantic import Field, field_validator, model_validator
 from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 # Nom du fichier d'environnement, relu à CHAQUE lecture (jamais figé dans un
@@ -259,6 +259,21 @@ class Settings(BaseSettings):
     login_max_failures: int = 5
     login_lockout_seconds: float = 300.0
 
+    # --- Compte commun, en option (Keycloak, OpenID Connect : cf. auth/oidc.py) ---
+    # VIDE = les comptes locaux ci-dessus, et rien d'autre. Renseigné = plus aucun
+    # compte local n'ouvre de session, et chacun ne voit que les sources permises
+    # à ses groupes par le fichier de droits (cf. auth/droits.py).
+    # Tout ou rien : un réglage oublié empêche le démarrage.
+    oidc_issuer: str = ""  # tel qu'écrit dans les jetons : https://…/realms/…
+    oidc_client_id: str = ""
+    oidc_client_secret: str = Field(default="", repr=False)
+    oidc_public_url: str = ""  # l'adresse de CETTE application, vue du navigateur
+    source_rights_path: Path | None = None
+    # Facultatif : l'adresse de l'émetteur vue du serveur, si elle diffère.
+    oidc_internal_url: str = ""
+    # Un groupe retiré dans Keycloak reste valable au plus cette durée.
+    oidc_session_timeout: float = 900.0
+
     # --- Mandataires de confiance (terminaison TLS devant l'application) ---
     # Les réseaux depuis lesquels `X-Forwarded-For` et `X-Forwarded-Proto` sont
     # crus. VIDE par défaut, et ce défaut est le sûr : ces en-têtes sont posés
@@ -331,6 +346,16 @@ class Settings(BaseSettings):
         if not isinstance(valeur, str):
             return valeur
         return [morceau.strip() for morceau in valeur.split(",") if morceau.strip()]
+
+    @model_validator(mode="after")
+    def _compte_commun_complet(self) -> "Settings":
+        """Une connexion commune à moitié réglée ne démarre pas : elle rouvrirait sans filtre."""
+        champs = ("oidc_issuer", "oidc_client_id", "oidc_client_secret", "oidc_public_url")
+        manquants = [c for c in (*champs, "source_rights_path") if not getattr(self, c)]
+        if manquants and len(manquants) <= len(champs):
+            noms = ", ".join(f"DAA_{c.upper()}" for c in manquants)
+            raise ValueError(f"connexion commune incomplète, il manque : {noms}")
+        return self
 
     @model_validator(mode="after")
     def _reprendre_le_plafond_deprecie(self) -> "Settings":
