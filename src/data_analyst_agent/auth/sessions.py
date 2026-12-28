@@ -25,7 +25,7 @@ import time
 from collections.abc import Callable
 from pathlib import Path
 
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 
 from data_analyst_agent.orchestrator.workspace import (
     make_private_dir,
@@ -53,6 +53,11 @@ class Session(BaseModel):
     csrf_token: str
     created_at: float
     last_seen_at: float
+    # Connexion commune seulement. ``emetteur`` dit qui a prouvé l'identité : une
+    # session ouverte sous un mode ne vaut rien sous l'autre.
+    emetteur: str = ""
+    nom: str = ""
+    groupes: list[str] = Field(default_factory=list)
 
 
 class SessionStore:
@@ -112,12 +117,15 @@ class SessionStore:
 
     # -- cycle de vie ---------------------------------------------------------
 
-    def create(self, login: str) -> tuple[str, Session]:
+    def create(self, login: str, **identite) -> tuple[str, Session]:
         """Ouvre une session et rend ``(jeton, session)``.
 
         Le jeton n'est rendu qu'ici : il n'est écrit nulle part et ne peut donc
         pas être relu du disque. Les sessions expirées sont purgées au passage —
         le fichier ne grandit pas indéfiniment.
+
+        ``identite`` porte les champs de la connexion commune : ``emetteur``,
+        ``nom`` et ``groupes``.
         """
         now = self.clock()
         token = secrets.token_urlsafe(TOKEN_BYTES)
@@ -126,6 +134,7 @@ class SessionStore:
             csrf_token=secrets.token_urlsafe(TOKEN_BYTES),
             created_at=now,
             last_seen_at=now,
+            **identite,
         )
         with resource_lock(self.path):
             sessions = self._vivantes(self._read(), now)

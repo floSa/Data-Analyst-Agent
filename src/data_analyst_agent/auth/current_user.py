@@ -14,13 +14,20 @@ oublierait de durcir.
 from __future__ import annotations
 
 from fastapi import HTTPException, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class CurrentUser(BaseModel):
-    """Qui fait la requête. ``login`` est la clé stable d'un compte."""
+    """Qui fait la requête. ``login`` est la clé stable d'un compte.
+
+    Avec la connexion commune, c'est l'identifiant ``sub`` du jeton, et ``sources``
+    porte les noms des sources permises. Avec les comptes locaux, ``sources`` vaut
+    ``None`` : rien à filtrer.
+    """
 
     login: str
+    nom: str = Field(default="", exclude=True)  # pour l'affichage seulement
+    sources: frozenset[str] | None = Field(default=None, exclude=True)
 
 
 def current_user(request: Request) -> CurrentUser:

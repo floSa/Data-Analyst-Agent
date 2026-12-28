@@ -46,6 +46,10 @@ from data_analyst_agent.sandbox.client import MimeOutput
 TITLE_MAX_CHARS = 60
 
 
+class ConversationFermeeError(RuntimeError):
+    """Le fil a montré une source que la personne n'a plus le droit de voir."""
+
+
 class ConversationOwnershipError(RuntimeError):
     """Un fil trouvé sous la racine d'un utilisateur appartient à un autre.
 
@@ -103,6 +107,13 @@ class Conversation(BaseModel):
     # continue de fonctionner comme avant, le planificateur choisissant à chaque
     # tour. C'est ce qui rend la migration inutile.
     source_de_travail: str = ""
+    # Les sources dont ce fil a pu montrer quelque chose. ``None`` = fil antérieur
+    # à ce champ : on ne sait pas, donc il reste fermé quand un filtre s'applique.
+    sources_vues: list[str] | None = None
+
+    def retenir(self, *sources: str) -> None:
+        if self.sources_vues is not None:
+            self.sources_vues = sorted({*self.sources_vues, *sources} - {""})
 
 
 class ConversationSummary(BaseModel):
@@ -126,7 +137,12 @@ class ConversationStore:
 
     TRANSCRIPT = "transcript.json"
 
-    def __init__(self, workspace_dir: Path, owner: str) -> None:
+    def __init__(
+        self, workspace_dir: Path, owner: str, sources: frozenset[str] | None = None
+    ) -> None:
+        # Les sources permises (``None`` = pas de filtre). Un fil qui en a montré
+        # une autre se comporte comme absent, jusqu'à ce que le droit revienne.
+        self.sources = sources
         self.workspace_dir = Path(workspace_dir)
         self.owner = owner
         # Racine de CET utilisateur : tout le reste en descend, y compris les
@@ -167,7 +183,14 @@ class ConversationStore:
         # voit pas — un dossier recopié à la main sous la mauvaise racine, une
         # sauvegarde restaurée au mauvais endroit, une migration à moitié faite.
         # Un fil au propriétaire inattendu est traité comme absent, donc 404.
-        return conversation if conversation.owner == self.owner else None
+        a_moi = conversation.owner == self.owner
+        return conversation if a_moi and self._lisible(conversation) else None
+
+    def _lisible(self, conversation: Conversation) -> bool:
+        if self.sources is None:
+            return True
+        vues = conversation.sources_vues
+        return vues is not None and self.sources.issuperset(vues)
 
     def load(self, conversation_id: str) -> Conversation | None:
         return self._read(self._transcript_path(conversation_id))
@@ -215,6 +238,9 @@ class ConversationStore:
                 f"le fil {conversation_id!r} présent sous la racine de {self.owner!r} "
                 f"appartient à {proprietaire!r} — refus d'écrire par-dessus"
             )
+        if proprietaire is not None and self.sources is not None:
+            # Présent et à moi, mais ``load`` ne l'a pas rendu : un droit manque.
+            raise ConversationFermeeError(conversation_id)
 
     # -- écriture -------------------------------------------------------------
 
@@ -252,7 +278,7 @@ class ConversationStore:
             if existante is not None:
                 return existante
             self._refuser_si_pas_a_moi(identifiant)
-            return self._save(Conversation(id=identifiant, owner=self.owner))
+            return self._save(Conversation(id=identifiant, owner=self.owner, sources_vues=[]))
 
     def record_turn(
         self,
@@ -263,6 +289,7 @@ class ConversationStore:
         error: str | None = None,
         pending: PendingInference | None = None,
         source_de_travail: str | None = None,
+        sources_vues: list[str] | None = None,
     ) -> Conversation:
         """Ajoute le tour (question + réponse) au fil et met à jour son état.
 
@@ -282,7 +309,10 @@ class ConversationStore:
             existante = self.load(conversation_id)
             if existante is None:
                 self._refuser_si_pas_a_moi(conversation_id)
-            conversation = existante or Conversation(id=conversation_id, owner=self.owner)
+            conversation = existante or Conversation(
+                id=conversation_id, owner=self.owner, sources_vues=[]
+            )
+            conversation.retenir(*(sources_vues or []), source_de_travail or "")
             if not conversation.messages:
                 conversation.title = _title_from(question)
             conversation.messages.append(Message(role="user", content=question))
@@ -322,6 +352,7 @@ class ConversationStore:
             if conversation is None:
                 return None
             conversation.source_de_travail = source
+            conversation.retenir(source)
             conversation.messages.append(Message(role="agent", content=annonce))
             conversation.updated_at = _now()
             return self._save(conversation)
