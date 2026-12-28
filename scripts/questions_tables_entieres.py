@@ -54,8 +54,8 @@ CROISEMENTS = (
         "energie-tech04",
         SANS_SOURCE,
         "En croisant exploitation et interventions, quelle énergie totale, en kWh, ont délivrée "
-        "les sessions des stations où le technicien TECH-04 est intervenu au moins une fois pour un "
-        "câble endommagé ?",
+        "les sessions des stations où le technicien TECH-04 est intervenu au moins une fois pour "
+        "un câble endommagé ?",
         "109 042,03 kWh (table coupée : 23 220,83)",
         (109_042.03,),
     ),
