@@ -546,6 +546,7 @@ Règles de rédaction : [rediger-un-dictionnaire-de-source.md](rediger-un-dictio
 | `DAA_SOURCE_RIGHTS_PATH` | vide | Droits par source, exigé avec le compte commun |
 | `DAA_OIDC_INTERNAL_URL` | vide | Adresse de l'émetteur vue du serveur, si elle diffère |
 | `DAA_OIDC_SESSION_TIMEOUT` | `900.0` s | Durée d'une session du compte commun |
+| `DAA_LANGFUSE_URL`, `DAA_LANGFUSE_PUBLIC_KEY`, `DAA_LANGFUSE_SECRET_KEY` | vides | Suivi des questions dans Langfuse ; vides : rien ne part |
 
 ### Surface HTTP exposée et débit
 
