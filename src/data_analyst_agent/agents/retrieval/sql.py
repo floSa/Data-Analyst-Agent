@@ -151,10 +151,27 @@ def normalize_value(value: Any) -> Any:
     return str(value)
 
 
+def _noms_uniques(columns: list[str]) -> list[str]:
+    """``nom, nom`` devient ``nom, nom_2`` : joindre deux tables rend souvent deux fois un nom.
+
+    Sans tenir compte de la casse, comme DuckDB, qui relira le tableau enregistré.
+    """
+    pris = {c.lower() for c in columns}
+    vus: set[str] = set()
+    uniques = []
+    for nom in columns:
+        unique, rang = nom, 2
+        while unique.lower() in vus or (unique != nom and unique.lower() in pris):
+            unique, rang = f"{nom}_{rang}", rang + 1
+        vus.add(unique.lower())
+        uniques.append(unique)
+    return uniques
+
+
 def build_result(columns: list[str], raw_rows: list, max_rows: int) -> QueryResult:
     truncated = len(raw_rows) > max_rows
     rows = [[normalize_value(v) for v in row] for row in raw_rows[:max_rows]]
-    return QueryResult(columns=columns, rows=rows, truncated=truncated)
+    return QueryResult(columns=_noms_uniques(columns), rows=rows, truncated=truncated)
 
 
 # --- valeurs d'une colonne à faible cardinalité --------------------------------
