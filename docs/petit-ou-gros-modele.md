@@ -1,5 +1,7 @@
 # Quel modèle pour l'agent, sur une carte de moins de 24 Go ?
 
+> Le résultat en une page, avec la carte de 16 Go et le nombre de personnes : [performances](performances.md). Ici, la règle et le détail.
+
 Deux questions : les réponses fausses viennent-elles du petit modèle (Qwen3.5-4B, en service), et
 quel modèle le remplacerait selon la carte ? Même agent, mêmes questions, mêmes sources : seul le
 modèle change, comme si l'on en branchait un autre dans l'application.

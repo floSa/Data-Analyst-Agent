@@ -1,0 +1,82 @@
+{
+ "1": [
+  {
+   "en_meme_temps": 1,
+   "arrivees_par_seconde": -1.0,
+   "requetes": 20,
+   "pannes": 0,
+   "duree_mediane_s": 10.7958,
+   "duree_95_s": 16.2962,
+   "duree_95_recomptee_s": 16.296,
+   "duree_max_s": 16.315,
+   "sous_30_s": 20,
+   "premier_mot_mediane_ms": 10795.8236,
+   "premier_mot_95_ms": 16296.2396,
+   "jetons_par_seconde_un_lecteur": null,
+   "jetons_par_seconde_total": 32.9995,
+   "requetes_par_seconde": 0.0886,
+   "jetons_lus": 21532.1,
+   "jetons_ecrits": 372.65
+  }
+ ],
+ "2": [
+  {
+   "en_meme_temps": 2,
+   "arrivees_par_seconde": -1.0,
+   "requetes": 20,
+   "pannes": 0,
+   "duree_mediane_s": 23.3085,
+   "duree_95_s": 33.2667,
+   "duree_95_recomptee_s": 33.267,
+   "duree_max_s": 35.588,
+   "sous_30_s": 18,
+   "premier_mot_mediane_ms": 23308.4851,
+   "premier_mot_95_ms": 33266.7402,
+   "jetons_par_seconde_un_lecteur": null,
+   "jetons_par_seconde_total": null,
+   "requetes_par_seconde": 0.0798,
+   "jetons_lus": null,
+   "jetons_ecrits": null
+  }
+ ],
+ "4": [
+  {
+   "en_meme_temps": 4,
+   "arrivees_par_seconde": -1.0,
+   "requetes": 20,
+   "pannes": 0,
+   "duree_mediane_s": 48.4574,
+   "duree_95_s": 60.5186,
+   "duree_95_recomptee_s": 60.519,
+   "duree_max_s": 65.363,
+   "sous_30_s": 0,
+   "premier_mot_mediane_ms": 48457.3697,
+   "premier_mot_95_ms": 60518.6316,
+   "jetons_par_seconde_un_lecteur": null,
+   "jetons_par_seconde_total": null,
+   "requetes_par_seconde": 0.0797,
+   "jetons_lus": null,
+   "jetons_ecrits": null
+  }
+ ],
+ "8": [
+  {
+   "en_meme_temps": 8,
+   "arrivees_par_seconde": -1.0,
+   "requetes": 20,
+   "pannes": 0,
+   "duree_mediane_s": 85.1389,
+   "duree_95_s": 105.3184,
+   "duree_95_recomptee_s": 105.318,
+   "duree_max_s": 106.296,
+   "sous_30_s": 0,
+   "premier_mot_mediane_ms": 85138.9343,
+   "premier_mot_95_ms": 105318.449,
+   "jetons_par_seconde_un_lecteur": null,
+   "jetons_par_seconde_total": null,
+   "requetes_par_seconde": 0.0837,
+   "jetons_lus": null,
+   "jetons_ecrits": null
+  }
+ ]
+}
