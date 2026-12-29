@@ -22,6 +22,25 @@ Données fictives. La démonstration complète tient en [treize questions](docs/
 - **Expliquer** une donnée, à partir du dictionnaire écrit pour la source.
 - **Prédire** avec un modèle de machine learning déclaré, en réclamant les valeurs qui manquent.
 
+## Quelle carte, quel modèle, quel résultat
+
+Mesuré sur une RTX 4060 Ti de 16 Go, avec 60 questions dont la réponse est connue. Il en fallait 54 justes.
+
+| Modèle | Justes sur 60 | Fausses sans avertir | Une réponse sur deux en | Personnes à la fois |
+|---|---:|---:|---:|---:|
+| **Gemma 4 26B légère, conseillé sur 16 Go** | **57** | 3 | 10,9 s | 1 |
+| Qwen3.5 4B, livré par défaut | 48 | 8 | 12,6 s | 1 |
+| Gemma 4 E4B | 43 | 14 | 8,3 s | 4 |
+
+Six modèles pour des cartes de 24 Go ont aussi été comparés : aucun ne dépasse 57. Autres cartes, limites, et commande pour recalculer ces chiffres : **[performances](docs/performances.md)**.
+
+## Reprendre ou auditer le projet
+
+1. **Comprendre** ce qu'il fait et comment : [architecture](docs/ARCHITECTURE.md).
+2. **Vérifier** ce qu'il vaut, par carte et par modèle : [performances](docs/performances.md), puis les [limites connues](docs/LIVRAISON.md#3-les-limites-connues).
+3. **L'installer** et le faire tourner : [installation](docs/INSTALLATION.md), [exploitation](docs/EXPLOITATION.md).
+4. **Le modifier** : [développement et tests](docs/DEVELOPPEMENT.md), [dette technique](docs/axes-amelioration.md).
+
 ## Comment il est construit
 
 ```mermaid
@@ -72,22 +91,6 @@ Comment les lire :
 - Toutes les données sont fictives. La carte graphique était partagée : aucun temps de réponse n'est publié.
 
 Règles, tableaux complets et essais écartés : [relevé de livraison](docs/releve-de-livraison.md).
-
-### Et avec un plus gros modèle ?
-
-Même agent, mêmes 60 questions, posées deux fois : le tableau donne le moins bon des deux passages. Seul le modèle change. Tous tiennent, compressés, sur une carte de moins de 24 Go.
-
-| Modèle | Justes sur 60 | Fausses sans avertissement | Mémoire calculée |
-|---|---:|---:|---:|
-| Qwen3.5-4B, livré par défaut | 46 | 10 | 4,0 Go |
-| Muse Glimmer 1.5 30B | 57 | 3 | 16,9 Go |
-| Inkling 2 Mini | 57 | 3 | 18,0 Go |
-| Qwen3.8-27B | 56 | 3 | 18,2 Go |
-| Gemma 4 26B-A4B | 57 | 3 | 18,2 Go |
-| Gemma 4 26B-A4B, plus compressé | 57 | 3 | 13,6 Go de fichier, mesuré en entier sur une carte de 16 Go |
-| Qwen4-35B-A3B | 57 | 3 | 21,7 Go, plus 11,5 hors de la carte |
-
-La plupart des erreurs viennent donc du petit modèle. Rien ne sépare les cinq autres. Seul Gemma a tourné sur une vraie carte : sa version plus compressée y tient en entier et répond en 10,5 s par question, contre 24 s. Les autres ont répondu en ligne, dans une version compressée proche. Règle, échecs et limites : [quel modèle pour l'agent](docs/petit-ou-gros-modele.md).
 
 ## Ce qui ne marche pas encore
 
@@ -140,7 +143,7 @@ Les tests : `uv run pytest`. Ils se passent de modèle ; ceux qui demandent Dock
 | Brancher ses données | [Ajouter une source](docs/AJOUTER-UNE-SOURCE.md), [donner le sens d'une base](docs/donner-le-sens-d-une-base.md), [rédiger un dictionnaire](docs/rediger-un-dictionnaire-de-source.md) |
 | Installer et exploiter | [Installation](docs/INSTALLATION.md), [exploitation](docs/EXPLOITATION.md), [moteur](docs/MOTEUR.md) |
 | Comprendre et modifier | [Architecture](docs/ARCHITECTURE.md), [développement](docs/DEVELOPPEMENT.md), [dette technique](docs/axes-amelioration.md) |
-| Choisir un modèle | [Comparatif pour une carte de moins de 24 Go](docs/petit-ou-gros-modele.md) |
+| Choisir une carte et un modèle | [Performances](docs/performances.md), [détail du comparatif](docs/petit-ou-gros-modele.md) |
 | Juger la qualité | [Livraison](docs/LIVRAISON.md), [relevé de livraison](docs/releve-de-livraison.md), [campagnes de mesure](scripts/README.md) |
 | Connaître l'histoire du projet | [Historique](docs/historique/README.md) |
 
