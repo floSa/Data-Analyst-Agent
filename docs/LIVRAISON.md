@@ -30,6 +30,8 @@ La démonstration de ces capacités : [DEMONSTRATION.md](DEMONSTRATION.md).
 
 ## 2. Qualité mesurée
 
+**À lire d'abord : [performances par carte et par modèle](performances.md)**, 28 décembre 2026. Sur une carte de 16 Go, Gemma 4 26B légère donne 57 réponses justes sur 60, le petit modèle 48. Ci-dessous, les campagnes précédentes, avec les petits modèles.
+
 ### Avec le modèle central, Qwen3.5-4B (24 décembre 2026)
 
 Le détail et les conditions : [releve-de-livraison.md](releve-de-livraison.md#qwen35-4b-le-24-décembre-2026).
@@ -134,7 +136,7 @@ La dette technique, ligne de code par ligne de code : [axes-amelioration.md](axe
 5. **Télécharger un tableau (CSV) et un graphique (PNG)** depuis la page de chat.
 6. **Configurer sans réinstaller** : ajout d'une source depuis l'interface, prompts propres à chaque déploiement.
 7. **Prolonger la mémoire** : contexte au-delà du tour précédent, résumé plutôt que troncature.
-8. **Compléter l'exploitation** : redémarrage de la machine, accès depuis un poste, migration des conversations, fichier `LICENSE`, `tabulate` dans le bac à sable.
+8. **Compléter l'exploitation** : redémarrage de la machine, accès depuis un poste, migration des conversations, `tabulate` dans le bac à sable.
 9. **Tenir une charge plus forte**, si le nombre d'utilisateurs dépasse la vingtaine : voir [axes-amelioration.md](axes-amelioration.md#récapitulatif-priorisé).
 
 ## 5. Documentation associée
