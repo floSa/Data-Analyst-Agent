@@ -5,7 +5,7 @@
 
 Bibliothèque standard seulement. Règles reprises de Data-Analyst-Agent
 (scripts/mesure_questions_en_etapes.py et mesure_surface_conversationnelle.py), sans changement :
-les 60 questions attendent toutes un nombre, donc le cas « la bonne réponse est absent » n'y est pas.
+les 60 questions attendent un nombre : le cas « bonne réponse absente » n'y est donc pas.
 """
 
 from __future__ import annotations
